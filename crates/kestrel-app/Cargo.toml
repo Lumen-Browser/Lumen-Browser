@@ -1,0 +1,32 @@
+[package]
+name = "kestrel-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "kestrel"
+path = "src/main.rs"
+
+[[bin]]
+name = "kestrel-helper"
+path = "src/bin/kestrel_helper.rs"
+
+[dependencies]
+anyhow.workspace = true
+cef-glue = { path = "../cef-glue" }
+clap.workspace = true
+kestrel-core = { path = "../kestrel-core" }
+kestrel-omnibox = { path = "../kestrel-omnibox" }
+kestrel-storage = { path = "../kestrel-storage" }
+kestrel-ui = { path = "../kestrel-ui" }
+rusqlite.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+uuid.workspace = true

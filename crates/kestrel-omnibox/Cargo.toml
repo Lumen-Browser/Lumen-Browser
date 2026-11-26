@@ -1,0 +1,15 @@
+[package]
+name = "kestrel-omnibox"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kestrel-core = { path = "../kestrel-core" }
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+url.workspace = true

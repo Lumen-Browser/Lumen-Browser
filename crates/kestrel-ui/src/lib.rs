@@ -1,0 +1,150 @@
+//! Shell UI abstractions, themes, and action intents for Kestrel Browser.
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+use kestrel_core::{ProfileId, TabId, WindowId};
+use serde::{Deserialize, Serialize};
+
+/// Supported shell UI color themes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum ThemeMode {
+    /// Light appearance.
+    Light,
+    /// Dark appearance.
+    #[default]
+    Dark,
+    /// Follow OS preference.
+    System,
+}
+
+impl ThemeMode {
+    /// Cycles between Light and Dark theme modes.
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::Light => Self::Dark,
+            Self::Dark | Self::System => Self::Light,
+        }
+    }
+}
+
+/// ARGB color palette for the CEF Views shell chrome.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThemePalette {
+    /// Window / tab strip background (ARGB).
+    pub chrome_bg: u32,
+    /// Toolbar background (ARGB).
+    pub toolbar_bg: u32,
+    /// Text and icon foreground (ARGB).
+    pub text_fg: u32,
+    /// Omnibox background (ARGB).
+    pub omnibox_bg: u32,
+    /// Active tab background (ARGB).
+    pub active_tab_bg: u32,
+}
+
+impl ThemePalette {
+    /// Returns the palette for the given [`ThemeMode`].
+    pub fn for_mode(mode: ThemeMode) -> Self {
+        match mode {
+            ThemeMode::Light => Self {
+                chrome_bg: 0xFF_E6E8EC,
+                toolbar_bg: 0xFF_F6F7F9,
+                text_fg: 0xFF_1A1D24,
+                omnibox_bg: 0xFF_FFFFFF,
+                active_tab_bg: 0xFF_FFFFFF,
+            },
+            ThemeMode::Dark | ThemeMode::System => Self {
+                chrome_bg: 0xFF_12141A,
+                toolbar_bg: 0xFF_1B1E26,
+                text_fg: 0xFF_E6E8EC,
+                omnibox_bg: 0xFF_0F1115,
+                active_tab_bg: 0xFF_262B36,
+            },
+        }
+    }
+}
+
+/// High-level user interactions emitted by the shell chrome UI.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShellAction {
+    /// Navigate back in the active tab.
+    Back(WindowId),
+    /// Navigate forward in the active tab.
+    Forward(WindowId),
+    /// Reload the active tab.
+    Reload(WindowId),
+    /// Navigate the active tab to `kestrel://newtab`.
+    Home(WindowId),
+    /// Submit omnibox input text in `window`.
+    OmniboxSubmit {
+        /// Target window.
+        window: WindowId,
+        /// Raw omnibox text.
+        input: String,
+    },
+    /// Open a new tab in `window`.
+    NewTab(WindowId),
+    /// Activate a specific tab.
+    ActivateTab(TabId),
+    /// Close a specific tab.
+    CloseTab(TabId),
+    /// Toggle Light/Dark theme.
+    ToggleTheme(WindowId),
+    /// Open a new Incognito window.
+    NewIncognitoWindow,
+    /// Switch active window to another profile (opens a window in that profile).
+    SwitchProfile(ProfileId),
+    /// Create a new persistent profile with `name`.
+    CreateProfile(String),
+    /// Open an internal `kestrel://<page>` tab in `window`.
+    OpenInternalPage {
+        /// Target window.
+        window: WindowId,
+        /// Internal page host (e.g. `settings`, `history`, `bookmarks`, `downloads`).
+        page: String,
+    },
+    /// Show the native profile & app menu anchored at `(x, y)` in `window`.
+    OpenProfileMenu {
+        /// Target window.
+        window: WindowId,
+        /// X offset in client coordinates.
+        x: i32,
+        /// Y offset in client coordinates.
+        y: i32,
+    },
+    /// Show the Site Info / SSL popover anchored at `(x, y)` in `window`.
+    OpenSiteInfo {
+        /// Target window.
+        window: WindowId,
+        /// X offset in client coordinates.
+        x: i32,
+        /// Y offset in client coordinates.
+        y: i32,
+    },
+    /// Minimize the given browser window.
+    MinimizeWindow(WindowId),
+    /// Toggle maximize/restore on the given browser window.
+    MaximizeWindow(WindowId),
+    /// Close the given browser window.
+    CloseWindow(WindowId),
+    /// Privileged IPC message from an internal `kestrel://` page.
+    PageIpc {
+        /// Source tab.
+        tab_id: TabId,
+        /// Method name.
+        method: String,
+        /// JSON parameters.
+        params: serde_json::Value,
+    },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn theme_toggle_switches_between_light_and_dark() {
+        assert_eq!(ThemeMode::Dark.toggle(), ThemeMode::Light);
+        assert_eq!(ThemeMode::Light.toggle(), ThemeMode::Dark);
+    }
+}

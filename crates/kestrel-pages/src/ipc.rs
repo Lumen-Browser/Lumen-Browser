@@ -1,0 +1,253 @@
+//! Privileged IPC framework with origin allowlisting, schema validation, and rate limits.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use url::Url;
+
+/// Maximum allowed IPC JSON request payload in bytes (64 KiB).
+pub const MAX_IPC_PAYLOAD_BYTES: usize = 64 * 1024;
+
+/// Maximum requests per origin per window before rate-limiting.
+pub const MAX_REQUESTS_PER_WINDOW: u32 = 120;
+
+/// Incoming IPC request envelope.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct IpcRequest {
+    /// Caller-assigned request ID.
+    pub id: u64,
+    /// Method name (e.g. `version.info`, `settings.get`).
+    pub method: String,
+    /// Typed method parameters.
+    #[serde(default)]
+    pub params: Value,
+}
+
+/// Outgoing IPC response envelope.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct IpcResponse {
+    /// Matching request ID.
+    pub id: u64,
+    /// Success payload.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<Value>,
+    /// Error payload.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<IpcError>,
+}
+
+/// Structured IPC error.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct IpcError {
+    /// Numeric error code.
+    pub code: i32,
+    /// Human-readable error message.
+    pub message: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct SettingsGetParams {
+    key: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct SettingsSetParams {
+    key: String,
+    value: Value,
+}
+
+/// Privileged IPC dispatcher for `kestrel://` internal pages.
+#[derive(Debug, Default)]
+pub struct IpcDispatcher {
+    settings: HashMap<String, Value>,
+    request_counts: HashMap<String, u32>,
+}
+
+impl IpcDispatcher {
+    /// Creates a new [`IpcDispatcher`] with default settings.
+    pub fn new() -> Self {
+        let mut settings = HashMap::new();
+        settings.insert("privacy.block_popups".to_string(), json!(true));
+        settings.insert("appearance.theme".to_string(), json!("system"));
+        Self {
+            settings,
+            request_counts: HashMap::new(),
+        }
+    }
+
+    /// Returns `true` only if `origin` is a `kestrel://` internal page.
+    pub fn is_privileged_origin(origin: &Url) -> bool {
+        origin.scheme() == "kestrel" && origin.host_str().is_some()
+    }
+
+    /// Validates, rate-limits, and dispatches a raw JSON IPC payload from `origin`.
+    pub fn handle_raw(&mut self, origin: &Url, raw_json: &str) -> IpcResponse {
+        if raw_json.len() > MAX_IPC_PAYLOAD_BYTES {
+            return Self::err(0, -32600, "IPC payload exceeds size limit");
+        }
+        let req: IpcRequest = match serde_json::from_str(raw_json) {
+            Ok(r) => r,
+            Err(e) => return Self::err(0, -32700, &format!("invalid JSON: {e}")),
+        };
+        self.handle(origin, req)
+    }
+
+    /// Dispatches a parsed [`IpcRequest`] after checking origin allowlist and rate limits.
+    pub fn handle(&mut self, origin: &Url, req: IpcRequest) -> IpcResponse {
+        if !Self::is_privileged_origin(origin) {
+            tracing::warn!(origin = %origin, method = %req.method, "Denied privileged IPC from untrusted origin");
+            return Self::err(req.id, -32001, "origin not authorized for privileged IPC");
+        }
+
+        let origin_key = origin.host_str().unwrap_or_default().to_string();
+        let count = self.request_counts.entry(origin_key.clone()).or_insert(0);
+        *count += 1;
+        if *count > MAX_REQUESTS_PER_WINDOW {
+            return Self::err(req.id, -32002, "rate limit exceeded");
+        }
+
+        if !Self::is_method_allowed(&origin_key, &req.method) {
+            return Self::err(
+                req.id,
+                -32601,
+                "method not allowlisted for this internal page",
+            );
+        }
+
+        match req.method.as_str() {
+            "version.info" => Self::ok(
+                req.id,
+                json!({
+                    "name": "Kestrel",
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "cef_version": "156.0.31",
+                    "chromium_milestone": 156
+                }),
+            ),
+            "settings.get" => match serde_json::from_value::<SettingsGetParams>(req.params) {
+                Ok(p) => {
+                    let val = self.settings.get(&p.key).cloned().unwrap_or(Value::Null);
+                    Self::ok(req.id, json!({ "key": p.key, "value": val }))
+                }
+                Err(e) => Self::err(req.id, -32602, &format!("invalid params: {e}")),
+            },
+            "settings.set" => match serde_json::from_value::<SettingsSetParams>(req.params) {
+                Ok(p) => {
+                    self.settings.insert(p.key, p.value);
+                    Self::ok(req.id, json!({ "ok": true }))
+                }
+                Err(e) => Self::err(req.id, -32602, &format!("invalid params: {e}")),
+            },
+            "newtab.top_sites" => Self::ok(
+                req.id,
+                json!({
+                    "sites": [
+                        { "title": "Example", "url": "https://example.com" },
+                        { "title": "Rust", "url": "https://www.rust-lang.org" }
+                    ]
+                }),
+            ),
+            _ => Self::err(req.id, -32601, "unknown method"),
+        }
+    }
+
+    fn is_method_allowed(host: &str, method: &str) -> bool {
+        match method {
+            "version.info" => matches!(host, "version" | "newtab"),
+            "settings.get" => matches!(host, "settings" | "newtab"),
+            "settings.set" => host == "settings",
+            "newtab.top_sites" => host == "newtab",
+            _ => false,
+        }
+    }
+
+    fn ok(id: u64, result: Value) -> IpcResponse {
+        IpcResponse {
+            id,
+            result: Some(result),
+            error: None,
+        }
+    }
+
+    fn err(id: u64, code: i32, message: &str) -> IpcResponse {
+        IpcResponse {
+            id,
+            result: None,
+            error: Some(IpcError {
+                code,
+                message: message.to_string(),
+            }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pages::{render_error_page, render_internal_page, ErrorKind};
+
+    #[test]
+    fn denies_web_origins_for_privileged_ipc() {
+        let mut ipc = IpcDispatcher::new();
+        for untrusted in [
+            "https://evil.example",
+            "http://localhost:8080",
+            "file:///etc/passwd",
+            "about:blank",
+        ] {
+            let origin = Url::parse(untrusted).unwrap();
+            let resp = ipc.handle_raw(
+                &origin,
+                r#"{"id":1,"method":"settings.set","params":{"key":"x","value":1}}"#,
+            );
+            assert!(resp.error.is_some(), "expected denial for {untrusted}");
+            assert_eq!(resp.error.unwrap().code, -32001);
+        }
+    }
+
+    #[test]
+    fn allows_kestrel_origins_according_to_allowlist() {
+        let mut ipc = IpcDispatcher::new();
+        let settings_origin = Url::parse("kestrel://settings").unwrap();
+        let newtab_origin = Url::parse("kestrel://newtab").unwrap();
+
+        let resp = ipc.handle_raw(
+            &settings_origin,
+            r#"{"id":1,"method":"settings.set","params":{"key":"appearance.theme","value":"dark"}}"#,
+        );
+        assert!(resp.error.is_none());
+
+        // `newtab` cannot call `settings.set`
+        let denied = ipc.handle_raw(
+            &newtab_origin,
+            r#"{"id":2,"method":"settings.set","params":{"key":"appearance.theme","value":"light"}}"#,
+        );
+        assert_eq!(denied.error.unwrap().code, -32601);
+
+        // `version.info` works on `kestrel://version`
+        let ver_origin = Url::parse("kestrel://version").unwrap();
+        let ver = ipc.handle_raw(
+            &ver_origin,
+            r#"{"id":3,"method":"version.info","params":{}}"#,
+        );
+        assert!(ver.result.is_some());
+    }
+
+    #[test]
+    fn escapes_html_in_error_pages_and_404() {
+        let resp = render_error_page(
+            ErrorKind::DnsFailed,
+            "https://example.com/<script>alert(1)</script>",
+            "<img onerror=alert(1)>",
+        );
+        let html = String::from_utf8(resp.body).unwrap();
+        assert!(!html.contains("<script>"));
+        assert!(!html.contains("<img"));
+        assert!(html.contains("&lt;script&gt;"));
+
+        let not_found = render_internal_page("unknown<script>");
+        assert_eq!(not_found.status, 404);
+        let nf_html = String::from_utf8(not_found.body).unwrap();
+        assert!(!nf_html.contains("<script>alert"));
+    }
+}

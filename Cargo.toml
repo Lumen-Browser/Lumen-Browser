@@ -1,0 +1,51 @@
+[workspace]
+resolver = "2"
+members = [
+    "xtask",
+    "crates/cef-glue",
+    "crates/kestrel-app",
+    "crates/kestrel-core",
+    "crates/kestrel-ui",
+    "crates/kestrel-pages",
+    "crates/kestrel-storage",
+    "crates/kestrel-omnibox",
+    "crates/kestrel-privacy",
+    "crates/kestrel-security",
+    "crates/kestrel-downloads",
+    "crates/kestrel-passwords",
+    "crates/kestrel-sync",
+    "crates/kestrel-ext",
+    "crates/kestrel-update",
+    "crates/kestrel-i18n",
+    "crates/kestrel-testkit",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/kestrel-browser/kestrel"
+
+[workspace.dependencies]
+anyhow = "1"
+cef = { version = "156.7.0", default-features = false, features = ["sandbox", "build-util", "resources"] }
+clap = { version = "4", features = ["derive"] }
+download-cef = "3.0.1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+url = { version = "2", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

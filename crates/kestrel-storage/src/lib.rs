@@ -1,0 +1,91 @@
+//! SQLite storage layer, migrations, history, bookmarks, prefs, and site settings.
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod bookmarks;
+pub mod db;
+pub mod history;
+pub mod prefs;
+
+pub use bookmarks::{Bookmark, BookmarkKind, BookmarksRepo};
+pub use db::{check_integrity, now_us, open_db, open_in_memory, StorageError};
+pub use history::{compute_frecency, HistoryEntry, HistoryRepo};
+pub use prefs::{clear_browsing_data, ClearDataOptions, PrefsRepo, SiteSettingsRepo};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn migrations_and_integrity_check_pass() {
+        let conn = open_in_memory().expect("open in-memory db");
+        check_integrity(&conn).expect("integrity check");
+    }
+
+    #[test]
+    fn history_records_visits_ranks_by_frecency_and_clears() {
+        let conn = open_in_memory().unwrap();
+        let repo = HistoryRepo::new(&conn);
+        let now = 10_000_000_000_000i64;
+        repo.record_visit(
+            "https://old.example",
+            "Old",
+            now - 86_400_000_000 * 30,
+            false,
+        )
+        .unwrap();
+        repo.record_visit("https://rust-lang.org", "Rust", now - 1_000_000, true)
+            .unwrap();
+        repo.record_visit("https://rust-lang.org", "Rust", now, true)
+            .unwrap();
+
+        let results = repo.query("", now, 10).unwrap();
+        assert_eq!(results.len(), 2);
+        assert_eq!(results[0].url, "https://rust-lang.org");
+
+        clear_browsing_data(
+            &conn,
+            ClearDataOptions {
+                history: true,
+                from_us: 0,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(repo.query("", now, 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn bookmarks_crud_and_html_roundtrip() {
+        let conn = open_in_memory().unwrap();
+        let repo = BookmarksRepo::new(&conn);
+        let folder = repo.add_folder(None, "Dev").unwrap();
+        repo.add_url(Some(folder.id), "Example", "https://example.com")
+            .unwrap();
+
+        let html = repo.export_html().unwrap();
+        assert!(html.contains("https://example.com"));
+
+        let conn2 = open_in_memory().unwrap();
+        let repo2 = BookmarksRepo::new(&conn2);
+        let imported = repo2.import_html(&html).unwrap();
+        assert_eq!(imported, 1);
+        assert_eq!(repo2.list_all().unwrap()[0].title, "Example");
+    }
+
+    #[test]
+    fn prefs_and_site_settings_persist() {
+        let conn = open_in_memory().unwrap();
+        let prefs = PrefsRepo::new(&conn);
+        prefs.set("appearance.theme", &json!("light")).unwrap();
+        assert_eq!(prefs.get("appearance.theme").unwrap(), Some(json!("light")));
+
+        let site = SiteSettingsRepo::new(&conn);
+        site.set("https://example.com", "zoom", "1.5").unwrap();
+        assert_eq!(
+            site.get("https://example.com", "zoom").unwrap().as_deref(),
+            Some("1.5")
+        );
+    }
+}

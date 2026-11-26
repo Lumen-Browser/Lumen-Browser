@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Lint & Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Setup CEF
+        run: cargo xtask setup
+      - name: Run xtask lint
+        run: cargo xtask lint
+
+  test:
+    name: Build & Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Cache CEF
+        id: cache-cef
+        uses: actions/cache@v4
+        with:
+          path: third_party/cef
+          key: cef-${{ runner.os }}-${{ hashFiles('xtask/cef-version.toml') }}
+      - name: Setup CEF
+        if: steps.cache-cef.outputs.cache-hit != 'true'
+        run: cargo xtask setup
+      - name: Build workspace
+        run: |
+          CEF_PATH="$(cat third_party/cef/.cef-path)"
+          echo "CEF_PATH=$CEF_PATH" >> $GITHUB_ENV
+          cargo build --workspace
+      - name: Run tests
+        run: cargo xtask test
