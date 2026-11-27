@@ -1,7 +1,7 @@
 //! Core domain model, command/event protocol, and reactive state store for Kestrel Browser.
 //!
-//! `kestrel-core` must never depend on `cef-glue` types in its public API
-//! so all core browser logic remains unit-testable without CEF.
+//! `kestrel-core` must never depend on `chromium-glue` types in its public API
+//! so all core browser logic remains unit-testable without Chromium.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 

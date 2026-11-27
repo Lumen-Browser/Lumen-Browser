@@ -9,8 +9,6 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
-cef.workspace = true
 clap.workspace = true
-download-cef.workspace = true
 semver.workspace = true
 serde.workspace = true

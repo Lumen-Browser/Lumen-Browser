@@ -1,0 +1,9 @@
+# Kestrel Browser — Chromium Development GN Args (Phase A)
+# Fast incremental component build with sandbox enabled (AGENTS.md §9.1).
+is_debug = false
+is_component_build = true
+symbol_level = 0
+enable_nacl = false
+use_siso = false
+proprietary_codecs = false
+enable_widevine = false

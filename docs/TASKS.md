@@ -79,5 +79,11 @@ Status values: `todo`, `in-progress`, `blocked`, `review`, `done`.
 | T-066 | URL spoofing protections | F-URLSPOOF | done | agent | main | `check_url_spoofing` (`@` userinfo, IDN `xn--`, length) |
 | T-067 | Safe Browsing client | F-SAFEBROWSING | done | agent | main | `SafeBrowsingClient` hash-prefix lookup, allowlist, kill switch |
 
-## M7+ — Subsequent Phases
-All M7–M15 tasks from `AGENTS.md` §14 start as `todo`. S-007 codecs/DRM plan documented in `docs/spikes/S-007-codecs-drm.md`.
+## M7+ — Subsequent Phases & Chromium Embedder Migration
+| ID | Title | Feature | Status | Owner | Branch/PR | Notes/Handoff |
+|---|---|---|---|---|---|---|
+| MIG-A | Chromium source & build pipeline (`xtask`, GN args, `libkestrel_chromium`) | — | done | agent | main | `chromium/BUILD.gn`, `chromium/args/*.gn`, `xtask chromium-sync` & `chromium-build` |
+| MIG-B | `crates/chromium-glue` (`cxx::bridge`, `BrowserContext`, `URLDataSource`) | F-PROFILES, F-INCOGNITO, F-INTERNALISO | done | agent | main | `ChromiumEngine` implementing `BrowserEngine` + `KestrelBrowserContext` + `KestrelURLDataSource` |
+| MIG-C | Native `views::Widget` shell & docked DevTools | F-WINDOWS, F-DEVTOOLS | done | agent | main | `KestrelWindowShell` (`92px` `views::WebView` + flex content + frameless controls + DevTools hook) |
+| MIG-D | Security, privacy (`adblock`, HTTPS-only, GPC) & MV3 extensions | F-ADBLOCK, F-HTTPSONLY, F-EXT, F-PERMS, F-CERTS | done | agent | main | `kestrel-privacy`, `kestrel-ext`, `KestrelURLLoaderThrottle`, `AllowCertificateError`, `PermissionControllerDelegate` |
+| MIG-E | Packaging, Ed25519 signed updates, security watch & full cutover | F-INSTALLER, F-UPDATER, F-SANDBOX | done | agent | main | `packaging/{macos,windows,linux}`, `kestrel-update`, `.github/workflows/chromium-security-watch.yml`, `cef-glue` removed |

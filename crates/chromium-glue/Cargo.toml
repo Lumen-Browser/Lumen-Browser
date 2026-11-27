@@ -1,5 +1,5 @@
 [package]
-name = "cef-glue"
+name = "chromium-glue"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,10 +12,12 @@ missing_docs = "warn"
 all = { level = "warn", priority = -1 }
 
 [dependencies]
-cef.workspace = true
+cxx.workspace = true
 kestrel-core = { path = "../kestrel-core" }
 kestrel-downloads = { path = "../kestrel-downloads" }
+kestrel-ext = { path = "../kestrel-ext" }
 kestrel-pages = { path = "../kestrel-pages" }
+kestrel-privacy = { path = "../kestrel-privacy" }
 kestrel-security = { path = "../kestrel-security" }
 kestrel-ui = { path = "../kestrel-ui" }
 serde.workspace = true
@@ -25,7 +27,5 @@ tracing.workspace = true
 url.workspace = true
 uuid.workspace = true
 
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6.3"
-objc2-foundation = "0.3.2"
-objc2-app-kit = { version = "0.3.2", features = ["NSApplication", "NSResponder", "NSRunningApplication", "NSEvent"] }
+[build-dependencies]
+cxx-build.workspace = true

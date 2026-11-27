@@ -15,3 +15,4 @@ Legend: ✅ Working & verified · 🚧 Implemented / unverified on OS · ❌ Not
 | `CefEngine` + handler adapters | T-021, T-022 | ✅ | 🚧 | 🚧 | LifeSpan, Load, Display, Request, Find, Focus, Keyboard, JSDialog |
 | Multi-tab & multi-window | T-023, T-024 | ✅ | 🚧 | 🚧 | Views `BrowserView` switching + multi-URL CLI |
 | Navigation, popups, find, zoom, PDF | T-025..T-029 | ✅ | 🚧 | 🚧 | Download/ContextMenu/Drag/Permission handlers deferred to M3/M5/M6 |
+| Direct Chromium embedder (`chromium-glue`, `libkestrel_chromium`) | MIG-A..E | ✅ | 🚧 | 🚧 | Compiled & linked against Chromium 155 on macOS arm64; `cxx::bridge` + `kestrel-{privacy,ext,update}` verified |

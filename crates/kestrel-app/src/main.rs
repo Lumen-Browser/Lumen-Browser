@@ -2,7 +2,9 @@
 #![forbid(unsafe_code)]
 
 use anyhow::Context;
-use cef_glue::{queue_ui, run_with_engine, CefEngine, CefLogLevel, LaunchConfig};
+use chromium_glue::{
+    queue_ui, run_with_engine, ActionSink, ChromiumEngine, ChromiumLogLevel, LaunchConfig,
+};
 use clap::Parser;
 use kestrel_core::{BrowserStore, Command, Event, LoadState, ProfileId, ProfileKind, TabId};
 use kestrel_omnibox::{classify_input, resolve_to_url, DEFAULT_SEARCH_TEMPLATE};
@@ -33,9 +35,9 @@ struct Cli {
     #[arg(long)]
     log_file: Option<PathBuf>,
 
-    /// Path to write CEF internal logs
-    #[arg(long)]
-    cef_log_file: Option<PathBuf>,
+    /// Path to write Chromium internal logs
+    #[arg(long, alias = "cef-log-file")]
+    chromium_log_file: Option<PathBuf>,
 
     /// Log level filter (e.g. info, debug, trace, warn, error)
     #[arg(long, default_value = "info")]
@@ -47,7 +49,7 @@ struct Cli {
 }
 
 struct AppContext {
-    store: BrowserStore<CefEngine>,
+    store: BrowserStore<ChromiumEngine>,
     profiles: Vec<(ProfileId, String, ProfileKind)>,
     cache_dir: Option<PathBuf>,
     db: Option<Arc<Mutex<Connection>>>,
@@ -415,6 +417,70 @@ fn handle_shell_action(ctx: &mut AppContext, action: ShellAction) {
         ShellAction::CloseWindow(window) => {
             ctx.store.engine().close_window(window);
         }
+        ShellAction::OpenDevTools(window) => {
+            if let Some(tab) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                ctx.store.engine().open_devtools_for_tab(tab);
+            }
+        }
+        ShellAction::NewWindow => {
+            let profile = ctx
+                .profiles
+                .first()
+                .map(|(id, _, _)| *id)
+                .unwrap_or_default();
+            let _ = ctx.store.dispatch(Command::NewWindow {
+                profile,
+                url: Url::parse("kestrel://newtab").ok(),
+            });
+        }
+        ShellAction::ForceReload(window) => {
+            if let Some(tab) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                let _ = ctx.store.dispatch(Command::Reload { tab, hard: true });
+            }
+        }
+        ShellAction::ZoomIn(window) => {
+            if let Some(tab_id) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                let cur = ctx.store.tab(tab_id).map(|t| t.zoom.0).unwrap_or(0.0);
+                let _ = ctx.store.dispatch(Command::SetZoom {
+                    tab: tab_id,
+                    level: kestrel_core::ZoomLevel(cur + 0.5),
+                });
+            }
+        }
+        ShellAction::ZoomOut(window) => {
+            if let Some(tab_id) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                let cur = ctx.store.tab(tab_id).map(|t| t.zoom.0).unwrap_or(0.0);
+                let _ = ctx.store.dispatch(Command::SetZoom {
+                    tab: tab_id,
+                    level: kestrel_core::ZoomLevel(cur - 0.5),
+                });
+            }
+        }
+        ShellAction::ZoomReset(window) => {
+            if let Some(tab_id) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                let _ = ctx.store.dispatch(Command::SetZoom {
+                    tab: tab_id,
+                    level: kestrel_core::ZoomLevel(0.0),
+                });
+            }
+        }
+        ShellAction::FocusOmnibox(window) => {
+            let _ = window;
+        }
+        ShellAction::Find(window) => {
+            if let Some(tab_id) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                let _ = ctx.store.dispatch(Command::Find {
+                    tab: tab_id,
+                    query: String::new(),
+                    opts: kestrel_core::FindOpts::default(),
+                });
+            }
+        }
+        ShellAction::CloseCurrentTab(window) => {
+            if let Some(tab_id) = ctx.store.window(window).and_then(|w| w.active_tab) {
+                let _ = ctx.store.dispatch(Command::CloseTab(tab_id));
+            }
+        }
         ShellAction::PageIpc {
             tab_id,
             method,
@@ -426,6 +492,9 @@ fn handle_shell_action(ctx: &mut AppContext, action: ShellAction) {
 }
 
 fn main() -> anyhow::Result<()> {
+    if std::env::args().any(|a| a.starts_with("--type=")) {
+        std::process::exit(chromium_glue::run_subprocess());
+    }
     let cli = Cli::parse();
     let _log_guard = init_tracing(&cli.log_level, cli.log_file.as_ref());
 
@@ -459,47 +528,59 @@ fn main() -> anyhow::Result<()> {
     let sink_slot = Arc::clone(&ctx_slot);
     let action_slot = Arc::clone(&ctx_slot);
 
+    fn with_app_ctx<F>(slot: &Arc<Mutex<Option<AppContext>>>, f: F)
+    where
+        F: FnOnce(&mut AppContext) + Send + 'static,
+    {
+        let taken = slot.lock().ok().and_then(|mut g| g.take());
+        if let Some(mut ctx) = taken {
+            f(&mut ctx);
+            if let Ok(mut g) = slot.lock() {
+                *g = Some(ctx);
+            }
+        } else {
+            let slot_clone = Arc::clone(slot);
+            queue_ui(move || with_app_ctx(&slot_clone, f));
+        }
+    }
+
     let event_sink = Arc::new(move |event: Event| {
         let slot = Arc::clone(&sink_slot);
         queue_ui(move || {
-            tracing::debug!(?event, "CEF engine event");
-            if let Ok(mut guard) = slot.lock() {
-                if let Some(ctx) = guard.as_mut() {
-                    ctx.store.apply_engine_event(&event);
-                    if let Event::TabUpdated(tab_id, delta) = &event {
-                        if matches!(delta.loading, Some(LoadState::Idle)) {
-                            if let (Some(conn_arc), Some(tab)) = (&ctx.db, ctx.store.tab(*tab_id)) {
-                                if matches!(tab.url.scheme(), "http" | "https") {
-                                    if let Ok(conn) = conn_arc.lock() {
-                                        let _ = HistoryRepo::new(&conn).record_visit(
-                                            tab.url.as_str(),
-                                            &tab.title,
-                                            now_us(),
-                                            false,
-                                        );
-                                    }
+            tracing::debug!(?event, "Chromium engine event");
+            with_app_ctx(&slot, move |ctx| {
+                ctx.store.apply_engine_event(&event);
+                if let Event::TabUpdated(tab_id, delta) = &event {
+                    if matches!(delta.loading, Some(LoadState::Idle)) {
+                        if let (Some(conn_arc), Some(tab)) = (&ctx.db, ctx.store.tab(*tab_id)) {
+                            if matches!(tab.url.scheme(), "http" | "https") {
+                                if let Ok(conn) = conn_arc.lock() {
+                                    let _ = HistoryRepo::new(&conn).record_visit(
+                                        tab.url.as_str(),
+                                        &tab.title,
+                                        now_us(),
+                                        false,
+                                    );
                                 }
                             }
                         }
                     }
                 }
-            }
+            });
         });
     });
 
-    let action_sink: cef_glue::ActionSink = Arc::new(move |action: ShellAction| {
+    let action_sink: ActionSink = Arc::new(move |action: ShellAction| {
         let slot = Arc::clone(&action_slot);
         queue_ui(move || {
             tracing::debug!(?action, "Shell UI action");
-            if let Ok(mut guard) = slot.lock() {
-                if let Some(ctx) = guard.as_mut() {
-                    handle_shell_action(ctx, action);
-                }
-            }
+            with_app_ctx(&slot, move |ctx| {
+                handle_shell_action(ctx, action);
+            });
         });
     });
 
-    let engine = CefEngine::new(Some(event_sink), Some(Arc::clone(&action_sink)));
+    let engine = ChromiumEngine::new(Some(event_sink), Some(Arc::clone(&action_sink)));
     let (mut store, default_profile) = BrowserStore::new(engine);
     let mut profiles = vec![(
         default_profile,
@@ -535,35 +616,33 @@ fn main() -> anyhow::Result<()> {
 
     let config = LaunchConfig {
         cache_path,
-        cef_log_file: cli.cef_log_file,
-        log_severity: CefLogLevel::Warning,
+        chromium_log_file: cli.chromium_log_file,
+        log_severity: ChromiumLogLevel::Warning,
         switches: Vec::new(),
     };
 
     let init_slot = Arc::clone(&ctx_slot);
     let exit_code = run_with_engine(config, action_sink, move || {
-        if let Ok(mut guard) = init_slot.lock() {
-            if let Some(ctx) = guard.as_mut() {
-                let mut iter = urls.into_iter();
-                if let Some(first_url) = iter.next() {
-                    if let Ok(events) = ctx.store.dispatch(Command::NewWindow {
-                        profile: active_profile,
-                        url: Some(first_url),
-                    }) {
-                        if let Some(Event::WindowCreated(win_id)) = events.first() {
-                            for url in iter {
-                                let _ = ctx.store.dispatch(Command::NewTab {
-                                    window: *win_id,
-                                    url: Some(url),
-                                    foreground: false,
-                                });
-                            }
+        with_app_ctx(&init_slot, move |ctx| {
+            let mut iter = urls.into_iter();
+            if let Some(first_url) = iter.next() {
+                if let Ok(events) = ctx.store.dispatch(Command::NewWindow {
+                    profile: active_profile,
+                    url: Some(first_url),
+                }) {
+                    if let Some(Event::WindowCreated(win_id)) = events.first() {
+                        for url in iter {
+                            let _ = ctx.store.dispatch(Command::NewTab {
+                                window: *win_id,
+                                url: Some(url),
+                                foreground: false,
+                            });
                         }
                     }
                 }
-                ctx.sync_chrome_profiles();
             }
-        }
+            ctx.sync_chrome_profiles();
+        });
     })
     .context("browser execution failed")?;
 

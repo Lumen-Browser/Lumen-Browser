@@ -333,7 +333,7 @@ impl<E: BrowserEngine> BrowserStore<E> {
         }
     }
 
-    /// Applies an [`Event`] coming from the CEF engine glue into the store.
+    /// Applies an [`Event`] coming from the Chromium engine glue into the store.
     pub fn apply_engine_event(&mut self, event: &Event) {
         match event {
             Event::TabUpdated(tab_id, delta) => {

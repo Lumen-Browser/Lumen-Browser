@@ -1,0 +1,9 @@
+Package: kestrel-browser
+Version: @VERSION@
+Section: web
+Priority: optional
+Architecture: @ARCH@
+Depends: libc6 (>= 2.35), libnss3, libgtk-3-0, libasound2, libxss1, libgbm1
+Maintainer: Kestrel Browser Authors <maintainers@kestrelbrowser.org>
+Description: Kestrel Browser (Rust + Direct Chromium Embedder)
+ Fast, privacy-focused desktop web browser built in Rust on Chromium.

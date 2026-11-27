@@ -120,7 +120,7 @@ impl IpcDispatcher {
                 json!({
                     "name": "Kestrel",
                     "version": env!("CARGO_PKG_VERSION"),
-                    "cef_version": "156.0.31",
+                    "engine": "Chromium Embedder",
                     "chromium_milestone": 156
                 }),
             ),

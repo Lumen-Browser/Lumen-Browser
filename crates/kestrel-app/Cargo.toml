@@ -11,13 +11,9 @@ workspace = true
 name = "kestrel"
 path = "src/main.rs"
 
-[[bin]]
-name = "kestrel-helper"
-path = "src/bin/kestrel_helper.rs"
-
 [dependencies]
 anyhow.workspace = true
-cef-glue = { path = "../cef-glue" }
+chromium-glue = { path = "../chromium-glue" }
 clap.workspace = true
 kestrel-core = { path = "../kestrel-core" }
 kestrel-omnibox = { path = "../kestrel-omnibox" }

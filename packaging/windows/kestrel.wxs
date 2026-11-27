@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Kestrel Browser" Manufacturer="Kestrel Browser Authors" Version="@VERSION@"
+           UpgradeCode="7B2C1B8E-880F-4F24-A0D2-6E4A2553F910" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Kestrel Browser is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Kestrel">
+        <Component Id="MainExecutable" Guid="F8B3E9D1-1A4E-42B6-89E4-04E6687C4401">
+          <File Source="kestrel.exe" KeyPath="yes" />
+          <File Source="kestrel_chromium.dll" />
+          <File Source="icudtl.dat" />
+          <File Source="resources.pak" />
+          <File Source="chrome_100_percent.pak" />
+          <File Source="v8_context_snapshot.bin" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="ProductFeature" Title="Kestrel Browser" Level="1">
+      <ComponentRef Id="MainExecutable" />
+    </Feature>
+  </Package>
+</Wix>

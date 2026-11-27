@@ -1,0 +1,29 @@
+name: Chromium Security & Milestone Watch
+
+on:
+  schedule:
+    # Weekly check per AGENTS.md §11 (targeting <= 7 days security patch SLA)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check-chromium-release:
+    name: Check Latest Chromium Stable Milestone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare pinned Chromium tag with upstream ChromiumDash stable
+        shell: python3 {0}
+        run: |
+          import json, pathlib, re, urllib.request
+          cfg = pathlib.Path("xtask/chromium-version.toml").read_text()
+          tag = re.search(r'chromium_tag\s*=\s*"([^"]+)"', cfg).group(1)
+          milestone = int(re.search(r'chromium_milestone\s*=\s*(\d+)', cfg).group(1))
+          url = "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Mac&num=1"
+          with urllib.request.urlopen(url, timeout=15) as resp:
+              releases = json.loads(resp.read().decode())
+          latest = releases[0]
+          print(f"Pinned: milestone={milestone}, tag={tag}")
+          print(f"Upstream Stable: milestone={latest['milestone']}, version={latest['version']}")
+          if latest["version"] != tag:
+              print("::notice::New Chromium stable release available; schedule upgrade PR within 7-day security SLA.")

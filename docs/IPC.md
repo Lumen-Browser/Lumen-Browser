@@ -12,7 +12,7 @@ All privileged IPC messages use JSON `{ "id": u64, "method": string, "params": o
 
 | Method | Allowlisted Origins | Params | Result |
 |---|---|---|---|
-| `version.info` | `kestrel://version`, `kestrel://newtab` | `{}` | `{ name, version, cef_version, chromium_milestone }` |
+| `version.info` | `kestrel://version`, `kestrel://newtab` | `{}` | `{ name, version, engine, chromium_milestone }` |
 | `settings.get` | `kestrel://settings`, `kestrel://newtab` | `{ key: string }` | `{ key, value }` |
 | `settings.set` | `kestrel://settings` | `{ key: string, value: JsonValue }` | `{ ok: true }` |
 | `newtab.top_sites` | `kestrel://newtab` | `{}` | `{ sites: [{ title, url }] }` |

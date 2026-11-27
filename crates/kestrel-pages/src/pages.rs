@@ -98,7 +98,7 @@ pub fn render_internal_page(host: &str) -> PageResponse {
             r#"
             <table class="kv">
               <tr><td>Browser</td><td>Kestrel 0.1.0</td></tr>
-              <tr><td>Engine</td><td>Chromium 156 / CEF 156.0.31</td></tr>
+              <tr><td>Engine</td><td>Chromium 156 (Direct Embedder)</td></tr>
               <tr><td>Language</td><td>Rust (stable)</td></tr>
               <tr><td>Internal Scheme</td><td><code>kestrel://</code></td></tr>
             </table>

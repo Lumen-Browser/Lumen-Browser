@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use url::Url;
 
-/// Engine operations implemented by `cef-glue` and mocked in unit tests.
+/// Engine operations implemented by `chromium-glue` and mocked in unit tests.
 pub trait BrowserEngine {
     /// Error type returned by engine operations.
     type Error: std::error::Error + Send + Sync + 'static;

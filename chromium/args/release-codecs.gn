@@ -1,0 +1,11 @@
+# Kestrel Browser — Chromium Release + Proprietary Codecs / DRM GN Args (Phase A)
+# Enable only once patent licensing and Widevine VMP agreements are in place (S-007).
+is_official_build = true
+is_debug = false
+is_component_build = false
+symbol_level = 1
+enable_nacl = false
+use_siso = false
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_widevine = true

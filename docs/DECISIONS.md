@@ -25,3 +25,10 @@ Pinned decisions D-001 through D-011 are defined in [AGENTS.md](../AGENTS.md#3-p
 - **Decision:** Build the M3 shell chrome using **CEF Views** (`BoxLayout`, `LabelButton`, `Textfield`, `BrowserView`) and serve internal pages (`kestrel://newtab`, `kestrel://settings`, `kestrel://version`, etc.) as web UI via a custom `SchemeHandlerFactory`.
 - **Consequences:** Single-process-overhead chrome, native IME/a11y, and clean separation between native shell controls and `kestrel://` web UIs.
 
+## D-015 — Direct Chromium Embedder Migration (`chromium-glue` + `cxx`)
+- **Date:** 2026-11-26
+- **Status:** Accepted
+- **Context:** `docs/CHROMIUM_MIGRATION.md` specifies migrating from CEF (`cef-glue`) to a direct Chromium embedder (`chromium-glue` + `chromium/kestrel_embedder`) to unlock native docked DevTools (`DevToolsWindow`), MV3 extensions (`ExtensionSystem`), direct GN codec/DRM control, and native `views::Widget` / `URLLoaderThrottle` hooks.
+- **Decision:** Keep `kestrel-core`'s `BrowserEngine` trait unchanged, implement `chromium/kestrel_embedder` (`libkestrel_chromium`) behind a clean C ABI (`kestrel_chromium_api.h`) wrapped by `cxx::bridge` in `crates/chromium-glue`, and remove `crates/cef-glue` and CEF dependencies completely.
+- **Consequences:** Avoids C++ `libc++` ABI clashes (`std::__Cr` vs host `std::__1`), preserves 100% of business logic crates (`kestrel-core`, `kestrel-storage`, `kestrel-pages`, `kestrel-security`, `kestrel-privacy`, `kestrel-ext`), and compiles cleanly on both headless CI and full Chromium component builds.
+

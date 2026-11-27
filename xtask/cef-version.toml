@@ -1,4 +1,0 @@
-# Pinned CEF version for Kestrel Browser (see AGENTS.md §11)
-# Matches cef crate 156.7.0+156.0.31
-cef_version = "156.0.31"
-chromium_milestone = 156

@@ -127,6 +127,24 @@ pub enum ShellAction {
     MaximizeWindow(WindowId),
     /// Close the given browser window.
     CloseWindow(WindowId),
+    /// Open Chrome DevTools for the active tab in `window`.
+    OpenDevTools(WindowId),
+    /// Open a new normal browser window.
+    NewWindow,
+    /// Hard-reload the active tab in `window` (bypassing cache).
+    ForceReload(WindowId),
+    /// Zoom in the active tab in `window`.
+    ZoomIn(WindowId),
+    /// Zoom out the active tab in `window`.
+    ZoomOut(WindowId),
+    /// Reset zoom to 100% in the active tab in `window`.
+    ZoomReset(WindowId),
+    /// Focus the omnibox / address bar in `window`.
+    FocusOmnibox(WindowId),
+    /// Trigger find-in-page in `window`.
+    Find(WindowId),
+    /// Close the active tab in `window`.
+    CloseCurrentTab(WindowId),
     /// Privileged IPC message from an internal `kestrel://` page.
     PageIpc {
         /// Source tab.

@@ -1,0 +1,76 @@
+# Copyright 2026 Kestrel Browser Authors.
+# GN build definition for `libkestrel_chromium` inside Chromium's `//kestrel` tree
+# (Phase A / B / C / D).
+
+import("//build/config/features.gni")
+import("//build/config/ui.gni")
+import("//extensions/buildflags/buildflags.gni")
+
+config("kestrel_chromium_config") {
+  include_dirs = [ "." ]
+  defines = [ "KESTREL_CHROMIUM_EMBEDDER=1" ]
+}
+
+component("kestrel_chromium") {
+  output_name = "kestrel_chromium"
+
+  sources = [
+    "kestrel_embedder/browser_context.cc",
+    "kestrel_embedder/browser_context.h",
+    "kestrel_embedder/content_browser_client.cc",
+    "kestrel_embedder/content_browser_client.h",
+    "kestrel_embedder/devtools.cc",
+    "kestrel_embedder/devtools.h",
+    "kestrel_embedder/embedder.cc",
+    "kestrel_embedder/kestrel_chromium_api.h",
+    "kestrel_embedder/url_data_source.cc",
+    "kestrel_embedder/url_data_source.h",
+    "kestrel_embedder/url_loader_throttle.cc",
+    "kestrel_embedder/url_loader_throttle.h",
+    "kestrel_embedder/window_shell.cc",
+    "kestrel_embedder/window_shell.h",
+  ]
+
+  if (is_mac) {
+    sources += [
+      "kestrel_embedder/window_shell_mac.mm",
+    ]
+    frameworks = [
+      "AppKit.framework",
+      "Cocoa.framework",
+      "Foundation.framework",
+    ]
+  }
+
+  public_configs = [ ":kestrel_chromium_config" ]
+
+  defines = [ "KESTREL_CHROMIUM_IMPLEMENTATION=1" ]
+
+  deps = [
+    "//base",
+    "//components/keyed_service/content",
+    "//components/keyed_service/core",
+    "//components/permissions",
+    "//content/public/app",
+    "//content/public/browser",
+    "//content/public/common",
+    "//net",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//third_party/blink/public/common",
+    "//ui/base",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+    "//ui/views",
+    "//ui/views/controls/webview",
+    "//url",
+  ]
+
+  if (enable_extensions) {
+    deps += [
+      "//extensions/browser",
+      "//extensions/common",
+    ]
+    defines += [ "KESTREL_ENABLE_EXTENSIONS=1" ]
+  }
+}

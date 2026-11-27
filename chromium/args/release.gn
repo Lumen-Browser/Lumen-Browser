@@ -1,0 +1,10 @@
+# Kestrel Browser — Chromium Official Release GN Args (Phase A)
+# Open-codec release build (D-010). Sandbox & site isolation remain enabled.
+is_official_build = true
+is_debug = false
+is_component_build = false
+symbol_level = 1
+enable_nacl = false
+use_siso = false
+proprietary_codecs = false
+enable_widevine = false

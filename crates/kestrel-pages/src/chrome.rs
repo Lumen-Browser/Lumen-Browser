@@ -121,35 +121,38 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
   .icon-btn:hover { background: rgba(255,255,255,0.55); opacity: 1; }
   body.dark .icon-btn:hover { background: rgba(255,255,255,0.1); }
   .icon-btn:disabled { opacity: 0.3; cursor: default; background: transparent; }
+  @keyframes kestrel-spin { to { transform: rotate(360deg); } }
+  .icon-btn.loading svg { animation: kestrel-spin 0.75s linear infinite; color: #9333ea; }
+  body.dark .icon-btn.loading svg { color: #c084fc; }
 
   .tabs {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex: 0 1 auto;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: hidden;
     -webkit-app-region: no-drag;
   }
-  .tabs::-webkit-scrollbar { display: none; }
 
   .tab {
     height: 30px;
-    min-width: 110px;
+    flex: 1 1 195px;
+    min-width: 36px;
     max-width: 195px;
-    padding: 0 10px 0 11px;
+    padding: 0 8px 0 9px;
     border-radius: 999px;
     background: rgba(255,255,255,0.55);
     color: #3f3f46;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
     transition: background 0.15s, box-shadow 0.15s;
-    flex-shrink: 0;
+    overflow: hidden;
+    -webkit-app-region: no-drag;
   }
   .tab:hover { background: rgba(255,255,255,0.82); }
   .tab.active {
@@ -182,6 +185,7 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
   body.dark .tab-dot { background: #a855f7; }
   .tab-title {
     flex: 1;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -213,6 +217,7 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
     color: inherit;
     font-size: 17px;
     cursor: pointer;
+    -webkit-app-region: no-drag;
     opacity: 0.7;
     display: inline-flex;
     align-items: center;
@@ -240,6 +245,7 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
 
   .omnibox {
     flex: 1;
+    min-width: 120px;
     height: 34px;
     border-radius: 999px;
     background: #f5f5f7;
@@ -266,6 +272,7 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
   }
   .omnibox input {
     flex: 1;
+    min-width: 0;
     border: none;
     outline: none;
     background: transparent;
@@ -463,6 +470,33 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
   document.getElementById('home-btn').onclick = () => send({ type: 'home', window_id: winId });
   document.getElementById('newtab-btn').onclick = () => send({ type: 'new_tab', window_id: winId });
   document.getElementById('theme-btn').onclick = () => send({ type: 'toggle_theme', window_id: winId });
+  const tabstrip = document.querySelector('.tabstrip');
+  let dragStart = null;
+  tabstrip.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest('button, .tab, input, a')) return;
+    dragStart = { x: e.screenX, y: e.screenY };
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragStart) return;
+    const dx = e.screenX - dragStart.x;
+    const dy = e.screenY - dragStart.y;
+    if (dx * dx + dy * dy >= 9) {
+      dragStart = null;
+      send({ type: 'start_drag', window_id: winId });
+    }
+  });
+  window.addEventListener('mouseup', () => { dragStart = null; });
+  tabstrip.addEventListener('dblclick', (e) => {
+    dragStart = null;
+    if (e.target.closest('button, .tab, input, a')) return;
+    send({ type: 'maximize_window', window_id: winId });
+  });
+  tabstrip.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('button, .tab, input, a')) return;
+    e.preventDefault();
+    send({ type: 'tabstrip_context_menu', window_id: winId });
+  });
 
   const profileBtn = document.getElementById('profile-btn');
   profileBtn.onclick = (e) => {
@@ -490,13 +524,66 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
 
   const form = document.getElementById('omnibox-form');
   const input = document.getElementById('omnibox-input');
+  let omniboxJustFocused = false;
+  input.onfocus = () => {
+    omniboxJustFocused = true;
+    input.select();
+  };
+  input.onmouseup = (e) => {
+    if (omniboxJustFocused) {
+      e.preventDefault();
+      omniboxJustFocused = false;
+    }
+  };
+  input.onblur = () => {
+    omniboxJustFocused = false;
+  };
   form.onsubmit = (e) => {
     e.preventDefault();
     send({ type: 'omnibox_submit', window_id: winId, input: input.value });
     input.blur();
   };
 
+  window.__kestrelFocusOmnibox = () => {
+    input.focus();
+    input.select();
+  };
+
+  window.addEventListener('keydown', (e) => {
+    const mod = osName === 'macos' ? e.metaKey : e.ctrlKey;
+    if (mod && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 't' && !e.shiftKey) { e.preventDefault(); send({ type: 'new_tab', window_id: winId }); }
+      else if (k === 'w' && !e.shiftKey) {
+        e.preventDefault();
+        if (window.__kestrelActiveTabId) send({ type: 'close_tab', tab_id: window.__kestrelActiveTabId });
+      }
+      else if (k === 'w' && e.shiftKey) { e.preventDefault(); send({ type: 'close_window', window_id: winId }); }
+      else if (k === 'n' && !e.shiftKey) { e.preventDefault(); send({ type: 'new_window' }); }
+      else if (k === 'n' && e.shiftKey) { e.preventDefault(); send({ type: 'new_incognito_window' }); }
+      else if (k === 'l') { e.preventDefault(); window.__kestrelFocusOmnibox(); }
+      else if (k === 'r' && !e.shiftKey) { e.preventDefault(); send({ type: 'reload', window_id: winId }); }
+      else if (k === 'r' && e.shiftKey) { e.preventDefault(); send({ type: 'force_reload', window_id: winId }); }
+      else if (k === '[') { e.preventDefault(); send({ type: 'back', window_id: winId }); }
+      else if (k === ']') { e.preventDefault(); send({ type: 'forward', window_id: winId }); }
+      else if (k === '=' || k === '+') { e.preventDefault(); send({ type: 'zoom_in', window_id: winId }); }
+      else if (k === '-') { e.preventDefault(); send({ type: 'zoom_out', window_id: winId }); }
+      else if (k === '0') { e.preventDefault(); send({ type: 'zoom_reset', window_id: winId }); }
+      else if (k === 'y') { e.preventDefault(); send({ type: 'open_internal', window_id: winId, page: 'history' }); }
+    } else if (mod && e.altKey && e.key.toLowerCase() === 'i') {
+      e.preventDefault();
+      send({ type: 'open_devtools', window_id: winId });
+    } else if (e.key === 'F12') {
+      e.preventDefault();
+      send({ type: 'open_devtools', window_id: winId });
+    } else if (e.key === 'F5') {
+      e.preventDefault();
+      send({ type: 'reload', window_id: winId });
+    }
+  });
+
   window.__kestrelUpdateState = (state) => {
+    window.__kestrelActiveTabId = state.active_tab || null;
     const isDark = state.dark || state.incognito;
     document.body.classList.toggle('dark', isDark);
     document.body.classList.toggle('incognito', !!state.incognito);
@@ -504,34 +591,102 @@ const CHROME_HTML: &str = r#"<!DOCTYPE html>
     document.getElementById('moon-opt').classList.toggle('active', isDark);
     document.getElementById('back-btn').disabled = !state.can_go_back;
     document.getElementById('fwd-btn').disabled = !state.can_go_forward;
+    const reloadBtn = document.getElementById('reload-btn');
+    const isLoading = !!state.loading;
+    if (reloadBtn.dataset.loading !== String(isLoading)) {
+      reloadBtn.dataset.loading = String(isLoading);
+      reloadBtn.classList.toggle('loading', isLoading);
+      reloadBtn.title = isLoading ? 'Loading...' : 'Reload';
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '15');
+      svg.setAttribute('height', '15');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2.2');
+      svg.setAttribute('stroke-linecap', 'round');
+      if (isLoading) {
+        const track = document.createElementNS(ns, 'circle');
+        track.setAttribute('cx', '12');
+        track.setAttribute('cy', '12');
+        track.setAttribute('r', '8.5');
+        track.setAttribute('stroke-opacity', '0.22');
+        const arc = document.createElementNS(ns, 'path');
+        arc.setAttribute('d', 'M12 3.5a8.5 8.5 0 0 1 8.5 8.5');
+        svg.append(track, arc);
+      } else {
+        const p1 = document.createElementNS(ns, 'path');
+        p1.setAttribute('d', 'M21 12a9 9 0 1 1-3-6.7L21 8');
+        const p2 = document.createElementNS(ns, 'path');
+        p2.setAttribute('d', 'M21 3v5h-5');
+        svg.append(p1, p2);
+      }
+      reloadBtn.replaceChildren(svg);
+    }
     if (document.activeElement !== input) {
       input.value = state.url || '';
     }
+    function makeSvgIcon(kind) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      const add = (tag, attrs) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        svg.appendChild(node);
+      };
+      if (kind === 'secure') {
+        add('rect', { x: '4', y: '11', width: '16', height: '10', rx: '2' });
+        add('path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' });
+      } else if (kind === 'internal') {
+        add('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' });
+      } else {
+        add('path', { d: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' });
+        add('line', { x1: '12', y1: '9', x2: '12', y2: '13' });
+        add('line', { x1: '12', y1: '17', x2: '12.01', y2: '17' });
+      }
+      return svg;
+    }
+
     const curUrl = state.url || '';
     sslBtn.classList.remove('secure', 'insecure');
     if (curUrl.startsWith('https://')) {
       sslBtn.classList.add('secure');
-      sslBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+      sslBtn.replaceChildren(makeSvgIcon('secure'));
     } else if (curUrl.startsWith('kestrel://')) {
-      sslBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+      sslBtn.replaceChildren(makeSvgIcon('internal'));
     } else if (curUrl.startsWith('http://')) {
       sslBtn.classList.add('insecure');
-      sslBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+      sslBtn.replaceChildren(makeSvgIcon('insecure'));
     }
     const activeProf = (state.profiles || []).find(p => p.id === state.active_profile);
     document.getElementById('profile-label').textContent = state.incognito ? 'Incognito' : (activeProf ? activeProf.name : 'Default');
 
     const tabsEl = document.getElementById('tabs');
-    tabsEl.innerHTML = '';
+    tabsEl.replaceChildren();
     for (const t of state.tabs || []) {
       const el = document.createElement('div');
       el.className = 'tab' + (t.id === state.active_tab ? ' active' : '');
       const initial = (t.title || 'K').trim().charAt(0).toUpperCase() || 'K';
-      el.innerHTML = `<span class="tab-dot"></span><span class="tab-title"></span><button class="tab-close" title="Close">&times;</button>`;
-      el.querySelector('.tab-dot').textContent = initial;
-      el.querySelector('.tab-title').textContent = t.title || 'New Tab';
+      const dot = document.createElement('span');
+      dot.className = 'tab-dot';
+      dot.textContent = initial;
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'tab-title';
+      titleSpan.textContent = t.title || 'New Tab';
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'tab-close';
+      closeBtn.title = 'Close';
+      closeBtn.textContent = '\u00d7';
+      el.append(dot, titleSpan, closeBtn);
       el.onclick = () => send({ type: 'activate_tab', tab_id: t.id });
-      el.querySelector('.tab-close').onclick = (ev) => {
+      closeBtn.onclick = (ev) => {
         ev.stopPropagation();
         send({ type: 'close_tab', tab_id: t.id });
       };
