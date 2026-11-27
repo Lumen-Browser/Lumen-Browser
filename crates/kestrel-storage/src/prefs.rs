@@ -77,6 +77,93 @@ impl<'a> SiteSettingsRepo<'a> {
     }
 }
 
+/// `(origin, permission, decision, expires_us)` row from `site_permissions`.
+pub type StoredPermissionRow = (String, String, String, Option<i64>);
+
+/// Per-origin site permissions repository (`site_permissions` table).
+pub struct SitePermissionsRepo<'a> {
+    conn: &'a Connection,
+}
+
+impl<'a> SitePermissionsRepo<'a> {
+    /// Creates a [`SitePermissionsRepo`] wrapping `conn`.
+    pub fn new(conn: &'a Connection) -> Self {
+        Self { conn }
+    }
+
+    /// Gets the stored `(decision, expires_us)` for `origin` and `permission`.
+    pub fn get(
+        &self,
+        origin: &str,
+        permission: &str,
+    ) -> Result<Option<(String, Option<i64>)>, StorageError> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT decision, expires_us FROM site_permissions WHERE origin = ?1 AND permission = ?2",
+                params![origin, permission],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    /// Sets a permission `decision` (`"allow"`, `"block"`, or `"ask"`) for `origin` and `permission`.
+    pub fn set(
+        &self,
+        origin: &str,
+        permission: &str,
+        decision: &str,
+        expires_us: Option<i64>,
+    ) -> Result<(), StorageError> {
+        let updated_us = now_us();
+        self.conn.execute(
+            "INSERT INTO site_permissions (origin, permission, decision, expires_us, updated_us)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(origin, permission) DO UPDATE SET
+               decision = excluded.decision,
+               expires_us = excluded.expires_us,
+               updated_us = excluded.updated_us",
+            params![origin, permission, decision, expires_us, updated_us],
+        )?;
+        Ok(())
+    }
+
+    /// Lists all stored `(permission, decision, expires_us)` entries for `origin`.
+    pub fn list_for_origin(
+        &self,
+        origin: &str,
+    ) -> Result<Vec<(String, String, Option<i64>)>, StorageError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT permission, decision, expires_us FROM site_permissions WHERE origin = ?1",
+        )?;
+        let rows = stmt
+            .query_map([origin], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// Lists all stored `(origin, permission, decision, expires_us)` entries.
+    pub fn list_all(&self) -> Result<Vec<StoredPermissionRow>, StorageError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT origin, permission, decision, expires_us FROM site_permissions")?;
+        let rows = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// Deletes a stored permission entry for `origin` and `permission`.
+    pub fn delete(&self, origin: &str, permission: &str) -> Result<(), StorageError> {
+        self.conn.execute(
+            "DELETE FROM site_permissions WHERE origin = ?1 AND permission = ?2",
+            params![origin, permission],
+        )?;
+        Ok(())
+    }
+}
+
 /// Options for clearing browsing data in a time range.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ClearDataOptions {

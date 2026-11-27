@@ -24,7 +24,13 @@ class KestrelContentBrowserClient : public content::ContentBrowserClient {
       const KestrelEmbedderCallbacks* callbacks);
   ~KestrelContentBrowserClient() override;
 
+  static void SetGlobalDarkMode(bool dark);
+  static bool IsGlobalDarkMode();
+
   // content::ContentBrowserClient overrides:
+  void OverrideWebPreferences(content::WebContents* web_contents,
+                              content::SiteInstance& main_frame_site,
+                              blink::web_pref::WebPreferences* prefs) override;
   void GetAdditionalWebUISchemes(
       std::vector<std::string>* additional_schemes) override;
   bool IsInternalScheme(const GURL& url) override;

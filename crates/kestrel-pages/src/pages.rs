@@ -72,6 +72,14 @@ pub fn render_internal_page(host: &str) -> PageResponse {
             body: crate::popover::render_popover_html().as_bytes().to_vec(),
         };
     }
+    if host == "settings" {
+        return PageResponse {
+            status: 200,
+            mime_type: "text/html",
+            csp: INTERNAL_CSP,
+            body: crate::settings::render_settings_html().as_bytes().to_vec(),
+        };
+    }
     let (status, title, heading, body_html) = match host {
         "newtab" => (
             200,
@@ -129,6 +137,10 @@ pub fn render_internal_page(host: &str) -> PageResponse {
               <p id="clear-status" class="detail"></p>
             </section>
             <section class="panel">
+              <h2>Saved Passwords</h2>
+              <div id="logins-list" class="list"></div>
+            </section>
+            <section class="panel">
               <h2>Search</h2>
               <p>Default search engine: DuckDuckGo (<code>https://duckduckgo.com/?q={query}</code>)</p>
             </section>
@@ -139,6 +151,28 @@ pub fn render_internal_page(host: &str) -> PageResponse {
                 const el = document.getElementById('profiles-list');
                 if (data.profiles) {
                   el.innerHTML = data.profiles.map(p => `<div class="item"><span>${p.name} (${p.kind})</span><button onclick="ipc('profiles.switch',{profile_id:'${p.id}'})">Open Window</button></div>`).join('');
+                }
+                const loginsEl = document.getElementById('logins-list');
+                if (loginsEl && Array.isArray(data.logins)) {
+                  loginsEl.replaceChildren();
+                  if (data.logins.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'detail';
+                    empty.textContent = 'No saved passwords yet.';
+                    loginsEl.appendChild(empty);
+                  } else {
+                    for (const l of data.logins) {
+                      const row = document.createElement('div');
+                      row.className = 'item';
+                      const info = document.createElement('span');
+                      info.textContent = l.origin + ' — ' + l.username;
+                      const del = document.createElement('button');
+                      del.textContent = 'Delete';
+                      del.onclick = () => ipc('passwords.delete', { id: l.id });
+                      row.append(info, del);
+                      loginsEl.appendChild(row);
+                    }
+                  }
                 }
               };
             </script>

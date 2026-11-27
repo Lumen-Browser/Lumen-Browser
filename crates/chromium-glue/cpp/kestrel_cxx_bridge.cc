@@ -146,6 +146,27 @@ bool cb_on_evaluate_url_request(void*,
   return res.block;
 }
 
+bool cb_on_query_saved_login(void*,
+                             const char* origin,
+                             bool is_incognito,
+                             char** out_login_json) {
+  auto json =
+      on_query_saved_login(rust::Str(origin ? origin : ""), is_incognito);
+  if (json.empty()) {
+    return false;
+  }
+  if (out_login_json) {
+    *out_login_json = static_cast<char*>(std::malloc(json.size() + 1));
+    std::memcpy(*out_login_json, json.data(), json.size());
+    (*out_login_json)[json.size()] = '\0';
+  }
+  return true;
+}
+
+bool cb_on_is_login_blocklisted(void*, const char* origin) {
+  return on_is_login_blocklisted(rust::Str(origin ? origin : ""));
+}
+
 void cb_on_ready(void*) { on_runtime_ready(); }
 void cb_run_ui_task(void* data) {
   auto task_id = reinterpret_cast<uintptr_t>(data);
@@ -213,6 +234,8 @@ std::unique_ptr<ChromiumRuntime> init_chromium(
   cbs.on_evaluate_permission = cb_on_evaluate_permission;
   cbs.on_evaluate_certificate_error = cb_on_evaluate_certificate_error;
   cbs.on_evaluate_url_request = cb_on_evaluate_url_request;
+  cbs.on_query_saved_login = cb_on_query_saved_login;
+  cbs.on_is_login_blocklisted = cb_on_is_login_blocklisted;
 
   rt->impl->handle = kestrel_chromium_create(&cfg, &cbs);
   return rt;
@@ -286,11 +309,13 @@ void show_site_info(ChromiumRuntime& rt,
                     rust::Str url,
                     rust::Str blocker_level,
                     uint64_t blocked_count,
-                    bool dark) {
+                    bool dark,
+                    rust::Str permissions_json) {
   std::string u(url.data(), url.size());
   std::string bl(blocker_level.data(), blocker_level.size());
+  std::string pj(permissions_json.data(), permissions_json.size());
   kestrel_chromium_show_site_info(rt.impl->handle, window_id, x, y, u.c_str(),
-                                  bl.c_str(), blocked_count, dark);
+                                  bl.c_str(), blocked_count, dark, pj.c_str());
 }
 
 void close_popover(ChromiumRuntime& rt, uint64_t window_id) {
@@ -302,6 +327,34 @@ void resize_popover(ChromiumRuntime& rt,
                     int32_t width,
                     int32_t height) {
   kestrel_chromium_resize_popover(rt.impl->handle, window_id, width, height);
+}
+
+void resolve_permission_prompt(ChromiumRuntime& rt,
+                               uint64_t window_id,
+                               uint64_t request_id,
+                               int32_t decision) {
+  kestrel_chromium_resolve_permission_prompt(rt.impl->handle, window_id,
+                                             request_id, decision);
+}
+
+void resize_permission_prompt(ChromiumRuntime& rt,
+                              uint64_t window_id,
+                              int32_t width,
+                              int32_t height) {
+  kestrel_chromium_resize_permission_prompt(rt.impl->handle, window_id, width,
+                                            height);
+}
+
+void close_password_prompt(ChromiumRuntime& rt, uint64_t window_id) {
+  kestrel_chromium_close_password_prompt(rt.impl->handle, window_id);
+}
+
+void resize_password_prompt(ChromiumRuntime& rt,
+                            uint64_t window_id,
+                            int32_t width,
+                            int32_t height) {
+  kestrel_chromium_resize_password_prompt(rt.impl->handle, window_id, width,
+                                          height);
 }
 
 void show_certificate_viewer(ChromiumRuntime& rt,
@@ -333,6 +386,10 @@ void update_chrome_state(ChromiumRuntime& rt,
                          rust::Str state_json) {
   std::string json(state_json.data(), state_json.size());
   kestrel_chromium_update_chrome_state(rt.impl->handle, window_id, json.c_str());
+}
+
+void set_dark_mode(ChromiumRuntime& rt, bool dark) {
+  kestrel_chromium_set_dark_mode(rt.impl->handle, dark);
 }
 
 bool create_tab(ChromiumRuntime& rt,

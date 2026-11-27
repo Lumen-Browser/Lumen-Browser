@@ -9,5 +9,6 @@ workspace = true
 
 [dependencies]
 kestrel-core = { path = "../kestrel-core" }
+ring.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

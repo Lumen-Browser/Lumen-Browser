@@ -19,7 +19,7 @@ use kestrel_security::{
 };
 use kestrel_ui::ShellAction;
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
@@ -162,6 +162,41 @@ enum ChromeIpcAction {
     TabstripContextMenu {
         window_id: u64,
     },
+    PermissionResponse {
+        window_id: u64,
+        request_id: u64,
+        origin: String,
+        permissions: Vec<String>,
+        decision: i32,
+        #[serde(default = "default_true")]
+        remember: bool,
+    },
+    ResizePermissionPrompt {
+        window_id: u64,
+        width: i32,
+        height: i32,
+    },
+    SetSitePermission {
+        origin: String,
+        permission: String,
+        decision: String,
+    },
+    SaveLoginResponse {
+        window_id: u64,
+        origin: String,
+        username: String,
+        password: String,
+        decision: i32,
+    },
+    ResizePasswordPrompt {
+        window_id: u64,
+        width: i32,
+        height: i32,
+    },
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl From<ChromeIpcAction> for ShellAction {
@@ -232,6 +267,28 @@ impl From<ChromeIpcAction> for ShellAction {
             ChromeIpcAction::SetBlockerLevel { window_id, .. } => Self::Reload(WindowId(window_id)),
             ChromeIpcAction::ToggleJs { window_id, .. } => Self::Reload(WindowId(window_id)),
             ChromeIpcAction::TabstripContextMenu { window_id } => Self::Reload(WindowId(window_id)),
+            ChromeIpcAction::PermissionResponse { window_id, .. } => {
+                Self::Reload(WindowId(window_id))
+            }
+            ChromeIpcAction::ResizePermissionPrompt { window_id, .. } => {
+                Self::Reload(WindowId(window_id))
+            }
+            ChromeIpcAction::SetSitePermission {
+                origin,
+                permission,
+                decision,
+                ..
+            } => Self::SetSitePermission {
+                origin,
+                permission,
+                decision,
+            },
+            ChromeIpcAction::SaveLoginResponse { window_id, .. } => {
+                Self::Reload(WindowId(window_id))
+            }
+            ChromeIpcAction::ResizePasswordPrompt { window_id, .. } => {
+                Self::Reload(WindowId(window_id))
+            }
         }
     }
 }
@@ -319,9 +376,14 @@ struct GlobalBridgeState {
     tab_to_window: HashMap<TabId, WindowId>,
     downloads: DownloadManager,
     permissions: HashMap<(String, String), StoredPermission>,
+    saved_logins: HashMap<String, Vec<(String, String)>>,
+    login_blocklist: HashSet<String>,
+    offer_save_passwords: bool,
+    autofill_passwords: bool,
     cert_bypasses: CertBypassStore,
     privacy: PrivacyPipeline,
     blocked_count: u64,
+    global_dark: bool,
     ipc: IpcDispatcher,
 }
 
@@ -338,9 +400,14 @@ impl Default for GlobalBridgeState {
             tab_to_window: HashMap::new(),
             downloads: DownloadManager::new(),
             permissions: HashMap::new(),
+            saved_logins: HashMap::new(),
+            login_blocklist: HashSet::new(),
+            offer_save_passwords: true,
+            autofill_passwords: true,
             cert_bypasses: CertBypassStore::default(),
             privacy: PrivacyPipeline::default(),
             blocked_count: 0,
+            global_dark: false,
             ipc: IpcDispatcher::new(),
         }
     }
@@ -745,6 +812,119 @@ pub(crate) fn handle_cxx_shell_ipc(window_id: u64, tab_id: u64, origin: &str, pa
                 tracing::debug!(window_id, enabled, "Toggle JS requested");
                 return;
             }
+            if let ChromeIpcAction::ResizePermissionPrompt {
+                window_id,
+                width,
+                height,
+            } = action
+            {
+                let _ =
+                    with_runtime(|rt| ffi::resize_permission_prompt(rt, window_id, width, height));
+                return;
+            }
+            if let ChromeIpcAction::PermissionResponse {
+                window_id,
+                request_id,
+                origin,
+                permissions,
+                decision,
+                remember,
+            } = action
+            {
+                let _ = with_runtime(|rt| {
+                    ffi::resolve_permission_prompt(rt, window_id, request_id, decision)
+                });
+                if remember && (decision == 0 || decision == 1) {
+                    let norm = normalize_origin(&origin);
+                    let dec_str = if decision == 0 { "allow" } else { "block" };
+                    let perm_dec = if decision == 0 {
+                        PermissionDecision::Allow
+                    } else {
+                        PermissionDecision::Block
+                    };
+                    if let Ok(mut guard) = global().lock() {
+                        for p in &permissions {
+                            guard.permissions.insert(
+                                (norm.clone(), p.clone()),
+                                StoredPermission {
+                                    decision: perm_dec,
+                                    expires_us: None,
+                                },
+                            );
+                        }
+                    }
+                    if let Some(s) = global().lock().ok().and_then(|g| g.action_sink.clone()) {
+                        for p in permissions {
+                            s(ShellAction::SetSitePermission {
+                                origin: norm.clone(),
+                                permission: p,
+                                decision: dec_str.to_string(),
+                            });
+                        }
+                    }
+                }
+                return;
+            }
+            if let ChromeIpcAction::SetSitePermission {
+                origin,
+                permission,
+                decision,
+            } = action
+            {
+                let norm = normalize_origin(&origin);
+                apply_permission_in_memory(&norm, &permission, &decision, None);
+                if let Some(s) = global().lock().ok().and_then(|g| g.action_sink.clone()) {
+                    s(ShellAction::SetSitePermission {
+                        origin: norm,
+                        permission,
+                        decision,
+                    });
+                }
+                return;
+            }
+            if let ChromeIpcAction::ResizePasswordPrompt {
+                window_id,
+                width,
+                height,
+            } = action
+            {
+                let _ =
+                    with_runtime(|rt| ffi::resize_password_prompt(rt, window_id, width, height));
+                return;
+            }
+            if let ChromeIpcAction::SaveLoginResponse {
+                window_id,
+                origin,
+                username,
+                password,
+                decision,
+            } = action
+            {
+                let _ = with_runtime(|rt| ffi::close_password_prompt(rt, window_id));
+                let norm = normalize_origin(&origin);
+                if decision == 0 && !username.is_empty() && !password.is_empty() {
+                    if let Ok(mut guard) = global().lock() {
+                        let list = guard.saved_logins.entry(norm.clone()).or_default();
+                        list.retain(|(u, _)| u != &username);
+                        list.insert(0, (username.clone(), password.clone()));
+                    }
+                    if let Some(s) = global().lock().ok().and_then(|g| g.action_sink.clone()) {
+                        s(ShellAction::SaveLogin {
+                            origin: norm,
+                            username,
+                            password,
+                        });
+                    }
+                } else if decision == 1 {
+                    if let Ok(mut guard) = global().lock() {
+                        guard.login_blocklist.insert(norm.clone());
+                    }
+                    if let Some(s) = global().lock().ok().and_then(|g| g.action_sink.clone()) {
+                        s(ShellAction::BlocklistLogin { origin: norm });
+                    }
+                }
+                return;
+            }
             if let ChromeIpcAction::SetBlockerLevel { window_id, level } = action {
                 let lvl = match level.as_str() {
                     "off" => kestrel_privacy::BlockerLevel::Off,
@@ -795,6 +975,76 @@ pub(crate) fn handle_cxx_shell_ipc(window_id: u64, tab_id: u64, origin: &str, pa
     }
 }
 
+fn normalize_origin(raw: &str) -> String {
+    if let Ok(u) = url::Url::parse(raw) {
+        let orig = u.origin().ascii_serialization();
+        if orig != "null" {
+            return orig;
+        }
+    }
+    raw.trim_end_matches('/').to_string()
+}
+
+fn apply_permission_in_memory(
+    origin: &str,
+    permission: &str,
+    decision: &str,
+    expires_us: Option<i64>,
+) {
+    let norm = normalize_origin(origin);
+    if let Ok(mut guard) = global().lock() {
+        if decision == "ask" {
+            guard.permissions.remove(&(norm, permission.to_string()));
+        } else {
+            let dec = match decision {
+                "allow" => PermissionDecision::Allow,
+                "block" => PermissionDecision::Block,
+                _ => PermissionDecision::Ask,
+            };
+            guard.permissions.insert(
+                (norm, permission.to_string()),
+                StoredPermission {
+                    decision: dec,
+                    expires_us,
+                },
+            );
+        }
+    }
+}
+
+pub(crate) fn handle_cxx_query_saved_login(origin: &str, is_incognito: bool) -> String {
+    if is_incognito {
+        return String::new();
+    }
+    let norm = normalize_origin(origin);
+    if let Ok(guard) = global().lock() {
+        if !guard.autofill_passwords {
+            return String::new();
+        }
+        if let Some(list) = guard.saved_logins.get(&norm) {
+            if let Some((username, password)) = list.first() {
+                return serde_json::json!({
+                    "username": username,
+                    "password": password,
+                })
+                .to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+pub(crate) fn handle_cxx_is_login_blocklisted(origin: &str) -> bool {
+    let norm = normalize_origin(origin);
+    if let Ok(guard) = global().lock() {
+        if !guard.offer_save_passwords {
+            return true;
+        }
+        return guard.login_blocklist.contains(&norm);
+    }
+    false
+}
+
 pub(crate) fn handle_cxx_eval_permission(
     _tab_id: u64,
     origin: &str,
@@ -810,10 +1060,9 @@ pub(crate) fn handle_cxx_eval_permission(
         "midi" => PermissionType::Midi,
         _ => PermissionType::Unknown(0),
     };
+    let norm = normalize_origin(origin);
     let decision = if let Ok(guard) = global().lock() {
-        let stored = guard
-            .permissions
-            .get(&(origin.to_string(), permission_key.to_string()));
+        let stored = guard.permissions.get(&(norm, permission_key.to_string()));
         evaluate_permission(origin, perm, is_incognito, stored, 0)
     } else {
         PermissionDecision::Ask
@@ -994,14 +1243,33 @@ impl ChromiumEngine {
         });
     }
 
-    /// Toggles the Light/Dark shell theme on `window_id`.
-    pub fn toggle_theme(&self, window_id: WindowId) {
-        if let Ok(mut guard) = global().lock() {
-            if let Some(w) = guard.windows.get_mut(&window_id) {
-                w.dark = !w.dark;
+    /// Sets the global Light/Dark theme across all windows, internal pages, and websites.
+    pub fn set_global_dark(&self, dark: bool) {
+        let window_ids = if let Ok(mut guard) = global().lock() {
+            guard.global_dark = dark;
+            for w in guard.windows.values_mut() {
+                w.dark = dark;
             }
+            guard.windows.keys().copied().collect::<Vec<_>>()
+        } else {
+            return;
+        };
+        let _ = with_runtime(|rt| ffi::set_dark_mode(rt, dark));
+        for wid in window_ids {
+            push_window_chrome_state(wid);
         }
-        push_window_chrome_state(window_id);
+    }
+
+    /// Toggles the Light/Dark theme globally across all windows, internal pages, and websites,
+    /// returning the new `dark` state.
+    pub fn toggle_theme(&self, _window_id: WindowId) -> bool {
+        let dark = if let Ok(guard) = global().lock() {
+            !guard.global_dark
+        } else {
+            return false;
+        };
+        self.set_global_dark(dark);
+        dark
     }
 
     /// Pushes JSON data to `window.__kestrelPageData(...)` on a `kestrel://` internal page.
@@ -1058,9 +1326,85 @@ impl ChromiumEngine {
         let _ = with_runtime(|rt| ffi::toggle_maximize_window(rt, window_id.0));
     }
 
+    /// Loads persisted site permissions into the in-memory policy cache on startup.
+    pub fn load_permissions(&self, entries: Vec<(String, String, String, Option<i64>)>) {
+        for (origin, permission, decision, expires_us) in entries {
+            apply_permission_in_memory(&origin, &permission, &decision, expires_us);
+        }
+    }
+
+    /// Loads decrypted saved logins and blocklisted origins into the in-memory cache on startup.
+    pub fn load_logins(&self, logins: Vec<(String, String, String)>, blocklist: Vec<String>) {
+        if let Ok(mut guard) = global().lock() {
+            guard.saved_logins.clear();
+            for (origin, username, password) in logins {
+                let norm = normalize_origin(&origin);
+                guard
+                    .saved_logins
+                    .entry(norm)
+                    .or_default()
+                    .push((username, password));
+            }
+            guard.login_blocklist.clear();
+            for origin in blocklist {
+                guard.login_blocklist.insert(normalize_origin(&origin));
+            }
+        }
+    }
+
+    /// Removes a login from the in-memory autofill cache when deleted from settings.
+    pub fn remove_login_from_cache(&self, origin: &str, username: &str) {
+        let norm = normalize_origin(origin);
+        if let Ok(mut guard) = global().lock() {
+            if let Some(list) = guard.saved_logins.get_mut(&norm) {
+                list.retain(|(u, _)| u != username);
+                if list.is_empty() {
+                    guard.saved_logins.remove(&norm);
+                }
+            }
+        }
+    }
+
+    /// Updates a site permission decision in the in-memory policy cache.
+    pub fn set_site_permission(&self, origin: &str, permission: &str, decision: &str) {
+        apply_permission_in_memory(origin, permission, decision, None);
+    }
+
+    /// Removes an origin from the in-memory login blocklist.
+    pub fn remove_login_blocklist(&self, origin: &str) {
+        let norm = normalize_origin(origin);
+        if let Ok(mut guard) = global().lock() {
+            guard.login_blocklist.remove(&norm);
+        }
+    }
+
+    /// Updates password manager preferences (offer to save & autofill).
+    pub fn set_password_prefs(&self, offer_save: bool, autofill: bool) {
+        if let Ok(mut guard) = global().lock() {
+            guard.offer_save_passwords = offer_save;
+            guard.autofill_passwords = autofill;
+        }
+    }
+
+    /// Updates the global [`kestrel_privacy::PrivacyConfig`].
+    pub fn set_privacy_config(&self, cfg: kestrel_privacy::PrivacyConfig) {
+        if let Ok(mut guard) = global().lock() {
+            guard.privacy.set_config(cfg);
+        }
+    }
+
+    /// Returns a clone of the current [`kestrel_privacy::PrivacyConfig`].
+    pub fn privacy_config(&self) -> kestrel_privacy::PrivacyConfig {
+        global()
+            .lock()
+            .map(|g| g.privacy.config().clone())
+            .unwrap_or_default()
+    }
+
     /// Requests the Site Info / SSL popover anchored at `(x, y)` in `window_id`.
     pub fn show_site_info_popover(&self, window_id: WindowId, x: i32, y: i32, current_url: String) {
-        let (level_str, blocked, dark) = if let Ok(guard) = global().lock() {
+        let norm_origin = normalize_origin(&current_url);
+        let (level_str, blocked, dark, perms_json) = if let Ok(guard) = global().lock() {
             let lvl = match guard.privacy.config().blocker_level {
                 kestrel_privacy::BlockerLevel::Off => "off",
                 kestrel_privacy::BlockerLevel::Light => "light",
@@ -1071,9 +1415,21 @@ impl ChromiumEngine {
                 .windows
                 .get(&window_id)
                 .is_some_and(|w| w.dark || w.incognito);
-            (lvl, guard.blocked_count, is_dark)
+            let mut perms_map = serde_json::Map::new();
+            for ((orig, key), stored) in &guard.permissions {
+                if *orig == norm_origin {
+                    let dec_str = match stored.decision {
+                        PermissionDecision::Allow => "allow",
+                        PermissionDecision::Block => "block",
+                        PermissionDecision::Ask => "ask",
+                    };
+                    perms_map.insert(key.clone(), serde_json::Value::String(dec_str.to_string()));
+                }
+            }
+            let pj = serde_json::Value::Object(perms_map).to_string();
+            (lvl, guard.blocked_count, is_dark, pj)
         } else {
-            ("strong", 0, false)
+            ("strong", 0, false, "{}".to_string())
         };
         let _ = with_runtime(|rt| {
             ffi::show_site_info(
@@ -1085,6 +1441,7 @@ impl ChromiumEngine {
                 level_str,
                 blocked,
                 dark,
+                &perms_json,
             )
         });
     }
@@ -1117,9 +1474,11 @@ impl BrowserEngine for ChromiumEngine {
                 .profiles
                 .get(&profile)
                 .is_some_and(|(k, _)| *k != ProfileKind::Persistent);
+            let dark = guard.global_dark;
             guard.windows.insert(
                 window,
                 WindowUiState {
+                    dark,
                     incognito: is_incog,
                     active_profile: Some(pid_str.clone()),
                     ..Default::default()

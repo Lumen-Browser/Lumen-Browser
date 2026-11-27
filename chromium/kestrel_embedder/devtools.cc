@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/logging.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "content/public/browser/browser_context.h"
@@ -74,7 +75,7 @@ GURL KestrelDevToolsManagerDelegate::GetFrontendURL() {
     return GURL("about:blank");
   }
   return GURL("http://127.0.0.1:" + base::NumberToString(port) +
-              "/devtools/devtools_app.html?targetType=tab");
+              "/devtools/devtools_app.html?targetType=tab&can_dock=true&dockSide=right");
 }
 
 bool KestrelDevToolsManagerDelegate::HasBundledFrontendResources() {
@@ -84,10 +85,12 @@ bool KestrelDevToolsManagerDelegate::HasBundledFrontendResources() {
 KestrelDevToolsBindings::KestrelDevToolsBindings(
     content::WebContents* devtools_contents,
     content::WebContents* inspected_contents,
-    base::OnceClosure on_close)
+    base::OnceClosure on_close,
+    InspectedBoundsCallback on_inspected_bounds)
     : content::WebContentsObserver(devtools_contents),
       inspected_contents_(inspected_contents),
-      on_close_(std::move(on_close)) {}
+      on_close_(std::move(on_close)),
+      on_inspected_bounds_(std::move(on_inspected_bounds)) {}
 
 KestrelDevToolsBindings::~KestrelDevToolsBindings() {
   if (agent_host_) {
@@ -96,9 +99,23 @@ KestrelDevToolsBindings::~KestrelDevToolsBindings() {
   }
 }
 
+void KestrelDevToolsBindings::SetDarkMode(bool dark) {
+  preferences_.Set("uiTheme", dark ? "\"dark\"" : "\"default\"");
+  if (web_contents() && web_contents()->GetPrimaryMainFrame()) {
+    auto* rfh = web_contents()->GetPrimaryMainFrame();
+    rfh->AllowInjectingJavaScript();
+    rfh->ExecuteJavaScript(
+        dark ? u"document.documentElement.classList.add('-theme-with-dark-background', 'theme-with-dark-background');"
+             : u"document.documentElement.classList.remove('-theme-with-dark-background', 'theme-with-dark-background');",
+        base::NullCallback());
+  }
+}
+
 void KestrelDevToolsBindings::InspectElementAt(int x, int y) {
   if (agent_host_ && inspected_contents_) {
-    agent_host_->InspectElement(inspected_contents_->GetFocusedFrame(), x, y);
+    if (auto* rfh = inspected_contents_->GetPrimaryMainFrame()) {
+      agent_host_->InspectElement(rfh, x, y);
+    }
   } else {
     inspect_x_ = x;
     inspect_y_ = y;
@@ -137,8 +154,9 @@ void KestrelDevToolsBindings::Attach() {
       content::DevToolsAgentHost::GetOrCreateForTab(inspected_contents_);
   agent_host_->AttachClient(this);
   if (inspect_x_ >= 0 && inspect_y_ >= 0) {
-    agent_host_->InspectElement(inspected_contents_->GetFocusedFrame(),
-                                inspect_x_, inspect_y_);
+    if (auto* rfh = inspected_contents_->GetPrimaryMainFrame()) {
+      agent_host_->InspectElement(rfh, inspect_x_, inspect_y_);
+    }
     inspect_x_ = -1;
     inspect_y_ = -1;
   }
@@ -187,14 +205,40 @@ void KestrelDevToolsBindings::HandleMessageFromDevToolsFrontend(
   if (*method == "dispatchProtocolMessage" && params.size() == 1) {
     const std::string* protocol_message = params[0].GetIfString();
     if (agent_host_ && protocol_message) {
+      if (inspected_contents_ &&
+          protocol_message->find("Overlay.setInspectMode") != std::string::npos &&
+          protocol_message->find("\"none\"") == std::string::npos) {
+        inspected_contents_->Focus();
+      }
       agent_host_->DispatchProtocolMessage(
           this, base::as_byte_span(*protocol_message));
+    }
+  } else if (*method == "bringToFront") {
+    if (web_contents()) {
+      web_contents()->Focus();
     }
   } else if (*method == "loadCompleted") {
     CallClientFunction("DevToolsAPI", "setUseSoftMenu", base::Value(true));
   } else if (*method == "getPreferences") {
-    SendMessageAck(request_id, preferences_.Clone());
+    base::DictValue prefs = preferences_.Clone();
+    if (!prefs.Find("currentDockState")) {
+      prefs.Set("currentDockState", "\"right\"");
+    }
+    if (!prefs.Find("uiTheme")) {
+      prefs.Set("uiTheme", "\"systemPreferred\"");
+    }
+    SendMessageAck(request_id, std::move(prefs));
     return;
+  } else if (*method == "setInspectedPageBounds" && !params.empty()) {
+    if (const base::DictValue* rect = params[0].GetIfDict()) {
+      const int x = rect->FindInt("x").value_or(0);
+      const int y = rect->FindInt("y").value_or(0);
+      const int w = rect->FindInt("width").value_or(0);
+      const int h = rect->FindInt("height").value_or(0);
+      if (on_inspected_bounds_) {
+        on_inspected_bounds_.Run(x, y, w, h);
+      }
+    }
   } else if (*method == "getHostConfig") {
     SendMessageAck(request_id, {});
     return;

@@ -310,18 +310,41 @@ void ConfigureMacOSFramelessWindow(views::Widget* widget) {
   [ns_win makeKeyAndOrderFront:nil];
 }
 
+void SetMacOSWindowAppearance(views::Widget* widget, bool dark) {
+  NSAppearance* appearance = [NSAppearance
+      appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+  [NSApp setAppearance:appearance];
+  if (!widget) return;
+  NSWindow* ns_win = widget->GetNativeWindow().GetNativeNSWindow();
+  if (!ns_win) return;
+  [ns_win setAppearance:appearance];
+}
+
 void StartMacOSWindowDrag(views::Widget* widget) {
   if (!widget) return;
   NSWindow* ns_win = widget->GetNativeWindow().GetNativeNSWindow();
+  if (!ns_win) return;
   NSEvent* ev = [NSApp currentEvent];
-  if (ns_win && ev &&
-      (ev.type == NSEventTypeLeftMouseDown ||
-       ev.type == NSEventTypeLeftMouseDragged)) {
+  if (ev && (ev.type == NSEventTypeLeftMouseDown ||
+             ev.type == NSEventTypeLeftMouseDragged)) {
     [ns_win performWindowDragWithEvent:ev];
     return;
   }
-  widget->RunMoveLoop(gfx::Vector2d(), views::Widget::MoveLoopSource::kMouse,
-                      views::Widget::MoveLoopEscapeBehavior::kDontHide);
+  NSPoint screen_pt = [NSEvent mouseLocation];
+  NSPoint win_pt = [ns_win convertPointFromScreen:screen_pt];
+  NSEvent* drag_ev = [NSEvent
+      mouseEventWithType:NSEventTypeLeftMouseDown
+                location:win_pt
+           modifierFlags:0
+               timestamp:[[NSProcessInfo processInfo] systemUptime]
+            windowNumber:[ns_win windowNumber]
+                 context:nil
+             eventNumber:0
+              clickCount:1
+                pressure:1.0];
+  if (drag_ev) {
+    [ns_win performWindowDragWithEvent:drag_ev];
+  }
 }
 
 void ShowMacOSContextMenu(views::Widget* widget,

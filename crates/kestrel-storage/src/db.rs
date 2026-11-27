@@ -19,7 +19,10 @@ pub enum StorageError {
 }
 
 /// Embedded SQL migrations in order.
-const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../migrations/0001_core.sql"))];
+const MIGRATIONS: &[(i64, &str)] = &[
+    (1, include_str!("../migrations/0001_core.sql")),
+    (2, include_str!("../migrations/0002_passwords.sql")),
+];
 
 /// Returns current UNIX timestamp in microseconds.
 pub fn now_us() -> i64 {

@@ -4,6 +4,8 @@
 
 #include <utility>
 
+#include <atomic>
+
 #include "base/functional/bind.h"
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
@@ -17,6 +19,8 @@
 #include "net/cert/x509_certificate.h"
 #include "net/http/http_response_headers.h"
 #include "net/ssl/ssl_info.h"
+#include "third_party/blink/public/common/web_preferences/web_preferences.h"
+#include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom-shared.h"
 #include "url/gurl.h"
 
 namespace kestrel {
@@ -121,6 +125,32 @@ void KestrelContentBrowserClient::ConfigureNetworkContextParams(
     network_context_params->user_agent = GetUserAgent();
     network_context_params->accept_language = "en-US,en;q=0.9";
     network_context_params->enable_zstd = true;
+  }
+}
+
+namespace {
+
+std::atomic<bool> g_global_dark_mode{false};
+
+}  // namespace
+
+void KestrelContentBrowserClient::SetGlobalDarkMode(bool dark) {
+  g_global_dark_mode.store(dark);
+}
+
+bool KestrelContentBrowserClient::IsGlobalDarkMode() {
+  return g_global_dark_mode.load();
+}
+
+void KestrelContentBrowserClient::OverrideWebPreferences(
+    content::WebContents* web_contents,
+    content::SiteInstance& main_frame_site,
+    blink::web_pref::WebPreferences* prefs) {
+  if (prefs) {
+    prefs->preferred_color_scheme =
+        g_global_dark_mode.load()
+            ? blink::mojom::PreferredColorScheme::kDark
+            : blink::mojom::PreferredColorScheme::kLight;
   }
 }
 

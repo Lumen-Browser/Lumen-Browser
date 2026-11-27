@@ -14,11 +14,15 @@
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
+#include "base/json/json_reader.h"
+#include "base/json/json_writer.h"
 #include "base/memory/ref_counted_memory.h"
 #include "base/path_service.h"
 #include "base/run_loop.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_executor.h"
+#include "base/unguessable_token.h"
+#include "base/values.h"
 #include "build/build_config.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "chromium/kestrel_embedder/browser_context.h"
@@ -35,6 +39,7 @@
 #include "content/public/browser/context_factory.h"
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/browser/host_zoom_map.h"
+#include "content/public/browser/media_capture_devices.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
@@ -45,7 +50,9 @@
 #include "content/public/common/content_client.h"
 #include "content/public/common/isolated_world_ids.h"
 #include "net/base/net_errors.h"
+#include "third_party/blink/public/common/mediastream/media_stream_request.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
+#include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "third_party/blink/public/mojom/frame/find_in_page.mojom.h"
 #include "ui/base/resource/resource_bundle.h"
@@ -73,7 +80,8 @@ class KestrelTabObserver : public content::WebContentsObserver,
       : content::WebContentsObserver(web_contents.get()),
         tab_id_(tab_id),
         web_contents_(std::move(web_contents)),
-        callbacks_(callbacks) {
+        callbacks_(callbacks),
+        pw_token_(base::UnguessableToken::Create().ToString()) {
     web_contents_->SetDelegate(this);
   }
 
@@ -129,6 +137,99 @@ class KestrelTabObserver : public content::WebContentsObserver,
     }
   }
 
+  void DocumentOnLoadCompletedInPrimaryMainFrame() override {
+    auto* rfh = web_contents_->GetPrimaryMainFrame();
+    if (!rfh) return;
+    const GURL url = rfh->GetLastCommittedURL();
+    if (!url.SchemeIsHTTPOrHTTPS()) return;
+
+    const std::string origin = rfh->GetLastCommittedOrigin().GetURL().spec();
+    const bool otr =
+        web_contents_->GetBrowserContext()
+            ? web_contents_->GetBrowserContext()->IsOffTheRecord()
+            : false;
+
+    std::string saved_json = "null";
+    if (callbacks_ && callbacks_->on_query_saved_login) {
+      char* out_json = nullptr;
+      if (callbacks_->on_query_saved_login(callbacks_->user_data,
+                                           origin.c_str(), otr, &out_json) &&
+          out_json) {
+        saved_json = out_json;
+        if (callbacks_->on_free_buffer) {
+          callbacks_->on_free_buffer(callbacks_->user_data, out_json);
+        } else {
+          std::free(out_json);
+        }
+      }
+    }
+
+    const std::string token_json =
+        base::WriteJson(base::Value(pw_token_)).value_or("\"\"");
+    const std::string js =
+        "(function(token, saved) {"
+        "  if (window.__kestrelPwInit) return;"
+        "  window.__kestrelPwInit = true;"
+        "  function findUserField(pw) {"
+        "    var root = pw.form || document;"
+        "    var inputs = Array.from(root.querySelectorAll('input'));"
+        "    var idx = inputs.indexOf(pw);"
+        "    for (var i = idx - 1; i >= 0; i--) {"
+        "      var t = (inputs[i].type || 'text').toLowerCase();"
+        "      if (t === 'email' || t === 'text' || t === 'tel') return inputs[i];"
+        "    }"
+        "    return root.querySelector('input[type=\"email\"],input[name*=\"user\" i],input[name*=\"mail\" i],input[autocomplete=\"username\"]');"
+        "  }"
+        "  function fillSaved() {"
+        "    if (!saved || !saved.username || !saved.password) return;"
+        "    var pws = document.querySelectorAll('input[type=\"password\"]');"
+        "    pws.forEach(function(pw) {"
+        "      if (pw.value) return;"
+        "      var u = findUserField(pw);"
+        "      var proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');"
+        "      if (u && !u.value && proto && proto.set) {"
+        "        proto.set.call(u, saved.username);"
+        "        u.dispatchEvent(new Event('input', { bubbles: true }));"
+        "        u.dispatchEvent(new Event('change', { bubbles: true }));"
+        "      }"
+        "      if (proto && proto.set) {"
+        "        proto.set.call(pw, saved.password);"
+        "        pw.dispatchEvent(new Event('input', { bubbles: true }));"
+        "        pw.dispatchEvent(new Event('change', { bubbles: true }));"
+        "      }"
+        "    });"
+        "  }"
+        "  fillSaved();"
+        "  setTimeout(fillSaved, 600);"
+        "  function capture() {"
+        "    var pws = document.querySelectorAll('input[type=\"password\"]');"
+        "    for (var i = 0; i < pws.length; i++) {"
+        "      var pw = pws[i];"
+        "      if (pw.value && pw.value.length > 0) {"
+        "        var u = findUserField(pw);"
+        "        var uname = u ? (u.value || '').trim() : '';"
+        "        if (uname.length > 0) {"
+        "          console.debug('__KESTREL_PW_:' + token + ':' + JSON.stringify({ username: uname, password: pw.value }));"
+        "          return;"
+        "        }"
+        "      }"
+        "    }"
+        "  }"
+        "  document.addEventListener('submit', capture, true);"
+        "  document.addEventListener('click', function(e) {"
+        "    var t = e.target;"
+        "    if (t && (t.type === 'submit' || t.tagName === 'BUTTON' || t.closest('button'))) {"
+        "      capture();"
+        "    }"
+        "  }, true);"
+        "})(" +
+        token_json + ", " + saved_json + ");";
+
+    rfh->ExecuteJavaScriptInIsolatedWorld(
+        base::UTF8ToUTF16(js), base::NullCallback(),
+        content::ISOLATED_WORLD_ID_CONTENT_END + 1);
+  }
+
   void PrimaryMainFrameRenderProcessGone(
       base::TerminationStatus status) override {
     if (callbacks_ && callbacks_->on_render_process_gone) {
@@ -175,8 +276,64 @@ class KestrelTabObserver : public content::WebContentsObserver,
       int32_t line_no,
       const std::u16string& source_id,
       const std::optional<std::u16string>& untrusted_stack_trace) override {
+    if (!source_frame) return;
+
+    const std::u16string pw_prefix =
+        u"__KESTREL_PW_:" + base::UTF8ToUTF16(pw_token_) + u":";
+    if (source_frame->GetLastCommittedURL().SchemeIsHTTPOrHTTPS() &&
+        message.rfind(pw_prefix, 0) == 0) {
+      const bool otr =
+          web_contents_->GetBrowserContext()
+              ? web_contents_->GetBrowserContext()->IsOffTheRecord()
+              : false;
+      if (otr) return;
+      const std::string origin =
+          source_frame->GetLastCommittedOrigin().GetURL().spec();
+      if (callbacks_ && callbacks_->on_is_login_blocklisted &&
+          callbacks_->on_is_login_blocklisted(callbacks_->user_data,
+                                              origin.c_str())) {
+        return;
+      }
+      const std::string json_str =
+          base::UTF16ToUTF8(message.substr(pw_prefix.size()));
+      auto val = base::JSONReader::Read(json_str, base::JSON_PARSE_RFC);
+      if (val && val->is_dict()) {
+        const std::string* u = val->GetDict().FindString("username");
+        const std::string* p = val->GetDict().FindString("password");
+        if (u && p && !u->empty() && !p->empty()) {
+          // Skip prompt if exact same credentials are already saved.
+          if (callbacks_ && callbacks_->on_query_saved_login) {
+            char* out_json = nullptr;
+            if (callbacks_->on_query_saved_login(callbacks_->user_data,
+                                                 origin.c_str(), false,
+                                                 &out_json) &&
+                out_json) {
+              auto existing =
+                  base::JSONReader::Read(out_json, base::JSON_PARSE_RFC);
+              if (callbacks_->on_free_buffer) {
+                callbacks_->on_free_buffer(callbacks_->user_data, out_json);
+              } else {
+                std::free(out_json);
+              }
+              if (existing && existing->is_dict()) {
+                const std::string* eu =
+                    existing->GetDict().FindString("username");
+                const std::string* ep =
+                    existing->GetDict().FindString("password");
+                if (eu && ep && *eu == *u && *ep == *p) {
+                  return;
+                }
+              }
+            }
+          }
+          RequestSavePasswordPrompt(web_contents_.get(), origin, *u, *p);
+        }
+      }
+      return;
+    }
+
     static constexpr char16_t kPrefix[] = u"__KESTREL_IPC__:";
-    if (!source_frame || !callbacks_ || !callbacks_->on_shell_ipc) {
+    if (!callbacks_ || !callbacks_->on_shell_ipc) {
       return;
     }
     if (!source_frame->GetLastCommittedURL().SchemeIs("kestrel")) {
@@ -204,6 +361,135 @@ class KestrelTabObserver : public content::WebContentsObserver,
 #endif
     InspectElementForWebContents(web_contents_.get(), params.x, params.y);
     return true;
+  }
+
+  bool CheckMediaAccessPermission(
+      content::RenderFrameHost* render_frame_host,
+      const url::Origin& security_origin,
+      blink::mojom::MediaStreamType type) override {
+    if (!callbacks_ || !callbacks_->on_evaluate_permission) {
+      return false;
+    }
+    const char* key = nullptr;
+    if (type == blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE) {
+      key = "microphone";
+    } else if (type == blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE) {
+      key = "camera";
+    }
+    if (!key) {
+      return false;
+    }
+    const bool otr =
+        web_contents_->GetBrowserContext()
+            ? web_contents_->GetBrowserContext()->IsOffTheRecord()
+            : false;
+    const int32_t dec = callbacks_->on_evaluate_permission(
+        callbacks_->user_data, tab_id_, security_origin.GetURL().spec().c_str(),
+        key, otr);
+    return dec == 0;
+  }
+
+  void RequestMediaAccessPermission(
+      content::WebContents* web_contents,
+      const content::MediaStreamRequest& request,
+      content::MediaResponseCallback callback) override {
+    const bool want_audio =
+        request.audio_type ==
+        blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE;
+    const bool want_video =
+        request.video_type ==
+        blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE;
+    const bool otr =
+        web_contents && web_contents->GetBrowserContext()
+            ? web_contents->GetBrowserContext()->IsOffTheRecord()
+            : false;
+    const std::string origin_str = request.security_origin.spec();
+
+    auto eval_key = [&](const char* key) -> int32_t {
+      if (!callbacks_ || !callbacks_->on_evaluate_permission) return 2;
+      return callbacks_->on_evaluate_permission(
+          callbacks_->user_data, tab_id_, origin_str.c_str(), key, otr);
+    };
+
+    const int32_t audio_dec = want_audio ? eval_key("microphone") : 1;
+    const int32_t video_dec = want_video ? eval_key("camera") : 1;
+
+    std::vector<std::string> ask_keys;
+    if (want_audio && audio_dec == 2) ask_keys.emplace_back("microphone");
+    if (want_video && video_dec == 2) ask_keys.emplace_back("camera");
+
+    auto finish = base::BindOnce(
+        [](bool want_audio, bool want_video, int32_t audio_dec,
+           int32_t video_dec, std::string req_audio_id,
+           std::string req_video_id, content::MediaResponseCallback cb,
+           int32_t prompt_decision) {
+          const bool audio_ok =
+              want_audio &&
+              (audio_dec == 0 || (audio_dec == 2 && prompt_decision == 0));
+          const bool video_ok =
+              want_video &&
+              (video_dec == 0 || (video_dec == 2 && prompt_decision == 0));
+
+          blink::mojom::StreamDevicesSet devices_set;
+          if (!audio_ok && !video_ok) {
+            std::move(cb).Run(
+                devices_set,
+                blink::mojom::MediaStreamRequestResult::PERMISSION_DENIED,
+                nullptr);
+            return;
+          }
+
+          devices_set.stream_devices.emplace_back(
+              blink::mojom::StreamDevices::New());
+          blink::mojom::StreamDevices& devices = *devices_set.stream_devices[0];
+          auto* capture = content::MediaCaptureDevices::GetInstance();
+          if (audio_ok && capture) {
+            const auto& audio_devs = capture->GetAudioCaptureDevices();
+            for (const auto& d : audio_devs) {
+              if (req_audio_id.empty() || d.id == req_audio_id) {
+                devices.audio_device = d;
+                break;
+              }
+            }
+            if (!devices.audio_device.has_value() && !audio_devs.empty()) {
+              devices.audio_device = audio_devs.front();
+            }
+          }
+          if (video_ok && capture) {
+            const auto& video_devs = capture->GetVideoCaptureDevices();
+            for (const auto& d : video_devs) {
+              if (req_video_id.empty() || d.id == req_video_id) {
+                devices.video_device = d;
+                break;
+              }
+            }
+            if (!devices.video_device.has_value() && !video_devs.empty()) {
+              devices.video_device = video_devs.front();
+            }
+          }
+          const bool has_any = devices.audio_device.has_value() ||
+                               devices.video_device.has_value();
+          std::move(cb).Run(
+              devices_set,
+              has_any ? blink::mojom::MediaStreamRequestResult::OK
+                      : blink::mojom::MediaStreamRequestResult::NO_HARDWARE,
+              nullptr);
+        },
+        want_audio, want_video, audio_dec, video_dec,
+        request.requested_audio_device_ids.empty()
+            ? std::string()
+            : request.requested_audio_device_ids.front(),
+        request.requested_video_device_ids.empty()
+            ? std::string()
+            : request.requested_video_device_ids.front(),
+        std::move(callback));
+
+    if (ask_keys.empty()) {
+      std::move(finish).Run(1);
+      return;
+    }
+    RequestSitePermissionPrompt(web_contents, origin_str, ask_keys,
+                                std::move(finish));
   }
 
   bool HandleKeyboardEvent(
@@ -292,6 +578,7 @@ class KestrelTabObserver : public content::WebContentsObserver,
   uint64_t tab_id_;
   std::unique_ptr<content::WebContents> web_contents_;
   raw_ptr<const KestrelEmbedderCallbacks> callbacks_;
+  std::string pw_token_;
   bool is_fullscreen_ = false;
 };
 
@@ -536,6 +823,31 @@ void SetTabFullscreenForWebContents(content::WebContents* contents,
   }
 }
 
+void RequestSitePermissionPrompt(content::WebContents* contents,
+                                 const std::string& origin,
+                                 const std::vector<std::string>& permissions,
+                                 base::OnceCallback<void(int32_t)> callback) {
+  auto* h = g_active_handle;
+  if (!h || h->state.windows.empty()) {
+    std::move(callback).Run(2);
+    return;
+  }
+  (void)contents;
+  h->state.windows.begin()->second->ShowPermissionPrompt(origin, permissions,
+                                                         std::move(callback));
+}
+
+void RequestSavePasswordPrompt(content::WebContents* contents,
+                               const std::string& origin,
+                               const std::string& username,
+                               const std::string& password) {
+  auto* h = g_active_handle;
+  if (!h || h->state.windows.empty()) return;
+  (void)contents;
+  h->state.windows.begin()->second->ShowPasswordPrompt(origin, username,
+                                                       password);
+}
+
 }  // namespace kestrel
 
 extern "C" {
@@ -709,13 +1021,14 @@ void kestrel_chromium_show_site_info(KestrelEmbedderOpaque* handle,
                                      const char* url,
                                      const char* blocker_level,
                                      uint64_t blocked_count,
-                                     bool dark) {
+                                     bool dark,
+                                     const char* permissions_json) {
   if (!handle) return;
   auto it = handle->state.windows.find(window_id);
   if (it != handle->state.windows.end()) {
     it->second->ShowSiteInfoPopover(
         x, y, url ? url : "", blocker_level ? blocker_level : "strong",
-        blocked_count, dark);
+        blocked_count, dark, permissions_json ? permissions_json : "{}");
   }
 }
 
@@ -736,6 +1049,48 @@ void kestrel_chromium_resize_popover(KestrelEmbedderOpaque* handle,
   auto it = handle->state.windows.find(window_id);
   if (it != handle->state.windows.end()) {
     it->second->ResizePopover(width, height);
+  }
+}
+
+void kestrel_chromium_resolve_permission_prompt(KestrelEmbedderOpaque* handle,
+                                                uint64_t window_id,
+                                                uint64_t request_id,
+                                                int32_t decision) {
+  if (!handle) return;
+  auto it = handle->state.windows.find(window_id);
+  if (it != handle->state.windows.end()) {
+    it->second->ResolvePermissionPrompt(request_id, decision);
+  }
+}
+
+void kestrel_chromium_resize_permission_prompt(KestrelEmbedderOpaque* handle,
+                                               uint64_t window_id,
+                                               int32_t width,
+                                               int32_t height) {
+  if (!handle) return;
+  auto it = handle->state.windows.find(window_id);
+  if (it != handle->state.windows.end()) {
+    it->second->ResizePermissionPrompt(width, height);
+  }
+}
+
+void kestrel_chromium_close_password_prompt(KestrelEmbedderOpaque* handle,
+                                            uint64_t window_id) {
+  if (!handle) return;
+  auto it = handle->state.windows.find(window_id);
+  if (it != handle->state.windows.end()) {
+    it->second->ClosePasswordPrompt();
+  }
+}
+
+void kestrel_chromium_resize_password_prompt(KestrelEmbedderOpaque* handle,
+                                             uint64_t window_id,
+                                             int32_t width,
+                                             int32_t height) {
+  if (!handle) return;
+  auto it = handle->state.windows.find(window_id);
+  if (it != handle->state.windows.end()) {
+    it->second->ResizePasswordPrompt(width, height);
   }
 }
 
@@ -776,6 +1131,21 @@ void kestrel_chromium_export_cert_pem(KestrelEmbedderOpaque* handle,
   auto it = handle->state.windows.find(window_id);
   if (it != handle->state.windows.end()) {
     it->second->ExportActiveCertPem(cert_index);
+  }
+}
+
+void kestrel_chromium_set_dark_mode(KestrelEmbedderOpaque* handle, bool dark) {
+  kestrel::KestrelContentBrowserClient::SetGlobalDarkMode(dark);
+  if (!handle) return;
+  for (auto& [wid, win] : handle->state.windows) {
+    if (win) {
+      win->SetDarkMode(dark);
+    }
+  }
+  for (auto& [tid, tab] : handle->state.tabs) {
+    if (tab && tab->web_contents()) {
+      tab->web_contents()->OnWebPreferencesChanged();
+    }
   }
 }
 

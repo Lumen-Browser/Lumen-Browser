@@ -53,12 +53,26 @@ void show_site_info(ChromiumRuntime& rt,
                     rust::Str url,
                     rust::Str blocker_level,
                     uint64_t blocked_count,
-                    bool dark);
+                    bool dark,
+                    rust::Str permissions_json);
 void close_popover(ChromiumRuntime& rt, uint64_t window_id);
 void resize_popover(ChromiumRuntime& rt,
                     uint64_t window_id,
                     int32_t width,
                     int32_t height);
+void resolve_permission_prompt(ChromiumRuntime& rt,
+                               uint64_t window_id,
+                               uint64_t request_id,
+                               int32_t decision);
+void resize_permission_prompt(ChromiumRuntime& rt,
+                              uint64_t window_id,
+                              int32_t width,
+                              int32_t height);
+void close_password_prompt(ChromiumRuntime& rt, uint64_t window_id);
+void resize_password_prompt(ChromiumRuntime& rt,
+                            uint64_t window_id,
+                            int32_t width,
+                            int32_t height);
 void show_certificate_viewer(ChromiumRuntime& rt,
                              uint64_t window_id,
                              bool dark);
@@ -73,6 +87,7 @@ void export_cert_pem(ChromiumRuntime& rt,
 void update_chrome_state(ChromiumRuntime& rt,
                          uint64_t window_id,
                          rust::Str state_json);
+void set_dark_mode(ChromiumRuntime& rt, bool dark);
 
 bool create_tab(ChromiumRuntime& rt,
                 uint64_t tab_id,

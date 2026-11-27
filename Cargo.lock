@@ -616,6 +616,8 @@ dependencies = [
  "clap",
  "kestrel-core",
  "kestrel-omnibox",
+ "kestrel-passwords",
+ "kestrel-privacy",
  "kestrel-storage",
  "kestrel-ui",
  "rusqlite",
@@ -697,6 +699,7 @@ name = "kestrel-passwords"
 version = "0.1.0"
 dependencies = [
  "kestrel-core",
+ "ring",
  "thiserror 2.0.21",
  "tracing",
 ]

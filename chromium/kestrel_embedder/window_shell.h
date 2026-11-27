@@ -42,6 +42,7 @@ void InitMacOSApplication();
 // Configures NSWindowStyleMaskFullSizeContentView and traffic light y=21px.
 void ConfigureMacOSFramelessWindow(views::Widget* widget);
 // Initiates native window dragging from a tabstrip mousedown event.
+void SetMacOSWindowAppearance(views::Widget* widget, bool dark);
 void StartMacOSWindowDrag(views::Widget* widget);
 // Shows a native macOS context menu with Back/Forward/Reload/Edit/Inspect Element.
 void ShowMacOSContextMenu(views::Widget* widget,
@@ -77,6 +78,17 @@ void InspectElementForWebContents(content::WebContents* contents, int x, int y);
 // Sets tab-fullscreen on the window hosting `contents`.
 void SetTabFullscreenForWebContents(content::WebContents* contents,
                                     bool fullscreen);
+// Shows a site permission prompt on the window hosting `contents`.
+// `callback` receives: 0 = Allow, 1 = Block, 2 = Dismiss/Ask.
+void RequestSitePermissionPrompt(content::WebContents* contents,
+                                 const std::string& origin,
+                                 const std::vector<std::string>& permissions,
+                                 base::OnceCallback<void(int32_t)> callback);
+// Shows a "Save password?" prompt on the window hosting `contents`.
+void RequestSavePasswordPrompt(content::WebContents* contents,
+                               const std::string& origin,
+                               const std::string& username,
+                               const std::string& password);
 
 class KestrelWindowShell : public views::WidgetDelegate,
                            public views::WidgetObserver {
@@ -99,9 +111,21 @@ class KestrelWindowShell : public views::WidgetDelegate,
                            const std::string& url,
                            const std::string& blocker_level,
                            uint64_t blocked_count,
-                           bool dark);
+                           bool dark,
+                           const std::string& permissions_json);
   void ClosePopover();
   void ResizePopover(int32_t width, int32_t height);
+  void ShowPermissionPrompt(const std::string& origin,
+                            const std::vector<std::string>& permissions,
+                            base::OnceCallback<void(int32_t)> callback);
+  void ResolvePermissionPrompt(uint64_t request_id, int32_t decision);
+  void ClosePermissionPrompt();
+  void ResizePermissionPrompt(int32_t width, int32_t height);
+  void ShowPasswordPrompt(const std::string& origin,
+                          const std::string& username,
+                          const std::string& password);
+  void ClosePasswordPrompt();
+  void ResizePasswordPrompt(int32_t width, int32_t height);
   void ShowCertificateViewer(bool dark);
   void CloseCertificateViewer();
   void ResizeCertificateViewer(int32_t width, int32_t height);
@@ -124,7 +148,13 @@ class KestrelWindowShell : public views::WidgetDelegate,
   bool CanMaximize() const override { return true; }
   bool CanMinimize() const override { return true; }
 
+  void SetInspectedPageBounds(int x, int y, int width, int height);
+  void UpdateBodyLayout();
+  void SetDarkMode(bool dark);
+
   void OnWidgetActivationChanged(views::Widget* widget, bool active) override;
+  void OnWidgetBoundsChanged(views::Widget* widget,
+                             const gfx::Rect& new_bounds) override;
 
  private:
   uint64_t window_id_;
@@ -133,8 +163,11 @@ class KestrelWindowShell : public views::WidgetDelegate,
   std::unique_ptr<views::Widget> widget_;
   raw_ptr<views::View> root_view_ = nullptr;
   raw_ptr<views::WebView> chrome_webview_ = nullptr;
-  raw_ptr<views::WebView> content_webview_ = nullptr;
+  raw_ptr<views::View> body_container_ = nullptr;
   raw_ptr<views::WebView> devtools_webview_ = nullptr;
+  raw_ptr<views::WebView> content_webview_ = nullptr;
+  bool has_inspected_bounds_ = false;
+  gfx::Rect inspected_bounds_;
   std::unique_ptr<ChromeIpcObserver> chrome_ipc_observer_;
   std::unique_ptr<KestrelDevToolsBindings> devtools_bindings_;
   raw_ptr<content::WebContents> devtools_inspected_ = nullptr;
@@ -142,11 +175,22 @@ class KestrelWindowShell : public views::WidgetDelegate,
   raw_ptr<views::WebView> popover_webview_ = nullptr;
   std::unique_ptr<ChromeIpcObserver> popover_ipc_observer_;
   base::ScopedObservation<views::Widget, views::WidgetObserver> popover_observation_{this};
+  base::ScopedObservation<views::Widget, views::WidgetObserver> window_observation_{this};
   std::unique_ptr<views::Widget> cert_widget_;
   raw_ptr<views::WebView> cert_webview_ = nullptr;
   std::unique_ptr<ChromeIpcObserver> cert_ipc_observer_;
   std::vector<std::string> cached_cert_pems_;
   std::vector<std::string> cached_cert_cns_;
+  bool is_dark_ = false;
+  uint64_t next_perm_request_id_ = 1;
+  std::unordered_map<uint64_t, base::OnceCallback<void(int32_t)>>
+      pending_permissions_;
+  std::unique_ptr<views::Widget> perm_widget_;
+  raw_ptr<views::WebView> perm_webview_ = nullptr;
+  std::unique_ptr<ChromeIpcObserver> perm_ipc_observer_;
+  std::unique_ptr<views::Widget> pw_widget_;
+  raw_ptr<views::WebView> pw_webview_ = nullptr;
+  std::unique_ptr<ChromeIpcObserver> pw_ipc_observer_;
 };
 
 }  // namespace kestrel

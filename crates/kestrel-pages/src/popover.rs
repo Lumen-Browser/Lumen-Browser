@@ -498,6 +498,90 @@ pub fn render_popover_html() -> &'static str {
     justify-content: flex-end;
     padding-top: 2px;
   }
+  /* Permission Prompt & Site Info Permissions */
+  .perm-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .perm-prompt-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .perm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .perm-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .perm-remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .perm-remember input {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+  }
+  .perm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .perm-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .perm-btn-primary:hover {
+    opacity: 0.92;
+    background: var(--accent);
+  }
+  .perm-sec-header {
+    padding: 4px 10px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+  .perm-scroll {
+    max-height: 112px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    scrollbar-width: thin;
+  }
+  .perm-scroll::-webkit-scrollbar { width: 5px; }
+  .perm-scroll::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
+  .perm-state-label {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+  .perm-state-label.allowed { color: var(--green); }
+  .perm-state-label.blocked { color: var(--danger); }
 </style>
 </head>
 <body>
@@ -515,11 +599,17 @@ pub fn render_popover_html() -> &'static str {
   }
 
   window.addEventListener('blur', () => {
-    send({ type: 'close_popover', window_id: winId });
+    if (mode === 'siteinfo') {
+      send({ type: 'close_popover', window_id: win });
+    }
   });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      send({ type: 'close_popover', window_id: winId });
+      if (mode === 'siteinfo') {
+        send({ type: 'close_popover', window_id: win });
+      } else if (mode === 'cert') {
+        send({ type: 'close_cert_viewer', window_id: win });
+      }
     }
   });
 
@@ -569,10 +659,173 @@ pub fn render_popover_html() -> &'static str {
     close: ['M18 6L6 18', 'M6 6l12 12'],
     chart: ['M3 3v18h18', 'M7 14l4-4 4 3 5-6'],
     gear: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'],
-    cert: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M9 15l2 2 4-4']
+    cert: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M9 15l2 2 4-4'],
+    camera: ['M23 7l-7 5 7 5V7z', 'M14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z'],
+    mic: ['M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v4', 'M8 23h8'],
+    location: ['M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z', 'M12 10a3 3 0 1 0 0 .01'],
+    bell: ['M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9', 'M13.73 21a2 2 0 0 1-3.46 0'],
+    clipboard: ['M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2', 'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'],
+    midi: ['M9 18V5l12-2v13', 'M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M18 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z']
+  };
+
+  const PERM_META = {
+    geolocation: { label: 'Location', icon: ICONS.location },
+    camera: { label: 'Camera', icon: ICONS.camera },
+    microphone: { label: 'Microphone', icon: ICONS.mic },
+    notifications: { label: 'Notifications', icon: ICONS.bell },
+    clipboard: { label: 'Clipboard', icon: ICONS.clipboard },
+    midi: { label: 'MIDI devices', icon: ICONS.midi }
   };
 
   const shell = document.getElementById('shell');
+
+  if (mode === 'save_password') {
+    const originUrl = qs.get('origin') || '';
+    const initialUser = qs.get('user') || '';
+    const initialPass = qs.get('pass') || '';
+
+    let hostLabel = originUrl;
+    try {
+      const u = new URL(originUrl);
+      hostLabel = u.host || originUrl;
+    } catch (_) {}
+
+    const respond = (decision, username, password) => {
+      send({
+        type: 'save_login_response',
+        window_id: win,
+        origin: originUrl,
+        username: username || '',
+        password: password || '',
+        decision
+      });
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') respond(2, '', '');
+    });
+
+    const header = el('div', 'header');
+    const originWrap = el('div', 'origin-wrap');
+    const badge = el('div', 'favicon-badge');
+    badge.appendChild(svgIcon(ICONS.lock, 15));
+    const titleBox = el('div');
+    titleBox.style.minWidth = '0';
+    titleBox.appendChild(el('div', 'origin-text', hostLabel || 'This site'));
+    titleBox.appendChild(el('div', 'sub-title', 'Save Password?'));
+    originWrap.append(badge, titleBox);
+
+    const closeBtn = el('button', 'close-btn');
+    closeBtn.appendChild(svgIcon(ICONS.close, 15));
+    closeBtn.addEventListener('click', () => respond(2, '', ''));
+    header.append(originWrap, closeBtn);
+    shell.appendChild(header);
+
+    const body = el('div', 'perm-body');
+    const uInput = document.createElement('input');
+    uInput.type = 'text';
+    uInput.value = initialUser;
+    uInput.placeholder = 'Username';
+    uInput.style.cssText = 'width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text);font:inherit;';
+
+    const pInput = document.createElement('input');
+    pInput.type = 'password';
+    pInput.value = initialPass;
+    pInput.placeholder = 'Password';
+    pInput.style.cssText = 'width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text);font:inherit;';
+
+    body.append(uInput, pInput);
+
+    const actions = el('div', 'perm-actions');
+    const neverBtn = el('button', 'btn', 'Never');
+    neverBtn.addEventListener('click', () => respond(1, '', ''));
+    const saveBtn = el('button', 'btn perm-btn-primary', 'Save');
+    saveBtn.addEventListener('click', () => respond(0, uInput.value.trim(), pInput.value));
+    actions.append(neverBtn, saveBtn);
+    body.appendChild(actions);
+
+    shell.appendChild(body);
+    fitHeight('resize_password_prompt', 340);
+    return;
+  }
+
+  if (mode === 'permission') {
+    const reqId = Number(qs.get('req') || '0');
+    const originUrl = qs.get('origin') || '';
+    const permsCsv = qs.get('perms') || '';
+    const permList = permsCsv.split(',').map((s) => s.trim()).filter(Boolean);
+
+    let hostLabel = originUrl;
+    try {
+      const u = new URL(originUrl);
+      hostLabel = u.host || originUrl;
+    } catch (_) {}
+
+    const respond = (decision, remember) => {
+      send({
+        type: 'permission_response',
+        window_id: win,
+        request_id: reqId,
+        origin: originUrl,
+        permissions: permList,
+        decision,
+        remember
+      });
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') respond(2, false);
+    });
+
+    const header = el('div', 'header');
+    const originWrap = el('div', 'origin-wrap');
+    const badge = el('div', 'favicon-badge');
+    badge.appendChild(svgIcon(ICONS.globe, 15));
+    const titleBox = el('div');
+    titleBox.style.minWidth = '0';
+    titleBox.appendChild(el('div', 'origin-text', hostLabel || 'This site'));
+    titleBox.appendChild(el('div', 'sub-title', 'Permission Request'));
+    originWrap.append(badge, titleBox);
+
+    const closeBtn = el('button', 'close-btn');
+    closeBtn.appendChild(svgIcon(ICONS.close, 15));
+    closeBtn.addEventListener('click', () => respond(2, false));
+    header.append(originWrap, closeBtn);
+    shell.appendChild(header);
+
+    const body = el('div', 'perm-body');
+    body.appendChild(el('div', 'perm-prompt-title', (hostLabel || 'This site') + ' wants to:'));
+
+    const list = el('div', 'perm-list');
+    for (const p of permList) {
+      const meta = PERM_META[p] || { label: p, icon: ICONS.sliders };
+      const item = el('div', 'perm-item');
+      const ic = el('div', 'row-icon');
+      ic.appendChild(svgIcon(meta.icon, 16));
+      item.append(ic, el('span', null, meta.label));
+      list.appendChild(item);
+    }
+    body.appendChild(list);
+
+    const remLabel = el('label', 'perm-remember');
+    const remCheck = document.createElement('input');
+    remCheck.type = 'checkbox';
+    remCheck.checked = true;
+    remLabel.append(remCheck, el('span', null, 'Remember this decision'));
+    body.appendChild(remLabel);
+
+    const actions = el('div', 'perm-actions');
+    const blockBtn = el('button', 'btn', 'Block');
+    blockBtn.addEventListener('click', () => respond(1, remCheck.checked));
+    const allowBtn = el('button', 'btn perm-btn-primary', 'Allow');
+    allowBtn.addEventListener('click', () => respond(0, remCheck.checked));
+    actions.append(blockBtn, allowBtn);
+    body.appendChild(actions);
+
+    shell.appendChild(body);
+    fitHeight('resize_permission_prompt', 340);
+    return;
+  }
 
   if (mode === 'cert') {
     let payload = { certs: [] };
@@ -784,6 +1037,10 @@ pub fn render_popover_html() -> &'static str {
   const certValid = qs.get('cert_valid') === '1';
   const blocker = (qs.get('blocker') || 'strong').toLowerCase();
   const blockedCount = qs.get('blocked') || '0';
+  let sitePerms = {};
+  try {
+    sitePerms = JSON.parse(qs.get('perms') || '{}') || {};
+  } catch (_) {}
 
   let hostLabel = originUrl;
   try {
@@ -949,6 +1206,56 @@ pub fn render_popover_html() -> &'static str {
     });
     sec2.appendChild(jsRow);
     shell.appendChild(sec2);
+
+    if (secure !== 'internal') {
+      shell.appendChild(el('div', 'divider'));
+      const permSec = el('div', 'section');
+      permSec.appendChild(el('div', 'perm-sec-header', 'Permissions'));
+      const permScroll = el('div', 'perm-scroll');
+
+      const permKeys = ['geolocation', 'camera', 'microphone', 'notifications', 'clipboard', 'midi'];
+      for (const pKey of permKeys) {
+        const meta = PERM_META[pKey];
+        let curState = sitePerms[pKey] || 'ask';
+
+        const pRow = el('div', 'row');
+        const pLeft = el('div', 'row-left');
+        const pIcon = el('div', 'row-icon');
+        pIcon.appendChild(svgIcon(meta.icon, 15));
+        pLeft.append(pIcon, el('div', 'row-label', meta.label));
+
+        const pRight = el('div', 'row-right');
+        const stateText = (s) => (s === 'allow' ? 'Allowed' : s === 'block' ? 'Blocked' : 'Ask');
+        const stateEl = el(
+          'span',
+          'perm-state-label' + (curState === 'allow' ? ' allowed' : curState === 'block' ? ' blocked' : ''),
+          stateText(curState)
+        );
+        const sw = el('div', 'switch' + (curState === 'allow' ? ' on' : ''));
+        pRight.append(stateEl, sw);
+        pRow.append(pLeft, pRight);
+
+        pRow.addEventListener('click', () => {
+          curState = curState === 'allow' ? 'block' : 'allow';
+          sitePerms[pKey] = curState;
+          sw.classList.toggle('on', curState === 'allow');
+          stateEl.textContent = stateText(curState);
+          stateEl.className =
+            'perm-state-label' + (curState === 'allow' ? ' allowed' : ' blocked');
+          send({
+            type: 'set_site_permission',
+            window_id: win,
+            origin: originUrl,
+            permission: pKey,
+            decision: curState
+          });
+        });
+
+        permScroll.appendChild(pRow);
+      }
+      permSec.appendChild(permScroll);
+      shell.appendChild(permSec);
+    }
 
     shell.appendChild(el('div', 'divider'));
 

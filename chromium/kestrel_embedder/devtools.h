@@ -42,14 +42,18 @@ class KestrelDevToolsManagerDelegate : public content::DevToolsManagerDelegate {
 class KestrelDevToolsBindings : public content::WebContentsObserver,
                                 public content::DevToolsAgentHostClient {
  public:
+  using InspectedBoundsCallback = base::RepeatingCallback<void(int, int, int, int)>;
+
   KestrelDevToolsBindings(content::WebContents* devtools_contents,
                           content::WebContents* inspected_contents,
-                          base::OnceClosure on_close);
+                          base::OnceClosure on_close,
+                          InspectedBoundsCallback on_inspected_bounds = {});
   KestrelDevToolsBindings(const KestrelDevToolsBindings&) = delete;
   KestrelDevToolsBindings& operator=(const KestrelDevToolsBindings&) = delete;
   ~KestrelDevToolsBindings() override;
 
   void InspectElementAt(int x, int y);
+  void SetDarkMode(bool dark);
   content::WebContents* inspected_contents() const {
     return inspected_contents_;
   }
@@ -76,6 +80,7 @@ class KestrelDevToolsBindings : public content::WebContentsObserver,
 
   raw_ptr<content::WebContents> inspected_contents_;
   base::OnceClosure on_close_;
+  InspectedBoundsCallback on_inspected_bounds_;
   scoped_refptr<content::DevToolsAgentHost> agent_host_;
   std::unique_ptr<content::DevToolsFrontendHost> frontend_host_;
   base::DictValue preferences_;

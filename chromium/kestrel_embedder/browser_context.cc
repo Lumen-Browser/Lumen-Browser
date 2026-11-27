@@ -2,10 +2,12 @@
 
 #include "chromium/kestrel_embedder/browser_context.h"
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
 #include "base/files/file_util.h"
+#include "chromium/kestrel_embedder/window_shell.h"
 #include "components/download/public/common/download_item.h"
 #include "components/download/public/common/download_target_info.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
@@ -111,14 +113,51 @@ void KestrelPermissionDelegate::RequestPermissionsFromCurrentDocument(
     base::OnceCallback<void(const std::vector<content::PermissionResult>&)>
         callback) {
   std::vector<content::PermissionResult> results;
+  std::vector<size_t> ask_indices;
+  std::vector<std::string> ask_keys;
   const GURL origin =
       render_frame_host ? render_frame_host->GetLastCommittedOrigin().GetURL()
                         : request_description.requesting_origin;
-  for (const auto& perm : request_description.permissions) {
+  for (size_t i = 0; i < request_description.permissions.size(); ++i) {
+    const auto& perm = request_description.permissions[i];
     const auto status = EvaluateOrigin(perm, origin);
     results.emplace_back(status, content::PermissionStatusSource::UNSPECIFIED);
+    if (status == blink::mojom::PermissionStatus::ASK) {
+      ask_indices.push_back(i);
+      const std::string key = PermissionKeyFromDescriptor(perm);
+      if (std::find(ask_keys.begin(), ask_keys.end(), key) == ask_keys.end()) {
+        ask_keys.push_back(key);
+      }
+    }
   }
-  std::move(callback).Run(results);
+  if (ask_indices.empty()) {
+    std::move(callback).Run(results);
+    return;
+  }
+  content::WebContents* wc =
+      render_frame_host
+          ? content::WebContents::FromRenderFrameHost(render_frame_host)
+          : nullptr;
+  RequestSitePermissionPrompt(
+      wc, origin.spec(), ask_keys,
+      base::BindOnce(
+          [](std::vector<content::PermissionResult> results,
+             std::vector<size_t> ask_indices,
+             base::OnceCallback<void(
+                 const std::vector<content::PermissionResult>&)> callback,
+             int32_t decision) {
+            const auto resolved_status =
+                decision == 0   ? blink::mojom::PermissionStatus::GRANTED
+                : decision == 1 ? blink::mojom::PermissionStatus::DENIED
+                                : blink::mojom::PermissionStatus::ASK;
+            for (size_t idx : ask_indices) {
+              results[idx] = content::PermissionResult(
+                  resolved_status,
+                  content::PermissionStatusSource::UNSPECIFIED);
+            }
+            std::move(callback).Run(results);
+          },
+          std::move(results), std::move(ask_indices), std::move(callback)));
 }
 
 content::PermissionStatus KestrelPermissionDelegate::GetPermissionStatus(

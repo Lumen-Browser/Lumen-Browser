@@ -3,9 +3,9 @@
 use crate::engine::{
     handle_cxx_download_started, handle_cxx_eval_cert, handle_cxx_eval_permission,
     handle_cxx_eval_url, handle_cxx_fullscreen_changed, handle_cxx_internal_resource,
-    handle_cxx_loading_changed, handle_cxx_popup_blocked, handle_cxx_render_process_gone,
-    handle_cxx_runtime_ready, handle_cxx_shell_ipc, handle_cxx_title_updated, handle_cxx_ui_task,
-    handle_cxx_url_committed,
+    handle_cxx_is_login_blocklisted, handle_cxx_loading_changed, handle_cxx_popup_blocked,
+    handle_cxx_query_saved_login, handle_cxx_render_process_gone, handle_cxx_runtime_ready,
+    handle_cxx_shell_ipc, handle_cxx_title_updated, handle_cxx_ui_task, handle_cxx_url_committed,
 };
 
 #[cxx::bridge(namespace = "kestrel::bridge")]
@@ -76,9 +76,29 @@ pub(crate) mod ffi {
             blocker_level: &str,
             blocked_count: u64,
             dark: bool,
+            permissions_json: &str,
         );
         fn close_popover(rt: Pin<&mut ChromiumRuntime>, window_id: u64);
         fn resize_popover(rt: Pin<&mut ChromiumRuntime>, window_id: u64, width: i32, height: i32);
+        fn resolve_permission_prompt(
+            rt: Pin<&mut ChromiumRuntime>,
+            window_id: u64,
+            request_id: u64,
+            decision: i32,
+        );
+        fn resize_permission_prompt(
+            rt: Pin<&mut ChromiumRuntime>,
+            window_id: u64,
+            width: i32,
+            height: i32,
+        );
+        fn close_password_prompt(rt: Pin<&mut ChromiumRuntime>, window_id: u64);
+        fn resize_password_prompt(
+            rt: Pin<&mut ChromiumRuntime>,
+            window_id: u64,
+            width: i32,
+            height: i32,
+        );
         fn show_certificate_viewer(rt: Pin<&mut ChromiumRuntime>, window_id: u64, dark: bool);
         fn close_certificate_viewer(rt: Pin<&mut ChromiumRuntime>, window_id: u64);
         fn resize_certificate_viewer(
@@ -89,6 +109,7 @@ pub(crate) mod ffi {
         );
         fn export_cert_pem(rt: Pin<&mut ChromiumRuntime>, window_id: u64, cert_index: i32);
         fn update_chrome_state(rt: Pin<&mut ChromiumRuntime>, window_id: u64, state_json: &str);
+        fn set_dark_mode(rt: Pin<&mut ChromiumRuntime>, dark: bool);
 
         fn create_tab(
             rt: Pin<&mut ChromiumRuntime>,
@@ -164,6 +185,8 @@ pub(crate) mod ffi {
             resource_type: &str,
             is_incognito: bool,
         ) -> UrlFilterResult;
+        fn on_query_saved_login(origin: &str, is_incognito: bool) -> String;
+        fn on_is_login_blocklisted(origin: &str) -> bool;
     }
 }
 
@@ -254,4 +277,12 @@ fn on_evaluate_url_request(
     is_incognito: bool,
 ) -> ffi::UrlFilterResult {
     handle_cxx_eval_url(url, first_party_url, resource_type, is_incognito)
+}
+
+fn on_query_saved_login(origin: &str, is_incognito: bool) -> String {
+    handle_cxx_query_saved_login(origin, is_incognito)
+}
+
+fn on_is_login_blocklisted(origin: &str) -> bool {
+    handle_cxx_is_login_blocklisted(origin)
 }

@@ -154,6 +154,29 @@ pub enum ShellAction {
         /// JSON parameters.
         params: serde_json::Value,
     },
+    /// Persist a per-origin site permission decision (`allow`, `block`, or `ask`).
+    SetSitePermission {
+        /// Canonical origin string.
+        origin: String,
+        /// Permission key (`camera`, `microphone`, `geolocation`, `notifications`, `clipboard`, `midi`).
+        permission: String,
+        /// Decision (`allow`, `block`, or `ask`).
+        decision: String,
+    },
+    /// Save an encrypted login for `origin`.
+    SaveLogin {
+        /// Canonical origin string.
+        origin: String,
+        /// Username or email.
+        username: String,
+        /// Plaintext password to encrypt and store.
+        password: String,
+    },
+    /// Add `origin` to the never-save password blocklist.
+    BlocklistLogin {
+        /// Canonical origin string.
+        origin: String,
+    },
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@ pub mod chrome;
 pub mod ipc;
 pub mod pages;
 pub mod popover;
+pub mod settings;
 
 pub use ipc::{IpcDispatcher, IpcError, IpcRequest, IpcResponse, MAX_IPC_PAYLOAD_BYTES};
 pub use pages::{

@@ -8,8 +8,11 @@ use chromium_glue::{
 use clap::Parser;
 use kestrel_core::{BrowserStore, Command, Event, LoadState, ProfileId, ProfileKind, TabId};
 use kestrel_omnibox::{classify_input, resolve_to_url, DEFAULT_SEARCH_TEMPLATE};
+use kestrel_passwords::PasswordVault;
+use kestrel_privacy::{BlockerLevel, PrivacyConfig};
 use kestrel_storage::{
-    clear_browsing_data, now_us, open_db, BookmarksRepo, ClearDataOptions, HistoryRepo,
+    clear_browsing_data, now_us, open_db, BookmarksRepo, ClearDataOptions, HistoryRepo, LoginsRepo,
+    PrefsRepo, SitePermissionsRepo,
 };
 use kestrel_ui::ShellAction;
 use rusqlite::Connection;
@@ -53,6 +56,8 @@ struct AppContext {
     profiles: Vec<(ProfileId, String, ProfileKind)>,
     cache_dir: Option<PathBuf>,
     db: Option<Arc<Mutex<Connection>>>,
+    vault: Option<PasswordVault>,
+    search_template: String,
 }
 
 impl AppContext {
@@ -64,6 +69,196 @@ impl AppContext {
             .map(|(id, name, _)| (*id, name.clone()))
             .collect();
         self.store.engine().sync_profiles(list);
+    }
+
+    fn logins_json(&self) -> Value {
+        let Some(db) = &self.db else {
+            return json!([]);
+        };
+        let Ok(conn) = db.lock() else {
+            return json!([]);
+        };
+        let Ok(rows) = LoginsRepo::new(&conn).list_all() else {
+            return json!([]);
+        };
+        let arr: Vec<Value> = rows
+            .into_iter()
+            .map(|r| {
+                json!({
+                    "id": r.id,
+                    "origin": r.origin,
+                    "username": r.username,
+                    "times_used": r.times_used,
+                })
+            })
+            .collect();
+        Value::Array(arr)
+    }
+
+    fn login_blocklist_json(&self) -> Value {
+        let Some(db) = &self.db else {
+            return json!([]);
+        };
+        let Ok(conn) = db.lock() else {
+            return json!([]);
+        };
+        let mut out = Vec::new();
+        if let Ok(mut stmt) = conn.prepare("SELECT origin FROM login_blocklist ORDER BY origin ASC")
+        {
+            if let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) {
+                for orig in rows.flatten() {
+                    out.push(Value::String(orig));
+                }
+            }
+        }
+        Value::Array(out)
+    }
+
+    fn permissions_json(&self) -> Value {
+        let Some(db) = &self.db else {
+            return json!([]);
+        };
+        let Ok(conn) = db.lock() else {
+            return json!([]);
+        };
+        let Ok(rows) = SitePermissionsRepo::new(&conn).list_all() else {
+            return json!([]);
+        };
+        let arr: Vec<Value> = rows
+            .into_iter()
+            .map(|(origin, permission, decision, _)| {
+                json!({
+                    "origin": origin,
+                    "permission": permission,
+                    "decision": decision,
+                })
+            })
+            .collect();
+        Value::Array(arr)
+    }
+
+    fn prefs_json(&self) -> Value {
+        let mut map = serde_json::Map::new();
+        let priv_cfg = self.store.engine().privacy_config();
+        let blocker_str = match priv_cfg.blocker_level {
+            BlockerLevel::Off => "off",
+            BlockerLevel::Light => "light",
+            BlockerLevel::Strong => "strong",
+            BlockerLevel::Aggressive => "aggressive",
+        };
+        map.insert("privacy.blocker_level".to_string(), json!(blocker_str));
+        map.insert("privacy.https_only".to_string(), json!(priv_cfg.https_only));
+        map.insert(
+            "privacy.strip_tracking_params".to_string(),
+            json!(priv_cfg.strip_tracking_params),
+        );
+        map.insert("privacy.send_gpc".to_string(), json!(priv_cfg.send_gpc));
+        map.insert("search.template".to_string(), json!(self.search_template));
+
+        if let Some(db) = &self.db {
+            if let Ok(conn) = db.lock() {
+                let repo = PrefsRepo::new(&conn);
+                for key in [
+                    "ui.dark_mode",
+                    "passwords.offer_save",
+                    "passwords.autofill",
+                    "privacy.block_popups",
+                    "appearance.show_home_button",
+                    "appearance.default_zoom",
+                    "search.engine",
+                    "startup.mode",
+                    "startup.url",
+                    "downloads.ask_location",
+                ] {
+                    if let Ok(Some(v)) = repo.get(key) {
+                        map.insert(key.to_string(), v);
+                    }
+                }
+            }
+        }
+        Value::Object(map)
+    }
+
+    fn settings_payload(&self) -> Value {
+        json!({
+            "profiles": self.profiles_json(),
+            "logins": self.logins_json(),
+            "login_blocklist": self.login_blocklist_json(),
+            "permissions": self.permissions_json(),
+            "prefs": self.prefs_json(),
+        })
+    }
+
+    fn apply_pref(&mut self, key: &str, value: &Value) {
+        if let Some(db) = &self.db {
+            if let Ok(conn) = db.lock() {
+                let _ = PrefsRepo::new(&conn).set(key, value);
+            }
+        }
+        match key {
+            "ui.dark_mode" => {
+                if let Some(b) = value.as_bool() {
+                    self.store.engine().set_global_dark(b);
+                }
+            }
+            "privacy.blocker_level" => {
+                if let Some(s) = value.as_str() {
+                    let mut cfg = self.store.engine().privacy_config();
+                    cfg.blocker_level = match s {
+                        "off" => BlockerLevel::Off,
+                        "light" => BlockerLevel::Light,
+                        "aggressive" => BlockerLevel::Aggressive,
+                        _ => BlockerLevel::Strong,
+                    };
+                    self.store.engine().set_privacy_config(cfg);
+                }
+            }
+            "privacy.https_only" => {
+                if let Some(b) = value.as_bool() {
+                    let mut cfg = self.store.engine().privacy_config();
+                    cfg.https_only = b;
+                    self.store.engine().set_privacy_config(cfg);
+                }
+            }
+            "privacy.strip_tracking_params" => {
+                if let Some(b) = value.as_bool() {
+                    let mut cfg = self.store.engine().privacy_config();
+                    cfg.strip_tracking_params = b;
+                    self.store.engine().set_privacy_config(cfg);
+                }
+            }
+            "privacy.send_gpc" => {
+                if let Some(b) = value.as_bool() {
+                    let mut cfg = self.store.engine().privacy_config();
+                    cfg.send_gpc = b;
+                    self.store.engine().set_privacy_config(cfg);
+                }
+            }
+            "passwords.offer_save" | "passwords.autofill" => {
+                let prefs = self.prefs_json();
+                let offer = prefs
+                    .get("passwords.offer_save")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let autofill = prefs
+                    .get("passwords.autofill")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                self.store.engine().set_password_prefs(offer, autofill);
+            }
+            "search.engine" => {
+                if let Some(engine) = value.as_str() {
+                    let tpl = search_template_for_engine(engine).to_string();
+                    self.search_template = tpl.clone();
+                    if let Some(db) = &self.db {
+                        if let Ok(conn) = db.lock() {
+                            let _ = PrefsRepo::new(&conn).set("search.template", &json!(tpl));
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 
     fn profiles_json(&self) -> Value {
@@ -137,7 +332,7 @@ impl AppContext {
                     let downloads = self.store.engine().list_downloads();
                     self.push_page_data(tab_id, json!({ "downloads": downloads }));
                 } else if url.starts_with("kestrel://settings") {
-                    self.push_page_data(tab_id, json!({ "profiles": self.profiles_json() }));
+                    self.push_page_data(tab_id, self.settings_payload());
                 }
             }
             "history.query" => {
@@ -193,6 +388,21 @@ impl AppContext {
                     .get("site_settings")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
+                let passwords = params
+                    .get("passwords")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let range = params
+                    .get("range")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("all");
+                let now = now_us();
+                let from_us = match range {
+                    "hour" => now.saturating_sub(3_600_000_000),
+                    "day" => now.saturating_sub(86_400_000_000),
+                    "week" => now.saturating_sub(7 * 86_400_000_000),
+                    _ => 0,
+                };
                 if let Some(db) = &self.db {
                     if let Ok(conn) = db.lock() {
                         let _ = clear_browsing_data(
@@ -201,15 +411,110 @@ impl AppContext {
                                 history,
                                 favicons,
                                 site_settings,
-                                from_us: 0,
+                                from_us,
                             },
                         );
+                        if site_settings {
+                            let _ = conn.execute("DELETE FROM site_permissions", []);
+                        }
+                        if passwords {
+                            let _ = conn.execute("DELETE FROM logins", []);
+                            let _ = conn.execute("DELETE FROM login_blocklist", []);
+                            self.store.engine().load_logins(Vec::new(), Vec::new());
+                        }
                     }
                 }
-                self.push_page_data(
-                    tab_id,
-                    json!({ "cleared": true, "profiles": self.profiles_json() }),
-                );
+                let mut payload = self.settings_payload();
+                if let Some(obj) = payload.as_object_mut() {
+                    obj.insert("cleared".to_string(), json!(true));
+                }
+                self.push_page_data(tab_id, payload);
+            }
+            "settings.set" => {
+                if let Some(key) = params.get("key").and_then(|v| v.as_str()) {
+                    let val = params.get("value").cloned().unwrap_or(Value::Null);
+                    self.apply_pref(key, &val);
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "settings.reset_defaults" => {
+                self.apply_pref("ui.dark_mode", &json!(false));
+                self.apply_pref("privacy.blocker_level", &json!("strong"));
+                self.apply_pref("privacy.https_only", &json!(true));
+                self.apply_pref("privacy.strip_tracking_params", &json!(true));
+                self.apply_pref("privacy.send_gpc", &json!(true));
+                self.apply_pref("passwords.offer_save", &json!(true));
+                self.apply_pref("passwords.autofill", &json!(true));
+                self.apply_pref("search.engine", &json!("duckduckgo"));
+                self.apply_pref("startup.mode", &json!("newtab"));
+                self.apply_pref("appearance.default_zoom", &json!("100"));
+                self.apply_pref("downloads.ask_location", &json!(false));
+                let mut payload = self.settings_payload();
+                if let Some(obj) = payload.as_object_mut() {
+                    obj.insert("reset".to_string(), json!(true));
+                }
+                self.push_page_data(tab_id, payload);
+            }
+            "permissions.set" => {
+                let origin = params.get("origin").and_then(|v| v.as_str()).unwrap_or("");
+                let permission = params
+                    .get("permission")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let decision = params
+                    .get("decision")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("ask");
+                if !origin.is_empty() && !permission.is_empty() {
+                    self.store
+                        .engine()
+                        .set_site_permission(origin, permission, decision);
+                    if let Some(db) = &self.db {
+                        if let Ok(conn) = db.lock() {
+                            let repo = SitePermissionsRepo::new(&conn);
+                            if decision == "ask" {
+                                let _ = repo.delete(origin, permission);
+                            } else {
+                                let _ = repo.set(origin, permission, decision, None);
+                            }
+                        }
+                    }
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "passwords.unblock" => {
+                if let Some(origin) = params.get("origin").and_then(|v| v.as_str()) {
+                    self.store.engine().remove_login_blocklist(origin);
+                    if let Some(db) = &self.db {
+                        if let Ok(conn) = db.lock() {
+                            let _ = conn
+                                .execute("DELETE FROM login_blocklist WHERE origin = ?1", [origin]);
+                        }
+                    }
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "passwords.reveal" => {
+                if let Some(id) = params.get("id").and_then(|v| v.as_i64()) {
+                    if let (Some(db), Some(vault)) = (&self.db, &self.vault) {
+                        if let Ok(conn) = db.lock() {
+                            if let Ok(all) = LoginsRepo::new(&conn).list_all() {
+                                if let Some(found) = all.into_iter().find(|l| l.id == id) {
+                                    if let Ok(pw) = vault.decrypt(
+                                        &found.origin,
+                                        &found.password_enc,
+                                        &found.nonce,
+                                    ) {
+                                        self.push_page_data(
+                                            tab_id,
+                                            json!({ "revealed": { "id": id, "password": pw } }),
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
             "profiles.create" => {
                 let name = params
@@ -218,7 +523,25 @@ impl AppContext {
                     .unwrap_or("Profile")
                     .to_string();
                 self.create_persistent_profile(name);
-                self.push_page_data(tab_id, json!({ "profiles": self.profiles_json() }));
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "passwords.delete" => {
+                if let Some(id) = params.get("id").and_then(|v| v.as_i64()) {
+                    if let Some(db) = &self.db {
+                        if let Ok(conn) = db.lock() {
+                            let repo = LoginsRepo::new(&conn);
+                            if let Ok(all) = repo.list_all() {
+                                if let Some(found) = all.into_iter().find(|l| l.id == id) {
+                                    self.store
+                                        .engine()
+                                        .remove_login_from_cache(&found.origin, &found.username);
+                                }
+                            }
+                            let _ = repo.delete(id);
+                        }
+                    }
+                }
+                self.push_page_data(tab_id, self.settings_payload());
             }
             "profiles.switch" => {
                 if let Some(id_str) = params.get("profile_id").and_then(|v| v.as_str()) {
@@ -348,7 +671,7 @@ fn handle_shell_action(ctx: &mut AppContext, action: ShellAction) {
         ShellAction::OmniboxSubmit { window, input } => {
             if let Some(tab) = ctx.store.window(window).and_then(|w| w.active_tab) {
                 let classified = classify_input(&input);
-                let url = resolve_to_url(&classified, DEFAULT_SEARCH_TEMPLATE);
+                let url = resolve_to_url(&classified, &ctx.search_template);
                 let _ = ctx.store.dispatch(Command::Navigate { tab, url });
             }
         }
@@ -367,7 +690,12 @@ fn handle_shell_action(ctx: &mut AppContext, action: ShellAction) {
             let _ = ctx.store.dispatch(Command::CloseTab(tab));
         }
         ShellAction::ToggleTheme(win) => {
-            ctx.store.engine().toggle_theme(win);
+            let is_dark = ctx.store.engine().toggle_theme(win);
+            if let Some(ref db) = ctx.db {
+                if let Ok(conn) = db.lock() {
+                    let _ = PrefsRepo::new(&conn).set("ui.dark_mode", &Value::Bool(is_dark));
+                }
+            }
         }
         ShellAction::NewIncognitoWindow => {
             ctx.open_incognito_window();
@@ -488,6 +816,53 @@ fn handle_shell_action(ctx: &mut AppContext, action: ShellAction) {
         } => {
             ctx.handle_page_ipc(tab_id, &method, params);
         }
+        ShellAction::SetSitePermission {
+            origin,
+            permission,
+            decision,
+        } => {
+            if let Some(ref db) = ctx.db {
+                if let Ok(conn) = db.lock() {
+                    let repo = SitePermissionsRepo::new(&conn);
+                    if decision == "ask" {
+                        let _ = repo.delete(&origin, &permission);
+                    } else {
+                        let _ = repo.set(&origin, &permission, &decision, None);
+                    }
+                }
+            }
+        }
+        ShellAction::SaveLogin {
+            origin,
+            username,
+            password,
+        } => {
+            if let (Some(ref db), Some(ref vault)) = (&ctx.db, &ctx.vault) {
+                if let Ok((ct, nonce)) = vault.encrypt(&origin, &password) {
+                    if let Ok(conn) = db.lock() {
+                        let _ = LoginsRepo::new(&conn).save(&origin, None, &username, &ct, &nonce);
+                    }
+                }
+            }
+        }
+        ShellAction::BlocklistLogin { origin } => {
+            if let Some(ref db) = ctx.db {
+                if let Ok(conn) = db.lock() {
+                    let _ = LoginsRepo::new(&conn).add_blocklist(&origin);
+                }
+            }
+        }
+    }
+}
+
+fn search_template_for_engine(engine: &str) -> &'static str {
+    match engine {
+        "google" => "https://www.google.com/search?q={query}",
+        "bing" => "https://www.bing.com/search?q={query}",
+        "brave" => "https://search.brave.com/search?q={query}",
+        "startpage" => "https://www.startpage.com/sp/search?query={query}",
+        "kagi" => "https://kagi.com/search?q={query}",
+        _ => DEFAULT_SEARCH_TEMPLATE,
     }
 }
 
@@ -589,7 +964,7 @@ fn main() -> anyhow::Result<()> {
     )];
     let profile_dir = cache_path
         .as_ref()
-        .map(|d| d.join("profiles").join(default_profile.0.to_string()));
+        .map(|d| d.join("profiles").join("default"));
     store
         .engine()
         .register_profile(default_profile, ProfileKind::Persistent, profile_dir);
@@ -605,12 +980,131 @@ fn main() -> anyhow::Result<()> {
         default_profile
     };
 
+    let saved_dark = db_conn
+        .as_ref()
+        .and_then(|db| db.lock().ok())
+        .and_then(|conn| PrefsRepo::new(&conn).get("ui.dark_mode").ok().flatten())
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
+    let mut saved_privacy = PrivacyConfig::default();
+    let mut offer_save_pw = true;
+    let mut autofill_pw = true;
+    let mut saved_search_template = DEFAULT_SEARCH_TEMPLATE.to_string();
+    let mut startup_override: Option<Url> = None;
+
+    if let Some(ref db) = db_conn {
+        if let Ok(conn) = db.lock() {
+            let prefs = PrefsRepo::new(&conn);
+            if let Ok(Some(v)) = prefs.get("privacy.blocker_level") {
+                if let Some(s) = v.as_str() {
+                    saved_privacy.blocker_level = match s {
+                        "off" => BlockerLevel::Off,
+                        "light" => BlockerLevel::Light,
+                        "aggressive" => BlockerLevel::Aggressive,
+                        _ => BlockerLevel::Strong,
+                    };
+                }
+            }
+            if let Ok(Some(v)) = prefs.get("privacy.https_only") {
+                if let Some(b) = v.as_bool() {
+                    saved_privacy.https_only = b;
+                }
+            }
+            if let Ok(Some(v)) = prefs.get("privacy.strip_tracking_params") {
+                if let Some(b) = v.as_bool() {
+                    saved_privacy.strip_tracking_params = b;
+                }
+            }
+            if let Ok(Some(v)) = prefs.get("privacy.send_gpc") {
+                if let Some(b) = v.as_bool() {
+                    saved_privacy.send_gpc = b;
+                }
+            }
+            if let Ok(Some(v)) = prefs.get("passwords.offer_save") {
+                if let Some(b) = v.as_bool() {
+                    offer_save_pw = b;
+                }
+            }
+            if let Ok(Some(v)) = prefs.get("passwords.autofill") {
+                if let Some(b) = v.as_bool() {
+                    autofill_pw = b;
+                }
+            }
+            if let Ok(Some(v)) = prefs.get("search.template") {
+                if let Some(s) = v.as_str() {
+                    if !s.is_empty() {
+                        saved_search_template = s.to_string();
+                    }
+                }
+            }
+            if cli.urls.len() == 1 && cli.urls[0] == "kestrel://newtab" {
+                if let Ok(Some(mode)) = prefs.get("startup.mode") {
+                    if mode.as_str() == Some("custom") {
+                        if let Ok(Some(u)) = prefs.get("startup.url") {
+                            if let Some(raw) = u.as_str() {
+                                startup_override = Some(resolve_to_url(
+                                    &classify_input(raw),
+                                    &saved_search_template,
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let urls = if let Some(u) = startup_override {
+        vec![u]
+    } else {
+        urls
+    };
+
+    let saved_permissions = db_conn
+        .as_ref()
+        .and_then(|db| db.lock().ok())
+        .and_then(|conn| SitePermissionsRepo::new(&conn).list_all().ok())
+        .unwrap_or_default();
+
+    let vault = if cli.incognito {
+        None
+    } else if let Some(ref dir) = cache_path {
+        PasswordVault::open_or_create(&dir.join("vault.key")).ok()
+    } else {
+        None
+    };
+
+    let mut saved_logins = Vec::new();
+    let mut login_blocklist = Vec::new();
+    if let (Some(ref db), Some(ref v)) = (&db_conn, &vault) {
+        if let Ok(conn) = db.lock() {
+            let repo = LoginsRepo::new(&conn);
+            if let Ok(rows) = repo.list_all() {
+                for r in rows {
+                    if let Ok(pw) = v.decrypt(&r.origin, &r.password_enc, &r.nonce) {
+                        saved_logins.push((r.origin, r.username, pw));
+                    }
+                }
+            }
+            if let Ok(mut stmt) = conn.prepare("SELECT origin FROM login_blocklist") {
+                if let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) {
+                    for orig in rows.flatten() {
+                        login_blocklist.push(orig);
+                    }
+                }
+            }
+        }
+    }
+
     if let Ok(mut guard) = ctx_slot.lock() {
         *guard = Some(AppContext {
             store,
             profiles,
             cache_dir: cache_path.clone(),
             db: db_conn,
+            vault,
+            search_template: saved_search_template,
         });
     }
 
@@ -624,6 +1118,21 @@ fn main() -> anyhow::Result<()> {
     let init_slot = Arc::clone(&ctx_slot);
     let exit_code = run_with_engine(config, action_sink, move || {
         with_app_ctx(&init_slot, move |ctx| {
+            if !saved_permissions.is_empty() {
+                ctx.store.engine().load_permissions(saved_permissions);
+            }
+            if !saved_logins.is_empty() || !login_blocklist.is_empty() {
+                ctx.store
+                    .engine()
+                    .load_logins(saved_logins, login_blocklist);
+            }
+            ctx.store.engine().set_privacy_config(saved_privacy);
+            ctx.store
+                .engine()
+                .set_password_prefs(offer_save_pw, autofill_pw);
+            if saved_dark {
+                ctx.store.engine().set_global_dark(true);
+            }
             let mut iter = urls.into_iter();
             if let Some(first_url) = iter.next() {
                 if let Ok(events) = ctx.store.dispatch(Command::NewWindow {

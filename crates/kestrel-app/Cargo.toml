@@ -17,6 +17,8 @@ chromium-glue = { path = "../chromium-glue" }
 clap.workspace = true
 kestrel-core = { path = "../kestrel-core" }
 kestrel-omnibox = { path = "../kestrel-omnibox" }
+kestrel-passwords = { path = "../kestrel-passwords" }
+kestrel-privacy = { path = "../kestrel-privacy" }
 kestrel-storage = { path = "../kestrel-storage" }
 kestrel-ui = { path = "../kestrel-ui" }
 rusqlite.workspace = true

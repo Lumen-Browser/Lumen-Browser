@@ -167,29 +167,39 @@ KestrelWindowShell::KestrelWindowShell(
       chrome_view->GetWebContents(), window_id_, callbacks_);
   chrome_webview_ = root_view->AddChildView(std::move(chrome_view));
 
-  auto body_container = std::make_unique<views::View>();
-  auto* body_layout =
-      body_container->SetLayoutManager(std::make_unique<views::BoxLayout>(
-          views::BoxLayout::Orientation::kHorizontal));
-  body_layout->set_cross_axis_alignment(
-      views::BoxLayout::CrossAxisAlignment::kStretch);
+  class BodyContainerView : public views::View {
+   public:
+    explicit BodyContainerView(KestrelWindowShell* shell) : shell_(shell) {}
+    void OnBoundsChanged(const gfx::Rect& previous_bounds) override {
+      if (shell_) {
+        shell_->UpdateBodyLayout();
+      }
+    }
 
-  auto content_view = std::make_unique<views::WebView>(chrome_context_);
-  content_webview_ = body_container->AddChildView(std::move(content_view));
-  body_layout->SetFlexForView(content_webview_, 1);
+   private:
+    raw_ptr<KestrelWindowShell> shell_;
+  };
 
+  auto body_container = std::make_unique<BodyContainerView>(this);
   auto devtools_view = std::make_unique<views::WebView>(chrome_context_);
-  devtools_view->SetPreferredSize(gfx::Size(420, 400));
   devtools_view->SetVisible(false);
   devtools_webview_ = body_container->AddChildView(std::move(devtools_view));
 
-  auto* body_ptr = root_view->AddChildView(std::move(body_container));
-  root_layout->SetFlexForView(body_ptr, 1);
+  auto content_view = std::make_unique<views::WebView>(chrome_context_);
+  content_webview_ = body_container->AddChildView(std::move(content_view));
+
+  body_container_ = root_view->AddChildView(
+      std::unique_ptr<views::View>(std::move(body_container)));
+  root_layout->SetFlexForView(body_container_, 1);
   root_view_ = SetContentsView(std::move(root_view));
+  KestrelDevToolsManagerDelegate::EnsureHttpHandlerStarted(chrome_context_);
 }
 
 KestrelWindowShell::~KestrelWindowShell() {
+  window_observation_.Reset();
   ClosePopover();
+  ClosePermissionPrompt();
+  ClosePasswordPrompt();
   CloseCertificateViewer();
 }
 
@@ -201,6 +211,7 @@ void KestrelWindowShell::InitAndShow() {
   params.delegate = this;
   params.bounds = gfx::Rect(100, 100, 1280, 820);
   widget_->Init(std::move(params));
+  window_observation_.Observe(widget_.get());
   widget_->Show();
   widget_->Activate();
 #if BUILDFLAG(IS_MAC)
@@ -269,7 +280,8 @@ void KestrelWindowShell::ShowSiteInfoPopover(int x,
                                              const std::string& url,
                                              const std::string& blocker_level,
                                              uint64_t blocked_count,
-                                             bool dark) {
+                                             bool dark,
+                                             const std::string& permissions_json) {
   if (!widget_) return;
   if (popover_widget_ && popover_widget_->IsVisible()) {
     ClosePopover();
@@ -329,7 +341,8 @@ void KestrelWindowShell::ShowSiteInfoPopover(int x,
       "&blocked=" + base::NumberToString(blocked_count) +
       "&dark=" + (dark ? "1" : "0") +
       "&cert_valid=" + (cert_valid ? "1" : "0") +
-      "&cert=" + base::EscapeQueryParamValue(cert_summary, true);
+      "&cert=" + base::EscapeQueryParamValue(cert_summary, true) +
+      "&perms=" + base::EscapeQueryParamValue(permissions_json, true);
   pop_view->LoadInitialURL(GURL(pop_url));
   if (auto* rwhv = pop_view->GetWebContents()->GetRenderWidgetHostView()) {
     rwhv->SetBackgroundColor(SK_ColorTRANSPARENT);
@@ -353,6 +366,33 @@ void KestrelWindowShell::OnWidgetActivationChanged(views::Widget* widget,
   }
 }
 
+void KestrelWindowShell::OnWidgetBoundsChanged(views::Widget* widget,
+                                               const gfx::Rect& new_bounds) {
+  (void)new_bounds;
+  if (widget != widget_.get() || !widget_) return;
+  const gfx::Rect client_bounds = widget_->GetClientAreaBoundsInScreen();
+  if (perm_widget_) {
+    const gfx::Size cur = perm_widget_->GetWindowBoundsInScreen().size();
+    perm_widget_->SetBounds(
+        gfx::Rect(client_bounds.x() + 14, client_bounds.y() + 82,
+                  cur.width(), cur.height()));
+  }
+  if (cert_widget_) {
+    const gfx::Rect win_bounds = widget_->GetWindowBoundsInScreen();
+    const gfx::Size cur = cert_widget_->GetWindowBoundsInScreen().size();
+    const int dlg_x = win_bounds.x() + (win_bounds.width() - cur.width()) / 2;
+    const int dlg_y = win_bounds.y() + (win_bounds.height() - cur.height()) / 2;
+    cert_widget_->SetBounds(
+        gfx::Rect(dlg_x, dlg_y, cur.width(), cur.height()));
+  }
+  if (pw_widget_) {
+    const gfx::Size cur = pw_widget_->GetWindowBoundsInScreen().size();
+    pw_widget_->SetBounds(
+        gfx::Rect(client_bounds.right() - cur.width() - 14,
+                  client_bounds.y() + 82, cur.width(), cur.height()));
+  }
+}
+
 void KestrelWindowShell::ClosePopover() {
   popover_observation_.Reset();
   popover_webview_ = nullptr;
@@ -372,9 +412,168 @@ void KestrelWindowShell::ClosePopover() {
 void KestrelWindowShell::ResizePopover(int32_t width, int32_t height) {
   if (!popover_widget_) return;
   const int w = std::clamp(width, 300, 420);
-  const int h = std::clamp(height, 150, 680);
+  const int h = std::clamp(height, 150, 760);
   const gfx::Rect bounds = popover_widget_->GetWindowBoundsInScreen();
   popover_widget_->SetBounds(gfx::Rect(bounds.x(), bounds.y(), w, h));
+}
+
+void KestrelWindowShell::ShowPermissionPrompt(
+    const std::string& origin,
+    const std::vector<std::string>& permissions,
+    base::OnceCallback<void(int32_t)> callback) {
+  if (!widget_ || permissions.empty()) {
+    std::move(callback).Run(2);
+    return;
+  }
+  ClosePermissionPrompt();
+
+  const uint64_t req_id = next_perm_request_id_++;
+  pending_permissions_[req_id] = std::move(callback);
+
+  const gfx::Rect client_bounds = widget_->GetClientAreaBoundsInScreen();
+  const int pop_w = 340;
+  const int pop_h = 220;
+
+  perm_widget_ = std::make_unique<views::Widget>();
+  views::Widget::InitParams params(
+      views::Widget::InitParams::CLIENT_OWNS_WIDGET,
+      views::Widget::InitParams::TYPE_WINDOW_FRAMELESS);
+  params.parent = widget_->GetNativeView();
+  params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
+  params.shadow_type = views::Widget::InitParams::ShadowType::kDrop;
+  params.bounds =
+      gfx::Rect(client_bounds.x() + 14, client_bounds.y() + 82, pop_w, pop_h);
+  perm_widget_->Init(std::move(params));
+
+  const std::string perms_csv = base::JoinString(permissions, ",");
+  auto perm_view = std::make_unique<views::WebView>(chrome_context_);
+  const std::string perm_url =
+      "kestrel://popover?mode=permission&win=" + std::to_string(window_id_) +
+      "&req=" + std::to_string(req_id) +
+      "&origin=" + base::EscapeQueryParamValue(origin, true) +
+      "&perms=" + base::EscapeQueryParamValue(perms_csv, true) +
+      "&dark=" + (is_dark_ ? "1" : "0");
+  perm_view->LoadInitialURL(GURL(perm_url));
+  if (auto* rwhv = perm_view->GetWebContents()->GetRenderWidgetHostView()) {
+    rwhv->SetBackgroundColor(SK_ColorTRANSPARENT);
+  }
+  perm_ipc_observer_ = std::make_unique<ChromeIpcObserver>(
+      perm_view->GetWebContents(), window_id_, callbacks_);
+  perm_webview_ = perm_widget_->SetContentsView(std::move(perm_view));
+  if (auto* layer = perm_widget_->GetLayer()) {
+    layer->SetRoundedCornerRadius(gfx::RoundedCornersF(16));
+    layer->SetIsFastRoundedCorner(true);
+  }
+  perm_widget_->Show();
+  perm_widget_->Activate();
+}
+
+void KestrelWindowShell::ResolvePermissionPrompt(uint64_t request_id,
+                                                 int32_t decision) {
+  auto it = pending_permissions_.find(request_id);
+  if (it != pending_permissions_.end()) {
+    auto cb = std::move(it->second);
+    pending_permissions_.erase(it);
+    std::move(cb).Run(decision);
+  }
+  ClosePermissionPrompt();
+}
+
+void KestrelWindowShell::ClosePermissionPrompt() {
+  for (auto& [id, cb] : pending_permissions_) {
+    if (cb) {
+      std::move(cb).Run(2);
+    }
+  }
+  pending_permissions_.clear();
+  perm_webview_ = nullptr;
+  if (perm_widget_) {
+    perm_widget_->Hide();
+  }
+  if (perm_ipc_observer_ || perm_widget_) {
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(
+            [](std::unique_ptr<ChromeIpcObserver>,
+               std::unique_ptr<views::Widget>) {},
+            std::move(perm_ipc_observer_), std::move(perm_widget_)));
+  }
+}
+
+void KestrelWindowShell::ResizePermissionPrompt(int32_t width,
+                                                int32_t height) {
+  if (!perm_widget_) return;
+  const int w = std::clamp(width, 300, 420);
+  const int h = std::clamp(height, 140, 420);
+  const gfx::Rect bounds = perm_widget_->GetWindowBoundsInScreen();
+  perm_widget_->SetBounds(gfx::Rect(bounds.x(), bounds.y(), w, h));
+}
+
+void KestrelWindowShell::ShowPasswordPrompt(const std::string& origin,
+                                              const std::string& username,
+                                              const std::string& password) {
+  if (!widget_ || username.empty() || password.empty()) return;
+  ClosePasswordPrompt();
+
+  const gfx::Rect client_bounds = widget_->GetClientAreaBoundsInScreen();
+  const int pop_w = 340;
+  const int pop_h = 250;
+
+  pw_widget_ = std::make_unique<views::Widget>();
+  views::Widget::InitParams params(
+      views::Widget::InitParams::CLIENT_OWNS_WIDGET,
+      views::Widget::InitParams::TYPE_WINDOW_FRAMELESS);
+  params.parent = widget_->GetNativeView();
+  params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
+  params.shadow_type = views::Widget::InitParams::ShadowType::kDrop;
+  params.bounds = gfx::Rect(client_bounds.right() - pop_w - 14,
+                            client_bounds.y() + 82, pop_w, pop_h);
+  pw_widget_->Init(std::move(params));
+
+  auto pw_view = std::make_unique<views::WebView>(chrome_context_);
+  const std::string pw_url =
+      "kestrel://popover?mode=save_password&win=" + std::to_string(window_id_) +
+      "&origin=" + base::EscapeQueryParamValue(origin, true) +
+      "&user=" + base::EscapeQueryParamValue(username, true) +
+      "&pass=" + base::EscapeQueryParamValue(password, true) +
+      "&dark=" + (is_dark_ ? "1" : "0");
+  pw_view->LoadInitialURL(GURL(pw_url));
+  if (auto* rwhv = pw_view->GetWebContents()->GetRenderWidgetHostView()) {
+    rwhv->SetBackgroundColor(SK_ColorTRANSPARENT);
+  }
+  pw_ipc_observer_ = std::make_unique<ChromeIpcObserver>(
+      pw_view->GetWebContents(), window_id_, callbacks_);
+  pw_webview_ = pw_widget_->SetContentsView(std::move(pw_view));
+  if (auto* layer = pw_widget_->GetLayer()) {
+    layer->SetRoundedCornerRadius(gfx::RoundedCornersF(16));
+    layer->SetIsFastRoundedCorner(true);
+  }
+  pw_widget_->Show();
+  pw_widget_->Activate();
+}
+
+void KestrelWindowShell::ClosePasswordPrompt() {
+  pw_webview_ = nullptr;
+  if (pw_widget_) {
+    pw_widget_->Hide();
+  }
+  if (pw_ipc_observer_ || pw_widget_) {
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(
+            [](std::unique_ptr<ChromeIpcObserver>,
+               std::unique_ptr<views::Widget>) {},
+            std::move(pw_ipc_observer_), std::move(pw_widget_)));
+  }
+}
+
+void KestrelWindowShell::ResizePasswordPrompt(int32_t width, int32_t height) {
+  if (!pw_widget_) return;
+  const int w = std::clamp(width, 300, 420);
+  const int h = std::clamp(height, 140, 380);
+  const gfx::Rect bounds = pw_widget_->GetWindowBoundsInScreen();
+  const int right = bounds.right();
+  pw_widget_->SetBounds(gfx::Rect(right - w, bounds.y(), w, h));
 }
 
 namespace {
@@ -693,6 +892,54 @@ void KestrelWindowShell::FocusOmnibox() {
   }
 }
 
+void KestrelWindowShell::SetDarkMode(bool dark) {
+  is_dark_ = dark;
+#if BUILDFLAG(IS_MAC)
+  if (widget_) {
+    SetMacOSWindowAppearance(widget_.get(), dark);
+  }
+#else
+  (void)dark;
+#endif
+  if (devtools_bindings_) {
+    devtools_bindings_->SetDarkMode(dark);
+  }
+  if (chrome_webview_ && chrome_webview_->GetWebContents()) {
+    chrome_webview_->GetWebContents()->OnWebPreferencesChanged();
+  }
+  if (devtools_webview_ && devtools_webview_->GetWebContents()) {
+    devtools_webview_->GetWebContents()->OnWebPreferencesChanged();
+  }
+  if (content_webview_ && content_webview_->GetWebContents()) {
+    content_webview_->GetWebContents()->OnWebPreferencesChanged();
+  }
+}
+
+void KestrelWindowShell::SetInspectedPageBounds(int x,
+                                                int y,
+                                                int width,
+                                                int height) {
+  has_inspected_bounds_ = (width > 0 && height > 0);
+  inspected_bounds_ = gfx::Rect(x, y, width, height);
+  UpdateBodyLayout();
+}
+
+void KestrelWindowShell::UpdateBodyLayout() {
+  if (!body_container_ || !content_webview_ || !devtools_webview_) return;
+  const gfx::Rect full = body_container_->GetLocalBounds();
+  if (!devtools_webview_->GetVisible()) {
+    content_webview_->SetBoundsRect(full);
+    return;
+  }
+  devtools_webview_->SetBoundsRect(full);
+  if (has_inspected_bounds_) {
+    content_webview_->SetBoundsRect(inspected_bounds_);
+  } else {
+    content_webview_->SetBoundsRect(
+        gfx::Rect(0, 0, full.width() / 2, full.height()));
+  }
+}
+
 void KestrelWindowShell::OpenDevToolsForWebContents(
     content::WebContents* contents,
     int inspect_x,
@@ -701,35 +948,47 @@ void KestrelWindowShell::OpenDevToolsForWebContents(
   if (inspect_x < 0 && inspect_y < 0 && devtools_webview_->GetVisible() &&
       devtools_inspected_ == contents) {
     devtools_webview_->SetVisible(false);
-    if (root_view_) {
-      root_view_->InvalidateLayout();
-    }
+    has_inspected_bounds_ = false;
+    UpdateBodyLayout();
     return;
   }
 
   KestrelDevToolsManagerDelegate::EnsureHttpHandlerStarted(chrome_context_);
   const GURL frontend_url = KestrelDevToolsManagerDelegate::GetFrontendURL();
+  if (frontend_url.SchemeIs("about")) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+        FROM_HERE,
+        base::BindOnce(&KestrelWindowShell::OpenDevToolsForWebContents,
+                       base::Unretained(this), contents, inspect_x, inspect_y),
+        base::Milliseconds(60));
+    return;
+  }
 
   devtools_inspected_ = contents;
   devtools_bindings_.reset();
+  has_inspected_bounds_ = false;
   auto* dt_wc = devtools_webview_->GetWebContents();
   devtools_bindings_ = std::make_unique<KestrelDevToolsBindings>(
       dt_wc, contents,
       base::BindOnce(
-          [](views::WebView* dt_view, views::View* root) {
-            if (dt_view) dt_view->SetVisible(false);
-            if (root) root->InvalidateLayout();
+          [](KestrelWindowShell* shell) {
+            if (!shell) return;
+            if (shell->devtools_webview_) {
+              shell->devtools_webview_->SetVisible(false);
+            }
+            shell->has_inspected_bounds_ = false;
+            shell->UpdateBodyLayout();
           },
-          devtools_webview_.get(), root_view_.get()));
+          base::Unretained(this)),
+      base::BindRepeating(&KestrelWindowShell::SetInspectedPageBounds,
+                          base::Unretained(this)));
 
   if (inspect_x >= 0 && inspect_y >= 0) {
     devtools_bindings_->InspectElementAt(inspect_x, inspect_y);
   }
   devtools_webview_->LoadInitialURL(frontend_url);
   devtools_webview_->SetVisible(true);
-  if (root_view_) {
-    root_view_->InvalidateLayout();
-  }
+  UpdateBodyLayout();
 }
 
 }  // namespace kestrel

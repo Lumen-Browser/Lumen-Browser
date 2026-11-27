@@ -99,6 +99,15 @@ typedef struct KestrelEmbedderCallbacks {
                                   bool is_incognito,
                                   char** out_redirect_url,
                                   bool* out_add_gpc_header);
+
+  // Saved logins & passwords
+  // Returns true if a saved login exists for `origin`; `*out_login_json`
+  // is `{"username":"...","password":"..."}` freed via `on_free_buffer`.
+  bool (*on_query_saved_login)(void* user_data,
+                               const char* origin,
+                               bool is_incognito,
+                               char** out_login_json);
+  bool (*on_is_login_blocklisted)(void* user_data, const char* origin);
 } KestrelEmbedderCallbacks;
 
 typedef struct KestrelChromiumConfig {
@@ -163,13 +172,32 @@ KESTREL_API void kestrel_chromium_show_site_info(
     const char* url,
     const char* blocker_level,
     uint64_t blocked_count,
-    bool dark);
+    bool dark,
+    const char* permissions_json);
 KESTREL_API void kestrel_chromium_close_popover(KestrelEmbedderOpaque* handle,
                                                 uint64_t window_id);
 KESTREL_API void kestrel_chromium_resize_popover(KestrelEmbedderOpaque* handle,
                                                  uint64_t window_id,
                                                  int32_t width,
                                                  int32_t height);
+KESTREL_API void kestrel_chromium_resolve_permission_prompt(
+    KestrelEmbedderOpaque* handle,
+    uint64_t window_id,
+    uint64_t request_id,
+    int32_t decision);
+KESTREL_API void kestrel_chromium_resize_permission_prompt(
+    KestrelEmbedderOpaque* handle,
+    uint64_t window_id,
+    int32_t width,
+    int32_t height);
+KESTREL_API void kestrel_chromium_close_password_prompt(
+    KestrelEmbedderOpaque* handle,
+    uint64_t window_id);
+KESTREL_API void kestrel_chromium_resize_password_prompt(
+    KestrelEmbedderOpaque* handle,
+    uint64_t window_id,
+    int32_t width,
+    int32_t height);
 KESTREL_API void kestrel_chromium_show_certificate_viewer(
     KestrelEmbedderOpaque* handle,
     uint64_t window_id,
@@ -189,6 +217,8 @@ KESTREL_API void kestrel_chromium_update_chrome_state(
     KestrelEmbedderOpaque* handle,
     uint64_t window_id,
     const char* state_json);
+KESTREL_API void kestrel_chromium_set_dark_mode(KestrelEmbedderOpaque* handle,
+                                                bool dark);
 
 // Tabs & Navigation (Phase B & C)
 KESTREL_API bool kestrel_chromium_create_tab(KestrelEmbedderOpaque* handle,
