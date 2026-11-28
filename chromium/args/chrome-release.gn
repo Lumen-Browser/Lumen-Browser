@@ -1,0 +1,21 @@
+# Kestrel Browser — Full `chrome/` Official Release GN Args (Phase 4)
+# Open-codec release build (D-010). Sandbox & site isolation remain enabled.
+# Inject Google API keys at build time via environment/CI (see `.env.example`).
+
+is_official_build = true
+is_debug = false
+is_component_build = false
+symbol_level = 1
+use_siso = false
+
+# Privacy & telemetry hardening
+enable_nacl = false
+enable_reporting = false
+safe_browsing_mode = 0
+
+# Codec / DRM policy (D-010)
+proprietary_codecs = false
+enable_widevine = false
+
+# Enable Rust in Chromium GN for `kestrel-privacy-ffi` (`adblock-rust`)
+enable_rust = true

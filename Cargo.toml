@@ -13,6 +13,7 @@ members = [
     "crates/kestrel-security",
     "crates/kestrel-downloads",
     "crates/kestrel-passwords",
+    "crates/kestrel-privacy-ffi",
     "crates/kestrel-sync",
     "crates/kestrel-ext",
     "crates/kestrel-update",

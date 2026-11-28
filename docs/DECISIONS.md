@@ -32,3 +32,10 @@ Pinned decisions D-001 through D-011 are defined in [AGENTS.md](../AGENTS.md#3-p
 - **Decision:** Keep `kestrel-core`'s `BrowserEngine` trait unchanged, implement `chromium/kestrel_embedder` (`libkestrel_chromium`) behind a clean C ABI (`kestrel_chromium_api.h`) wrapped by `cxx::bridge` in `crates/chromium-glue`, and remove `crates/cef-glue` and CEF dependencies completely.
 - **Consequences:** Avoids C++ `libc++` ABI clashes (`std::__Cr` vs host `std::__1`), preserves 100% of business logic crates (`kestrel-core`, `kestrel-storage`, `kestrel-pages`, `kestrel-security`, `kestrel-privacy`, `kestrel-ext`), and compiles cleanly on both headless CI and full Chromium component builds.
 
+## D-016 — Full `chrome/`-Layer Chromium Browser with Vivaldi-Style WebUI Shell
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** Full web ecosystem compatibility (including Google Sign-In on `accounts.google.com`, Safe Browsing, native Chrome Sync/Extensions/Media/Autofill, and official browser branding) requires Chromium's `chrome/` browser layer rather than a minimal `content/`-only embedder. At the same time, Kestrel must preserve its exact visual identity (colors, rounded tab strip, toolbar, popovers, and `kestrel://settings`).
+- **Decision:** Adopt a **Vivaldi-style WebUI shell** on top of Chromium's `chrome/` layer (`chromium/chrome_shell/`), hosting Kestrel's HTML/CSS/JS UI (`crates/kestrel-pages`, exported via `cargo xtask export-webui`) inside a privileged `chrome://kestrel-chrome` `views::WebView` in `BrowserView`, wired to `Browser` / `TabStripModel` via `content::WebUIMessageHandler`.
+- **Consequences:** Supersedes the non-forking constraint in `AGENTS.md` §1 for the `chrome/` target; keeps Kestrel's exact UI pixel-for-pixel while unlocking full `chrome/` capabilities. `adblock-rust` (`kestrel-privacy`) can be linked into `chrome/` via Chromium's `rust_static_library` / `cxx` GN support in Phase 2.
+

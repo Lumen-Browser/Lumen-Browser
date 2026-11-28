@@ -90,6 +90,8 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Export Kestrel WebUI HTML assets (`chrome.html`, `popover.html`, `settings.html`) for `chrome/`
+    ExportWebui,
 }
 
 #[derive(Debug)]
@@ -902,6 +904,25 @@ fn cmd_test(root: &Path, args: Vec<String>) -> Result<()> {
     Ok(())
 }
 
+fn cmd_export_webui(root: &Path) -> Result<()> {
+    let out_dir = root.join("chromium").join("chrome_shell").join("resources");
+    fs::create_dir_all(&out_dir)?;
+    fs::write(
+        out_dir.join("chrome.html"),
+        kestrel_pages::chrome::render_chrome_html(),
+    )?;
+    fs::write(
+        out_dir.join("popover.html"),
+        kestrel_pages::popover::render_popover_html(),
+    )?;
+    fs::write(
+        out_dir.join("settings.html"),
+        kestrel_pages::settings::render_settings_html(),
+    )?;
+    println!("Exported Kestrel WebUI assets to {}", out_dir.display());
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let root = workspace_root()?;
@@ -919,5 +940,6 @@ fn main() -> Result<()> {
         Commands::Bundle { release } => cmd_bundle(&root, release),
         Commands::Lint => cmd_lint(&root),
         Commands::Test { args } => cmd_test(&root, args),
+        Commands::ExportWebui => cmd_export_webui(&root),
     }
 }

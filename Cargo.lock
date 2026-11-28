@@ -717,6 +717,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kestrel-privacy-ffi"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "kestrel-privacy",
+ "url",
+]
+
+[[package]]
 name = "kestrel-security"
 version = "0.1.0"
 dependencies = [
@@ -1571,6 +1580,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "kestrel-pages",
  "semver",
  "serde",
 ]

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Kestrel Browser Updates</title>
+    <item>
+      <title>Version @VERSION@</title>
+      <sparkle:version>@BUILD_NUMBER@</sparkle:version>
+      <sparkle:shortVersionString>@VERSION@</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure
+        url="https://updates.kestrelbrowser.org/macos/Kestrel-@VERSION@-arm64.zip"
+        sparkle:edSignature="@ED25519_SIGNATURE@"
+        length="@BYTE_LENGTH@"
+        type="application/octet-stream" />
+    </item>
+  </channel>
+</rss>

@@ -3,3 +3,8 @@
 *.log
 .DS_Store
 .env
+/third_party/depot_tools/
+/third_party/chromium/src/
+/third_party/chromium/.cipd/
+/third_party/chromium/.gclient*
+/third_party/chromium/.gcs_entries

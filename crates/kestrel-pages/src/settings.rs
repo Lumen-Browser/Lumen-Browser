@@ -380,7 +380,12 @@ pub fn render_settings_html() -> &'static str {
 <script>
 (() => {
   function ipc(method, params) {
-    console.debug('__KESTREL_IPC__:' + JSON.stringify({ method, params: params || {} }));
+    const payload = { method, params: params || {} };
+    if (typeof chrome !== 'undefined' && typeof chrome.send === 'function') {
+      chrome.send('kestrelSettings', [payload]);
+    } else {
+      console.debug('__KESTREL_IPC__:' + JSON.stringify(payload));
+    }
   }
 
   function el(tag, cls, text) {

@@ -10,5 +10,6 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
+kestrel-pages = { path = "../crates/kestrel-pages" }
 semver.workspace = true
 serde.workspace = true
