@@ -1,3 +1,15 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+index 6baf69ab7f..4ca15b2fe0 100644
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -271,6 +271,7 @@
+ #define IDC_TASK_MANAGER_SHORTCUT       40286
+ #define IDC_TASK_MANAGER_CONTEXT_MENU   40287
+ #define IDC_TASK_MANAGER_MAIN_MENU      40288
++#define IDC_LUMEN_COLOR_PICKER          40289
+ #define IDC_SHOW_HISTORY_SIDE_PANEL     40293
+ #define IDC_OPEN_GLIC                   40294
+ #define IDC_FIND_EXTENSIONS  40295
 diff --git a/chrome/app/chromium_strings.grd b/chrome/app/chromium_strings.grd
 index 762418c025..04a51b32b6 100644
 --- a/chrome/app/chromium_strings.grd
@@ -3114,6 +3126,122 @@ index d235b9fedb..4f9a715ccf 100644
    // The group policy NTP URL handler must be registered before the other NTP
    // URL handlers below. Also register it before the "parts" handlers, so the
    // NTP policy takes precedence over extensions that override the NTP.
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+index 728f1ed501..47360f2c76 100644
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -296,6 +296,16 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+       settings_api::PrefType::kBoolean;
+ #endif
+   (*s_allowlist)[::prefs::kShowHomeButton] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kLumenDynamicTheme] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kLumenSubtleNoise] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kLumenSubtleNoiseIntensity] =
++      settings_api::PrefType::kNumber;
++  (*s_allowlist)[::prefs::kLumenAddressBarCornerRadius] =
++      settings_api::PrefType::kNumber;
++  (*s_allowlist)[::prefs::kLumenMoveTopBarToSide] =
++      settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kLumenPrivateSpacePreloadEnabled] =
++      settings_api::PrefType::kBoolean;
+   (*s_allowlist)[contextual_search::kDriveConsentState] =
+       settings_api::PrefType::kNumber;
+   (*s_allowlist)[::prefs::kShowForwardButton] =
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+index 8755288ddf..e5f8d20463 100644
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -48,6 +48,32 @@ export function getHtml(this: SettingsAppearancePageElement) {
+       </div>
+ </if>
+     </div>
++    <settings-toggle-button id="dynamicThemeToggle"
++        pref-key="lumen.dynamic_theme"
++        label="Dynamic Theme"
++        sub-label="Automatically adapt the top bar, tab strip, and browser accent color to the active site">
++    </settings-toggle-button>
++    <settings-toggle-button id="subtleNoiseToggle"
++        pref-key="lumen.subtle_noise"
++        label="Subtle Noise"
++        sub-label="Add a subtle film-grain texture to the tab strip, top bar, and address bar"
++        @change="${this.onSubtleNoiseToggleChange_}">
++    </settings-toggle-button>
++    <div class="cr-row continuation" id="subtleNoiseIntensityRow"
++        ?hidden="${!this.isSubtleNoiseEnabled_()}">
++      <div class="flex cr-padded-text">Noise intensity</div>
++      <input id="subtleNoiseSlider" type="range" min="0" max="100"
++          .value="${this.getSubtleNoiseIntensity_()}"
++          @input="${this.onSubtleNoiseIntensityInput_}"
++          style="width: 160px; accent-color: #3b49df; cursor: pointer;">
++    </div>
++    <div class="cr-row" id="addressBarCornerRadiusRow">
++      <div class="flex cr-padded-text">Address bar corner radius (${this.getAddressBarCornerRadius_()}px)</div>
++      <input id="addressBarCornerRadiusSlider" type="range" min="0" max="24"
++          .value="${this.getAddressBarCornerRadius_()}"
++          @input="${this.onAddressBarCornerRadiusInput_}"
++          style="width: 160px; accent-color: #3b49df; cursor: pointer;">
++    </div>
+     <div id="toolbarRow" class="settings-row">
+       <cr-link-row id="customizeToolbar" label="$i18n{customizeToolbar}"
+           @click="${this.onCustomizeToolbarClick_}" external>
+@@ -172,6 +198,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
+     </div>
+     <div class="list-frame indented-toggles"
+         ?hidden="${!this.verticalTabsEnabledPref_?.value}">
++      <settings-toggle-button id="moveTopBarToSideToggle"
++          pref-key="lumen.move_topbar_to_side"
++          label="Move Top bar to side"
++          sub-label="Move the address bar and toolbar buttons to the top of the sidebar">
++      </settings-toggle-button>
+       ${this.showVerticalTabsExpandOnHoverSetting_() ? html`
+         <settings-toggle-button id="showVerticalTabsExpandOnHover"
+             pref-key="vertical_tabs.expand_on_hover"
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+index 0b7edd52cc..cc0abcbda5 100644
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -766,6 +766,41 @@ export class SettingsAppearancePageElement extends
+         `Failed to find associated control for child '${childViewId}'`);
+     return control;
+   }
++
++  protected isSubtleNoiseEnabled_(): boolean {
++    return Boolean(
++        PrefService.getInstance().getPref('lumen.subtle_noise')?.value);
++  }
++
++  protected getSubtleNoiseIntensity_(): string {
++    const val =
++        PrefService.getInstance().getPref('lumen.subtle_noise_intensity')?.value;
++    return String(typeof val === 'number' ? val : 25);
++  }
++
++  protected onSubtleNoiseToggleChange_() {
++    this.requestUpdate();
++  }
++
++  protected onSubtleNoiseIntensityInput_(e: Event) {
++    const value = Number((e.target as HTMLInputElement).value);
++    PrefService.getInstance().setPrefValue(
++        'lumen.subtle_noise_intensity', value);
++    this.requestUpdate();
++  }
++
++  protected getAddressBarCornerRadius_(): string {
++    const val =
++        PrefService.getInstance().getPref('lumen.addressbar_corner_radius')?.value;
++    return String(typeof val === 'number' ? val : 18);
++  }
++
++  protected onAddressBarCornerRadiusInput_(e: Event) {
++    const value = Number((e.target as HTMLInputElement).value);
++    PrefService.getInstance().setPrefValue(
++        'lumen.addressbar_corner_radius', value);
++    this.requestUpdate();
++  }
+ }
+ 
+ declare global {
 diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.css b/chrome/browser/resources/settings/settings_menu/settings_menu.css
 index b52c976316..d018c85bba 100644
 --- a/chrome/browser/resources/settings/settings_menu/settings_menu.css
@@ -3315,6 +3443,134 @@ index 90ea05de78..ddec6c6586 100644
    }
  }
  
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+index 7d71d0035f..00af3f17e7 100644
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -401,6 +401,8 @@
+   E(kActionGmailOtpOptIn) \
+   E(kActionTtcToolbar) \
+   E(kActionOnDeviceAi) \
++  E(kActionLumenPrivateSpace) \
++  E(kActionLumenColorPicker) \
+ 
+ #define SUBMENU_ACTION_IDS                                                     \
+   E(kActionAppMenuRoot)                                                        \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+index 804e5228f7..cfd8486d7b 100644
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -191,6 +191,8 @@
+ #include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.h"
+ #include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button_menu_model.h"
+ #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions.h"
++#include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "chrome/browser/ui/views/zoom/zoom_view_controller.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+ #include "chrome/browser/ui/web_applications/web_app_dialog_utils.h"
+@@ -1500,6 +1502,58 @@ void BrowserActions::InitializeChromeMenuActions() {
+               GetSynonymsForAction(IDS_ACTION_SYNONYMS_CLEAR_BROWSING_DATA))
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (auto* bv = BrowserView::GetBrowserViewForBrowser(bwi)) {
++                  if (bv->toolbar()) {
++                    views::View* anchor = nullptr;
++                    if (auto* ptac =
++                            bv->toolbar()->pinned_toolbar_actions_container()) {
++                      anchor = ptac->GetButtonFor(kActionLumenPrivateSpace);
++                    }
++                    bv->toolbar()->ShowPrivateSpaceMenuForAnchor(anchor);
++                  }
++                }
++              },
++              bwi))
++          .SetActionId(kActionLumenPrivateSpace)
++          .SetText(u"Private Space")
++          .SetTooltipText(u"Private Space")
++          .SetAccessibleName(u"Private Space")
++          .SetImage(ui::ImageModel::FromVectorIcon(
++              vector_icons::kHttpsValidOldIcon, ui::kColorIcon, 16))
++          .SetProperty(actions::kActionItemPinnableKey, true)
++          .Build());
++
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (auto* bv = BrowserView::GetBrowserViewForBrowser(bwi)) {
++                  if (bv->toolbar()) {
++                    views::View* anchor = nullptr;
++                    if (auto* ptac =
++                            bv->toolbar()->pinned_toolbar_actions_container()) {
++                      anchor = ptac->GetButtonFor(kActionLumenColorPicker);
++                    }
++                    bv->toolbar()->ShowColorPickerForAnchor(anchor);
++                  }
++                }
++              },
++              bwi))
++          .SetActionId(kActionLumenColorPicker)
++          .SetText(u"Theme Color")
++          .SetTooltipText(u"Theme Color")
++          .SetAccessibleName(u"Theme Color")
++          .SetImage(ui::ImageModel::FromVectorIcon(kPaintbrushOldIcon,
++                                                   ui::kColorIcon, 16))
++          .SetProperty(actions::kActionItemPinnableKey, true)
++          .Build());
++
+   if (chrome::CanOpenTaskManager()) {
+     root_action_item_->AddChild(
+         ChromeMenuAction(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+index 394dd45064..dba98a2824 100644
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -783,6 +783,7 @@ void BrowserCommandController::InitCommandState() {
+   command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_CONSOLE, true);
+   command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_DEVICES, true);
+   command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_INSPECT, true);
++  command_updater_->UpdateCommandEnabled(IDC_LUMEN_COLOR_PICKER, true);
+   command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_TOGGLE, true);
+   command_updater_->UpdateCommandEnabled(IDC_VIEW_SOURCE, true);
+ #if BUILDFLAG(IS_MAC)
+diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
+index 4d00217ff8..53cf8f0d86 100644
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -124,6 +124,14 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+                                 pref_registration_flags);
+   registry->RegisterBooleanPref(prefs::kShowHomeButton, false,
+                                 pref_registration_flags);
++  registry->RegisterBooleanPref(prefs::kLumenDynamicTheme, false);
++  registry->RegisterBooleanPref(prefs::kLumenSubtleNoise, false);
++  registry->RegisterIntegerPref(prefs::kLumenSubtleNoiseIntensity, 25);
++  registry->RegisterListPref(prefs::kLumenPrivateSpaceSites);
++  registry->RegisterBooleanPref(prefs::kLumenPrivateSpacePreloadEnabled, true);
++  registry->RegisterListPref(prefs::kLumenColorPickerHistory);
++  registry->RegisterIntegerPref(prefs::kLumenAddressBarCornerRadius, 18);
++  registry->RegisterBooleanPref(prefs::kLumenMoveTopBarToSide, false);
+   registry->RegisterBooleanPref(prefs::kSplitViewDragAndDropEnabled, true,
+                                 pref_registration_flags);
+ 
+diff --git a/chrome/browser/ui/browser_window.h b/chrome/browser/ui/browser_window.h
+index 0f9c9a07f9..2ac58bbba7 100644
+--- a/chrome/browser/ui/browser_window.h
++++ b/chrome/browser/ui/browser_window.h
+@@ -355,6 +355,7 @@ class BrowserWindow : public ui::BaseWindow {
+ 
+   // Shows the Bookmark bubble. |url| is the URL being bookmarked,
+   // |already_bookmarked| is true if the url is already bookmarked.
++  virtual void ShowColorPicker() {}
+   virtual void ShowBookmarkBubble(const GURL& url, bool already_bookmarked) = 0;
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
 diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
 index 52d26ae7db..200ed47a15 100644
 --- a/chrome/browser/ui/tabs/tab_style.cc
@@ -3330,8 +3586,836 @@ index 52d26ae7db..200ed47a15 100644
  
  }  // namespace
  
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+index aaa4eb7779..a909482b30 100644
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -1139,6 +1139,10 @@ void ToolsMenuModel::Build(BrowserWindowInterface* browser) {
+   SetElementIdentifierAt(GetIndexOfCommandId(IDC_PERFORMANCE).value(),
+                          kPerformanceMenuItem);
+ 
++  AddItemWithIcon(
++      IDC_LUMEN_COLOR_PICKER, u"Color Picker",
++      ui::ImageModel::FromVectorIcon(kPaintbrushOldIcon, ui::kColorMenuIcon, 16));
++
+   if (chrome::CanOpenTaskManager()) {
+     AddItemWithStringIdAndVectorIcon(this, IDC_TASK_MANAGER_APP_MENU,
+                                      IDS_TASK_MANAGER,
+@@ -1304,6 +1308,13 @@ void AppMenuModel::ExecuteCommand(int command_id, int event_flags) {
+     return;
+   }
+ 
++  if (command_id == IDC_LUMEN_COLOR_PICKER) {
++    if (browser_ && browser_->GetWindow()) {
++      static_cast<BrowserWindow*>(browser_->GetWindow())->ShowColorPicker();
++    }
++    return;
++  }
++
+   if (command_id == IDC_VIEW_PASSWORDS) {
+     browser()->GetProfile()->GetPrefs()->SetBoolean(
+         password_manager::prefs::kPasswordsPrefWithNewLabelUsed, true);
+diff --git a/chrome/browser/ui/toolbar/toolbar_pref_names.cc b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
+index 61a054e683..5c6c6111bd 100644
+--- a/chrome/browser/ui/toolbar/toolbar_pref_names.cc
++++ b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
+@@ -43,6 +43,14 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+     }
+   }
+ 
++  for (actions::ActionId id :
++       {kActionLumenPrivateSpace, kActionLumenColorPicker}) {
++    if (const auto& action_str = actions::ActionIdMap::ActionIdToString(id);
++        action_str.has_value()) {
++      default_pinned_actions.Append(action_str.value());
++    }
++  }
++
+   registry->RegisterListPref(prefs::kPinnedActions,
+                              std::move(default_pinned_actions),
+                              user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+diff --git a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
+index 515e31ba90..90d51aab92 100644
+--- a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
++++ b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
+@@ -723,7 +723,8 @@ void BookmarkBarView::Layout(PassKey) {
+   // bottom margin of the toolbar into the button position.
+   int toolbar_bottom_margin = 0;
+   // Note: |browser_view_| may be null during tests.
+-  if (browser_view_ && !browser_view_->IsFullscreen()) {
++  if (browser_view_ && !browser_view_->IsFullscreen() &&
++      !(browser_view_->toolbar() && browser_view_->toolbar()->sidebar_mode())) {
+     toolbar_bottom_margin = browser_view_->toolbar()->height() -
+                             browser_view_->GetLocationBar()->Bounds().bottom();
+   }
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+index 276eae235e..5fd7e1b2bd 100644
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -497,6 +497,7 @@ source_set("horizontal_tab_strip_region_view") {
+   deps = [
+     ":browser_view_header",
+     ":safe_invoke",
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     "//chrome/app:generated_resources",
+     "//chrome/browser/glic",
+     "//chrome/browser/ui:browser_actions",
+@@ -759,6 +760,7 @@ source_set("browser_view") {
+   sources = [ "browser_view.cc" ]
+   public_deps = [ ":browser_view_header" ]
+   deps = [
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     ":app_menu_button",
+     ":browser_frame_view",
+     ":browser_native_widget",
+@@ -1202,6 +1204,7 @@ source_set("custom_corners_background_impl") {
+   sources = [ "custom_corners_background.cc" ]
+   public_deps = [ ":custom_corners_background" ]
+   deps = [
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     ":browser_frame_view",
+     ":browser_widget",
+     ":custom_corners",
+@@ -3000,6 +3003,7 @@ source_set("browser_view_layout_delegate_impl") {
+   ]
+ 
+   deps = [
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     ":browser_frame_view",
+     ":browser_view_layout",
+     ":browser_widget",
+@@ -3350,6 +3354,7 @@ source_set("top_container_view_impl") {
+   sources = [ "top_container_view.cc" ]
+   public_deps = [ ":top_container_view" ]
+   deps = [
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     ":browser_frame_view",
+     ":browser_view_header",
+     ":browser_widget",
+@@ -3382,6 +3387,7 @@ source_set("browser_widget_impl") {
+   sources = [ "browser_widget.cc" ]
+   public_deps = [ ":browser_widget" ]
+   deps = [
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     ":browser_frame_view",
+     ":browser_native_widget",
+     ":browser_native_widget_factory",
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm b/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
+index 0a99f10090..4ffccdcdcc 100644
+--- a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
++++ b/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
+@@ -31,8 +31,12 @@
+ #include "chrome/browser/ui/immersive/immersive_mode_controller.h"
+ #include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/tabs/tab_style.h"
++#include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
++#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/view_ids.h"
+ #include "chrome/browser/ui/views/bookmarks/bookmark_bar_view.h"
++#include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "chrome/browser/ui/views/frame/browser_native_widget.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/browser_widget.h"
+@@ -365,6 +369,12 @@ gfx::RoundedCornersF BrowserFrameViewMac::GetWindowRoundedCorners() const {
+ }
+ 
+ int BrowserFrameViewMac::GetRestoredWindowCornerRadius() const {
++  if (auto* bv = GetBrowserView()) {
++    if (bv->ShouldDrawVerticalTabStrip() && bv->toolbar() &&
++        bv->toolbar()->sidebar_mode()) {
++      return 24;
++    }
++  }
+   // These values are determined empirically.
+   if (@available(macOS 26, *)) {
+     return 20;
+@@ -531,6 +541,38 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
+ }
+ 
+ void BrowserFrameViewMac::Layout(PassKey) {
++  if (auto* bv = GetBrowserView()) {
++    bool sidebar_mode = false;
++    bool vertical_lights = false;
++    if (bv->ShouldDrawVerticalTabStrip() && bv->toolbar() &&
++        bv->toolbar()->sidebar_mode()) {
++      sidebar_mode = true;
++      auto* vts_region =
++          static_cast<VerticalTabStripRegionView*>(bv->tab_strip_view());
++      auto* state_ctrl =
++          tabs::VerticalTabStripStateController::From(bv->browser());
++      if (state_ctrl &&
++          state_ctrl->GetCollapseState() !=
++              tabs::VerticalTabStripCollapseState::kExpanded &&
++          vts_region && !vts_region->is_expanded_on_hover()) {
++        vertical_lights = true;
++      }
++    }
++    if (GetWidget() && GetWidget()->GetNativeWindow()) {
++      NSWindow* win = GetWidget()->GetNativeWindow().GetNativeNSWindow();
++      if (win) {
++        NSString* desired =
++            !sidebar_mode ? @""
++                          : (vertical_lights ? @"lumen_sidebar_vertical"
++                                             : @"lumen_sidebar_horiz");
++        if (![[win identifier] isEqualToString:desired]) {
++          [win setIdentifier:desired];
++          [win.contentView.superview setNeedsLayout:YES];
++          [win.contentView.superview layoutSubtreeIfNeeded];
++        }
++      }
++    }
++  }
+   if (GetBrowserView()->IsWindowControlsOverlayEnabled()) {
+     LayoutWindowControlsOverlay();
+   }
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+index a8872b22e7..516800876c 100644
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_dynamic_theme_controller.h"
+ 
+ #include <stdint.h>
+ 
+@@ -223,6 +224,7 @@
+ #include "chrome/browser/ui/views/toolbar/avatar_toolbar_button_interface.h"
+ #include "chrome/browser/ui/views/toolbar/browser_app_menu_button.h"
+ #include "chrome/browser/ui/views/toolbar/chrome_labs/chrome_labs_coordinator.h"
++#include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
+ #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
+ #include "chrome/browser/ui/views/toolbar/reload_control.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_glic_button_interface.h"
+@@ -726,6 +728,8 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
+ 
+   toolbar_ = top_container_->AddChildView(
+       std::make_unique<ToolbarView>(browser_.get(), this));
++  dynamic_theme_controller_ =
++      std::make_unique<lumen::LumenDynamicThemeController>(browser_.get());
+ 
+   top_container_separator_ = top_container_->AddChildView(
+       ContentsSeparator::CreateContentsSeparator());
+@@ -831,6 +835,10 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
+ #endif
+ 
+   registrar_.Init(GetProfile()->GetPrefs());
++  registrar_.Add(
++      prefs::kLumenMoveTopBarToSide,
++      base::BindRepeating(&BrowserView::UpdateSidebarToolbarPlacement,
++                          base::Unretained(this)));
+   registrar_.Add(
+       prefs::kFullscreenAllowed,
+       base::BindRepeating(&BrowserView::UpdateFullscreenAllowedFromPolicy,
+@@ -859,6 +867,7 @@ BrowserView::BrowserView(BrowserWindowInterface* browser)
+             base::BindRepeating(&BrowserView::OnVerticalTabStripModeChanged,
+                                 base::Unretained(this)));
+   }
++  UpdateSidebarToolbarPlacement();
+ 
+   GetViewAccessibility().SetRole(ax::mojom::Role::kClient);
+ 
+@@ -925,6 +934,7 @@ BrowserView::~BrowserView() {
+   web_app_window_title_ = nullptr;
+   horizontal_tab_strip_region_view_ = nullptr;
+ 
++  dynamic_theme_controller_.reset();
+   toolbar_ = nullptr;
+   top_container_separator_ = nullptr;
+   find_bar_host_view_ = nullptr;
+@@ -1401,10 +1411,58 @@ void BrowserView::OnVerticalTabStripModeChanged(
+ 
+   GetFrameView()->OnTabStripStateChanged();
+ 
++  UpdateSidebarToolbarPlacement();
+   UpdateTabSearchBubbleHost();
+   InvalidateLayout();
+ }
+ 
++void BrowserView::UpdateSidebarToolbarPlacement() {
++  if (!toolbar_ || !top_container_ || !vertical_tab_strip_region_view_) {
++    return;
++  }
++  const bool vertical_tabs = ShouldDrawVerticalTabStrip();
++  if (auto* bottom = vertical_tab_strip_region_view_->GetBottomContainer()) {
++    if (vertical_tabs) {
++      if (auto owned_pinned = toolbar_->TakePinnedToolbarActionsContainer()) {
++        bottom->SetPinnedToolbarActionsContainer(std::move(owned_pinned));
++      }
++    } else if (bottom->HasPinnedToolbarActionsContainer()) {
++      if (auto owned_pinned = bottom->TakePinnedToolbarActionsContainer()) {
++        toolbar_->RestorePinnedToolbarActionsContainer(std::move(owned_pinned));
++      }
++    }
++  }
++
++  const bool move_to_side =
++      vertical_tabs && GetProfile() && GetProfile()->GetPrefs() &&
++      GetProfile()->GetPrefs()->GetBoolean(prefs::kLumenMoveTopBarToSide);
++
++  if (move_to_side) {
++    if (toolbar_->parent() == top_container_) {
++      auto owned_toolbar = top_container_->RemoveChildViewT(toolbar_.get());
++      toolbar_->SetSidebarMode(true);
++      vertical_tab_strip_region_view_->SetSidebarToolbar(
++          std::move(owned_toolbar));
++    }
++  } else {
++    if (toolbar_->parent() != top_container_) {
++      auto owned_toolbar =
++          vertical_tab_strip_region_view_->TakeSidebarToolbar();
++      if (owned_toolbar) {
++        toolbar_->SetSidebarMode(false);
++        toolbar_->SetVisible(true);
++        const size_t insert_idx =
++            horizontal_tab_strip_region_view_ &&
++                    horizontal_tab_strip_region_view_->parent() == top_container_
++                ? 1
++                : 0;
++        top_container_->AddChildViewAt(std::move(owned_toolbar), insert_idx);
++      }
++    }
++  }
++  InvalidateLayout();
++}
++
+ ///////////////////////////////////////////////////////////////////////////////
+ // BrowserView, BrowserWindow implementation:
+ 
+@@ -2986,6 +3044,12 @@ void BrowserView::ShowIntentPickerBubble(
+                                    initiating_origin, std::move(callback));
+ }
+ 
++void BrowserView::ShowColorPicker() {
++  if (toolbar_) {
++    toolbar_->ShowColorPicker();
++  }
++}
++
+ void BrowserView::ShowBookmarkBubble(const GURL& url, bool already_bookmarked) {
+   toolbar_->ShowBookmarkBubble(url, already_bookmarked);
+ }
+@@ -5066,6 +5130,8 @@ void BrowserView::AddedToWidget() {
+     }
+   }
+ 
++  UpdateSidebarToolbarPlacement();
++
+   dialog_anchor_ = std::make_unique<views::ViewSubregionAnchor>(
+       kBrowserDialogAnchorElementId, *this);
+   fallback_popup_anchor_ = std::make_unique<views::ViewSubregionAnchor>(
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+index 47a569a3f0..d04f0d278b 100644
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -75,6 +75,10 @@
+ // NOTE: For more information about the objects and files in this directory,
+ // view: http://dev.chromium.org/developers/design-documents/browser-window
+ 
++namespace lumen {
++class LumenDynamicThemeController;
++}  // namespace lumen
++
+ class AccessibilityFocusHighlight;
+ class BookmarkBarController;
+ class BookmarkBarView;
+@@ -590,6 +594,7 @@ class BrowserView : public BrowserWindow,
+       apps::IntentPickerBubbleType bubble_type,
+       const std::optional<url::Origin>& initiating_origin,
+       IntentPickerResponse callback) override;
++  void ShowColorPicker() override;
+   void ShowBookmarkBubble(const GURL& url, bool already_bookmarked) override;
+ #if BUILDFLAG(IS_CHROMEOS)
+   void ToggleMultitaskMenu() override;
+@@ -903,6 +908,7 @@ class BrowserView : public BrowserWindow,
+ 
+   void OnVerticalTabStripModeChanged(
+       tabs::VerticalTabStripStateController* controller);
++  void UpdateSidebarToolbarPlacement();
+ 
+   // Callback for the loading animation(s) associated with this view.
+   void LoadingAnimationTimerCallback();
+@@ -1176,6 +1182,7 @@ class BrowserView : public BrowserWindow,
+   std::optional<size_t> horizontal_tab_strip_region_insertion_index_;
+   // The Toolbar containing the navigation buttons, menus and the address bar.
+   raw_ptr<ToolbarView> toolbar_ = nullptr;
++  std::unique_ptr<lumen::LumenDynamicThemeController> dynamic_theme_controller_;
+ 
+   // The OverlayView for the widget, which is used to host `top_container_`
+   // during immersive reveal.
+diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+index 7cf075810b..a60b7e3f85 100644
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_noise_overlay.h"
+ 
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+@@ -1155,6 +1156,22 @@ void HorizontalTabStripRegionViewNew::AdjustViewBoundsRect(View* view,
+ BEGIN_METADATA(HorizontalTabStripRegionViewNew)
+ END_METADATA
+ 
++void HorizontalTabStripRegionViewOld::OnPaintBackground(gfx::Canvas* canvas) {
++  TabStripRegionView::OnPaintBackground(canvas);
++  if (browser_view_ && browser_view_->browser()) {
++    lumen::PaintSubtleNoise(canvas, GetLocalBounds(),
++                            browser_view_->browser()->GetProfile());
++  }
++}
++
++void HorizontalTabStripRegionViewNew::OnPaintBackground(gfx::Canvas* canvas) {
++  BaseTabStripRegionView::OnPaintBackground(canvas);
++  if (browser_view() && browser_view()->browser()) {
++    lumen::PaintSubtleNoise(canvas, GetLocalBounds(),
++                            browser_view()->browser()->GetProfile());
++  }
++}
++
+ std::unique_ptr<TabStripRegionView> CreateHorizontalTabStripRegionView(
+     BrowserView* browser_view) {
+   if (base::FeatureList::IsEnabled(tabs::kTabStripUnification)) {
+diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
+index 16f9fd9916..c6e0fed957 100644
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
+@@ -52,6 +52,7 @@ class HorizontalTabStripRegionViewOld : public TabStripRegionView {
+   // horizontal tab strip. Returns false if the point hits an interactive child
+   // view. |point| is in the local coordinate space of |this|.
+   bool IsPositionInWindowCaption(const gfx::Point& point) override;
++  void OnPaintBackground(gfx::Canvas* canvas) override;
+ 
+   // views::View:
+   // The TabSearchButton and NewTabButton may need to be rendered above the
+@@ -155,6 +156,7 @@ class HorizontalTabStripRegionViewNew : public BaseTabStripRegionView {
+   ~HorizontalTabStripRegionViewNew() override;
+ 
+   bool IsPositionInWindowCaption(const gfx::Point& point) override;
++  void OnPaintBackground(gfx::Canvas* canvas) override;
+   views::View::Views GetChildrenInZOrder() override;
+   void Layout(PassKey) override;
+ 
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+index 87b2cca2a3..3be4d5745a 100644
+--- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+@@ -458,7 +458,10 @@ BrowserViewTabbedLayoutImpl::CalculateHorizontalLayout(
+   layout.min_content_width = kContentsContainerMinimumWidth;
+ 
+   // Get information about the vertical tabstrip, if present.
+-  const int toolbar_minimum_width = views().toolbar->GetMinimumSize().width();
++  const int toolbar_minimum_width =
++      IsParentedTo(views().toolbar, views().top_container)
++          ? views().toolbar->GetMinimumSize().width()
++          : 0;
+   int min_vertical_tab_strip_width = 0;
+   int preferred_vertical_tab_strip_width = 0;
+   if (layout_data_->tab_strip_type == TabStripType::kVertical) {
+@@ -684,10 +687,13 @@ BrowserViewTabbedLayoutImpl::CalculateVerticalTabStripAnimation() {
+   VerticalTabStripAnimation animation;
+   animation.current_motion =
+       controller->GetCurrentMotion(TabStripAnimations::kVerticalTabStrip);
+-  animation.top_offset = base::ClampRound(
+-      leading_exclusion_height *
+-      *controller->GetCurrentValue(TabStripAnimations::kVerticalTabStrip,
+-                                   TabStripAnimations::kTabStripTop));
++  animation.top_offset =
++      IsParentedTo(views().toolbar, views().top_container)
++          ? base::ClampRound(
++                leading_exclusion_height *
++                *controller->GetCurrentValue(TabStripAnimations::kVerticalTabStrip,
++                                             TabStripAnimations::kTabStripTop))
++          : 0;
+   animation.expand_on_hover_width =
+       *controller->GetCurrentValue(TabStripAnimations::kVerticalTabStrip,
+                                    TabStripAnimations::kTabStripHoverWidth);
+@@ -716,7 +722,10 @@ int BrowserViewTabbedLayoutImpl::GetMinimumGrabHandlePadding() const {
+ 
+ gfx::Size BrowserViewTabbedLayoutImpl::GetMinimumMainAreaSize(
+     const BrowserLayoutParams& params) const {
+-  gfx::Size toolbar_size = views().toolbar->GetMinimumSize();
++  gfx::Size toolbar_size =
++      IsParentedTo(views().toolbar, views().top_container)
++          ? views().toolbar->GetMinimumSize()
++          : gfx::Size();
+   const auto tab_strip_type = delegate().GetTabStripType();
+   if (tab_strip_type == TabStripType::kVertical) {
+     toolbar_size.Enlarge(GetExclusionWidth(params), 0);
+@@ -1348,7 +1357,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+     int caption_button_width = 0;
+ 
+     // If the toolbar is not in the browser, then the exclusion isn't either.
+-    if (toolbar_bounds) {
++    if (toolbar_bounds &&
++        IsParentedTo(views().toolbar, views().top_container)) {
+       // Calculate the toolbar height adjacent to the tabstrip. This will be
+       // zero if the toolbar is in e.g. an immersive mode overlay, or is not
+       // aligned with the tabstrip (which can happen in collapsed mode with
+@@ -1358,6 +1368,18 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+       caption_button_width =
+           base::ClampCeil(browser_params.leading_exclusion.content.width()) -
+           tabstrip_bounds->x();
++    } else if (!IsParentedTo(views().toolbar, views().top_container)) {
++      const bool collapsed_without_hover =
++          layout_data_->horizontal_layout.vertical_tab_strip_collapsed_state ==
++              VerticalTabStripCollapsedState::kCollapsed &&
++          !views().vertical_tab_strip_region_view->is_expanded_on_hover();
++      if (collapsed_without_hover) {
++        toolbar_height = 80;
++        caption_button_width = 0;
++      } else {
++        toolbar_height = 38;
++        caption_button_width = 72;
++      }
+     }
+ 
+     views().vertical_tab_strip_region_view->SetToolbarHeightForLayout(
+diff --git a/chrome/browser/ui/views/frame/top_container_view.cc b/chrome/browser/ui/views/frame/top_container_view.cc
+index c36e71e08f..88f9a78829 100644
+--- a/chrome/browser/ui/views/frame/top_container_view.cc
++++ b/chrome/browser/ui/views/frame/top_container_view.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_noise_overlay.h"
++#include "ui/compositor/paint_recorder.h"
+ 
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+@@ -106,6 +108,12 @@ void TopContainerView::PaintChildren(const views::PaintInfo& paint_info) {
+   }
+ #endif
+   View::PaintChildren(paint_info);
++
++  if (browser_view_ && browser_view_->browser()) {
++    ui::PaintRecorder recorder(paint_info.context(), size());
++    lumen::PaintSubtleNoise(recorder.canvas(), GetLocalBounds(),
++                            browser_view_->browser()->GetProfile());
++  }
+ }
+ 
+ void TopContainerView::ChildPreferredSizeChanged(views::View* child) {
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+index 26693c7a06..9d2db8e5d2 100644
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
++#include "ui/gfx/paint_throbber.h"
+ 
+ #include <algorithm>
+ #include <optional>
+@@ -398,6 +399,11 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+     return top_button_container_->IsPositionInWindowCaption(point_in_child);
+   }
+ 
++  if (sidebar_toolbar_ && sidebar_toolbar_->GetVisible() &&
++      IsHitInView(sidebar_toolbar_, point)) {
++    return false;
++  }
++
+   if (content_area_view_->GetVisible() &&
+       IsHitInView(bottom_button_container_, point)) {
+     gfx::Point point_in_child = point;
+@@ -1027,12 +1033,46 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
+   return BaseTabStripRegionView::RemoveTabStripView(view);
+ }
+ 
++void VerticalTabStripRegionView::SetSidebarToolbar(
++    std::unique_ptr<views::View> toolbar) {
++  if (!toolbar || !content_area_view_) {
++    return;
++  }
++  sidebar_toolbar_ =
++      content_area_view_->AddChildViewAt(std::move(toolbar), 0);
++  const bool collapsed =
++      state_controller_->GetCollapseState() !=
++      tabs::VerticalTabStripCollapseState::kExpanded;
++  sidebar_toolbar_->SetVisible(!collapsed || is_expanded_on_hover_);
++  InvalidateLayout();
++}
++
++std::unique_ptr<views::View>
++VerticalTabStripRegionView::TakeSidebarToolbar() {
++  if (!sidebar_toolbar_ || !content_area_view_) {
++    return nullptr;
++  }
++  return content_area_view_->RemoveChildViewT(
++      sidebar_toolbar_.ExtractAsDangling());
++}
++
+ void VerticalTabStripRegionView::OnCollapseStateChanged(
+     tabs::VerticalTabStripCollapseState state) {
+   // Apply padding immediately at the start of the animation by including
+   // the collapsing state.
+   bool collapsed = state != tabs::VerticalTabStripCollapseState::kExpanded;
+ 
++  if (sidebar_toolbar_) {
++    sidebar_toolbar_->SetVisible(!collapsed || is_expanded_on_hover_);
++  }
++  if (auto* w = GetWidget()) {
++    if (auto* ncv = w->non_client_view()) {
++      if (auto* fv = ncv->frame_view()) {
++        fv->InvalidateLayout();
++      }
++    }
++  }
++
+   resize_area_->SetVisible(ShouldShowResizeArea());
+ 
+   resize_area_width_ = collapsed ? kCollapsedResizeAreaWidth : kResizeAreaWidth;
+@@ -1274,6 +1314,19 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
+ 
+ void VerticalTabStripRegionView::AnimateExpandOnHover(bool expand) {
+   is_expanded_on_hover_ = expand;
++  if (sidebar_toolbar_) {
++    const bool collapsed =
++        state_controller_->GetCollapseState() !=
++        tabs::VerticalTabStripCollapseState::kExpanded;
++    sidebar_toolbar_->SetVisible(!collapsed || is_expanded_on_hover_);
++  }
++  if (auto* w = GetWidget()) {
++    if (auto* ncv = w->non_client_view()) {
++      if (auto* fv = ncv->frame_view()) {
++        fv->InvalidateLayout();
++      }
++    }
++  }
+   ResetExpandOnHoverTimers();
+ 
+   if (expand) {
+@@ -1353,8 +1406,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+ void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
+   if (is_open) {
+     if (!omnibox_open_lock_) {
+-      omnibox_open_lock_ =
+-          GetExpandOnHoverLock(ExpandOnHoverLockType::kForceCollapse);
++      omnibox_open_lock_ = GetExpandOnHoverLock(
++          sidebar_toolbar_ ? ExpandOnHoverLockType::kKeepCurrentState
++                           : ExpandOnHoverLockType::kForceCollapse);
+       UpdateExpandOnHoverState();
+     }
+   } else {
+@@ -1379,3 +1433,8 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+ 
+ BEGIN_METADATA(VerticalTabStripRegionView)
+ END_METADATA
++
++void VerticalTabStripRegionView::OnPaintBackground(gfx::Canvas* canvas) {
++  BaseTabStripRegionView::OnPaintBackground(canvas);
++  gfx::PaintLumenSubtleNoise(canvas, GetLocalBounds());
++}
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+index b59c975477..b25f77a9a5 100644
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -81,7 +81,11 @@ class VerticalTabStripRegionView final
+     return bottom_button_container_;
+   }
+ 
++  void SetSidebarToolbar(std::unique_ptr<views::View> toolbar);
++  std::unique_ptr<views::View> TakeSidebarToolbar();
++
+   bool IsPositionInWindowCaption(const gfx::Point& point) override;
++  void OnPaintBackground(gfx::Canvas* canvas) override;
+ 
+   // These methods provide the toolbar height and exclusion width, before the
+   // layout of this view, for use in calculating positioning of child views. If
+@@ -236,6 +240,7 @@ class VerticalTabStripRegionView final
+   double organizer_panel_show_percent_ = 0.0;
+ 
+   raw_ptr<views::View> content_area_view_ = nullptr;
++  raw_ptr<views::View> sidebar_toolbar_ = nullptr;
+   raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
+   raw_ptr<views::Separator> top_button_separator_ = nullptr;
+   raw_ptr<VerticalTabStripBottomContainer> bottom_button_container_ = nullptr;
+diff --git a/chrome/browser/ui/views/location_bar/BUILD.gn b/chrome/browser/ui/views/location_bar/BUILD.gn
+index 3868c81ddb..e2c191b548 100644
+--- a/chrome/browser/ui/views/location_bar/BUILD.gn
++++ b/chrome/browser/ui/views/location_bar/BUILD.gn
+@@ -105,6 +105,7 @@ source_set("impl") {
+     ]
+ 
+     deps += [
++      "//chrome/browser/ui/kestrel_shell:chrome_shell",
+       "//chrome/app:generated_resources",
+       "//chrome/app/vector_icons",
+       "//chrome/browser:primitives",
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+index 85b2574da8..7604aebaa4 100644
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+@@ -3,6 +3,10 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_noise_overlay.h"
++#include "ui/compositor/paint_recorder.h"
++#include "ui/gfx/paint_throbber.h"
+ 
+ #include <algorithm>
+ #include <memory>
+@@ -231,6 +235,10 @@ LocationBarView::LocationBarView(BrowserWindowInterface* browser,
+     pref_registrar_->Add(omnibox::kShowAiModeOmniboxButton,
+                          base::BindRepeating(&LocationBarView::OnChanged,
+                                              base::Unretained(this)));
++    pref_registrar_->Add(
++        prefs::kLumenAddressBarCornerRadius,
++        base::BindRepeating(&LocationBarView::OnAddressBarCornerRadiusChanged,
++                            base::Unretained(this)));
+   }
+ 
+   run_omnibox_context_menu_callback_ =
+@@ -271,7 +279,8 @@ LocationBarView::LocationBarView(BrowserWindowInterface* browser,
+                  !full_popup_completed_first_paint;
+         }));
+     views::FocusRing::Get(this)->SetOutsetFocusRingDisabled(true);
+-    views::InstallPillHighlightPathGenerator(this);
++    views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(),
++                                                  GetBorderRadius());
+ 
+ #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
+     if (features::IsOsLevelGeolocationPermissionSupportEnabled()) {
+@@ -565,9 +574,27 @@ bool LocationBarView::IsInitialized() const {
+ }
+ 
+ int LocationBarView::GetBorderRadius() const {
++  if (profile_ && profile_->GetPrefs()) {
++    int custom =
++        profile_->GetPrefs()->GetInteger(prefs::kLumenAddressBarCornerRadius);
++    int max_radius = size().IsEmpty() ? 24 : ComputeBorderRadius(size());
++    return std::clamp(custom, 0, std::max(0, max_radius));
++  }
+   return ComputeBorderRadius(size());
+ }
+ 
++void LocationBarView::OnAddressBarCornerRadiusChanged() {
++  if (!is_popup_mode_) {
++    views::InstallRoundRectHighlightPathGenerator(this, gfx::Insets(),
++                                                  GetBorderRadius());
++    if (auto* focus_ring = views::FocusRing::Get(this)) {
++      focus_ring->Refresh();
++    }
++  }
++  RefreshBackground();
++  SchedulePaint();
++}
++
+ // static
+ int LocationBarView::ComputeBorderRadius(gfx::Size size) {
+   return ChromeLayoutProvider::Get()->GetCornerRadiusMetric(
+@@ -581,8 +608,9 @@ std::unique_ptr<views::Background> LocationBarView::CreateRoundRectBackground(
+     gfx::Size size,
+     SkBlendMode blend_mode,
+     bool antialias,
+-    bool should_border_scale) {
+-  const int radius = ComputeBorderRadius(size);
++    bool should_border_scale,
++    std::optional<int> radius_override) {
++  const int radius = radius_override.value_or(ComputeBorderRadius(size));
+   auto painter =
+       stroke_color == SK_ColorTRANSPARENT
+           ? views::Painter::CreateSolidRoundRectPainter(
+@@ -1553,7 +1581,8 @@ void LocationBarView::RefreshBackground() {
+     SetBackground(CreateRoundRectBackground(
+         background_color_, border_color, size(),
+         /*blend_mode=*/SkBlendMode::kSrcOver,
+-        /*antialias=*/true, /*should_border_scale=*/true));
++        /*antialias=*/true, /*should_border_scale=*/true,
++        GetBorderRadius()));
+   }
+ 
+   // Keep the views::Textfield in sync. It needs an opaque background to
+@@ -1943,6 +1972,13 @@ void LocationBarView::OnPaintBorder(gfx::Canvas* canvas) {
+                    border_color);
+ }
+ 
++void LocationBarView::PaintChildren(const views::PaintInfo& paint_info) {
++  views::View::PaintChildren(paint_info);
++  ui::PaintRecorder recorder(paint_info.context(), size());
++  gfx::PaintLumenSubtleNoise(recorder.canvas(), GetLocalBounds(),
++                             height() / 2.0f);
++}
++
+ bool LocationBarView::OnMousePressed(const ui::MouseEvent& event) {
+   return omnibox_view_->OnMousePressed(
+       AdjustMouseEventLocationForOmniboxView(event));
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.h b/chrome/browser/ui/views/location_bar/location_bar_view.h
+index ed670840a8..77fa592800 100644
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.h
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.h
+@@ -149,7 +149,8 @@ class LocationBarView
+       gfx::Size size,
+       SkBlendMode blend_mode = SkBlendMode::kSrcOver,
+       bool antialias = true,
+-      bool should_border_scale = false);
++      bool should_border_scale = false,
++      std::optional<int> radius_override = std::nullopt);
+ 
+   // Returns the delegate.
+   Delegate* delegate() const { return delegate_; }
+@@ -462,6 +463,7 @@ class LocationBarView
+   void VisibilityChanged(views::View* starting_from, bool is_visible) override;
+   void OnFocus() override;
+   void OnPaintBorder(gfx::Canvas* canvas) override;
++  void PaintChildren(const views::PaintInfo& paint_info) override;
+   // LocationBarView directs mouse button events from
+   // |omnibox_additional_text_view_| to |omnibox_view_| so that e.g., clicking
+   // the former will focus the latter.
+@@ -672,6 +674,7 @@ class LocationBarView
+   std::unique_ptr<OmniboxContextMenu> omnibox_context_menu_;
+   std::unique_ptr<OmniboxPopupFileSelector> omnibox_popup_file_selector_;
+   std::unique_ptr<PrefChangeRegistrar> pref_registrar_;
++  void OnAddressBarCornerRadiusChanged();
+ 
+   base::RepeatingCallback<void(OmniboxContextMenu*, gfx::Point)>
+       run_omnibox_context_menu_callback_;
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_popup_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_popup_view_views.cc
+index 9068bee343..8d9999fcee 100644
+--- a/chrome/browser/ui/views/omnibox/omnibox_popup_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_popup_view_views.cc
+@@ -443,6 +443,14 @@ void OmniboxPopupViewViews::UpdatePopupAppearance() {
+       }
+       continue;
+     }
++    const bool is_compact_sidebar =
++        location_bar_view_ && location_bar_view_->width() > 0 &&
++        location_bar_view_->width() <= 260;
++    constexpr size_t kMaxSidebarResults = 5;
++    if (is_compact_sidebar && i >= kMaxSidebarResults) {
++      row_view->SetVisible(false);
++      continue;
++    }
+     row_view->SetVisible(true);
+     previous_row_header = UpdateRowView(row_view, match, previous_row_header);
+   }
+@@ -759,9 +767,14 @@ gfx::Rect OmniboxPopupViewViews::GetTargetBounds() const {
+   popup_height += RoundedOmniboxResultsFrame::GetNonResultSectionHeight();
+ 
+   // The rounded popup is always offset the same amount from the omnibox.
++  const bool is_compact_sidebar =
++      location_bar_view_ && location_bar_view_->width() > 0 &&
++      location_bar_view_->width() <= 260;
+   gfx::Rect content_rect = location_bar_view_->GetBoundsInScreen();
+   content_rect.Inset(
+-      -RoundedOmniboxResultsFrame::GetLocationBarAlignmentInsets());
++      is_compact_sidebar
++          ? -gfx::Insets::VH(4, 4)
++          : -RoundedOmniboxResultsFrame::GetLocationBarAlignmentInsets());
+   content_rect.set_height(popup_height);
+ 
+   if (omnibox::IsWebUIOmniboxPopupEnabled() &&
 diff --git a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
-index 9cff104454..f8009ffc2b 100644
+index 9cff104454..cb6167e8fd 100644
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 @@ -87,13 +87,11 @@ SkPath HorizontalTabStyleViews::GetPath(TabStyle::PathType path_type,
@@ -3367,6 +4451,114 @@ index 9cff104454..f8009ffc2b 100644
      // Don't round the bottom corners to avoid creating dead space between tabs.
      if (path_type == TabStyle::PathType::kHitTest) {
        bottom_left_corner_radius = 0;
+@@ -794,7 +800,19 @@ void HorizontalTabStyleViews::PaintTabBackgroundFill(
+ 
+   canvas->ClipPath(fill_path, true);
+ 
+-  if (ShouldPaintTabBackgroundColor(selection_state, fill_id.has_value())) {
++  if (std::optional<SkColor> site_accent = delegate_->GetSiteAccentColor()) {
++    cc::PaintFlags flags;
++    flags.setAntiAlias(true);
++    const U8CPU alpha =
++        selection_state == TabStyle::TabSelectionState::kActive
++            ? 215
++            : (hovered ? 140 : 85);
++    flags.setColor(SkColorSetA(*site_accent, alpha));
++    canvas->DrawRect(gfx::ScaleToEnclosingRect(
++                         delegate_->GetView()->GetLocalBounds(), scale),
++                     flags);
++  } else if (ShouldPaintTabBackgroundColor(selection_state,
++                                           fill_id.has_value())) {
+     cc::PaintFlags flags;
+     flags.setAntiAlias(true);
+ 
+diff --git a/chrome/browser/ui/views/tabs/tab.cc b/chrome/browser/ui/views/tabs/tab.cc
+index 85352d10bf..3e15f2cf54 100644
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -259,6 +259,10 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
+     return tab_->should_fill_background_tab_color();
+   }
+ 
++  std::optional<SkColor> GetSiteAccentColor() const override {
++    return tab_->site_accent_color();
++  }
++
+   int GetStrokeThickness() const override {
+     return tab_->controller()->GetStrokeThickness();
+   }
+@@ -1566,6 +1570,49 @@ void Tab::OnTabDataChanged(TabChangeType tab_change_type,
+     return;
+   }
+ 
++  if (tab_data.favicon.IsImage()) {
++    const SkBitmap& bmp = tab_data.favicon.GetImage().AsBitmap();
++    if (!bmp.empty() && bmp.width() > 0 && bmp.height() > 0) {
++      std::unordered_map<uint32_t, double> scores;
++      std::unordered_map<uint32_t, uint64_t> sr, sg, sb, sc;
++      const int sx = std::max(1, bmp.width() / 16);
++      const int sy = std::max(1, bmp.height() / 16);
++      for (int y = 0; y < bmp.height(); y += sy) {
++        for (int x = 0; x < bmp.width(); x += sx) {
++          SkColor c = bmp.getColor(x, y);
++          if (SkColorGetA(c) < 128) continue;
++          color_utils::HSL hsl;
++          color_utils::SkColorToHSL(c, &hsl);
++          if (hsl.l < 0.12 || hsl.l > 0.90 || hsl.s < 0.18) continue;
++          uint32_t k = ((SkColorGetR(c) >> 4) << 8) |
++                       ((SkColorGetG(c) >> 4) << 4) | (SkColorGetB(c) >> 4);
++          scores[k] += 1.0 + hsl.s * 3.0;
++          sr[k] += SkColorGetR(c);
++          sg[k] += SkColorGetG(c);
++          sb[k] += SkColorGetB(c);
++          sc[k] += 1;
++        }
++      }
++      if (!scores.empty()) {
++        uint32_t bk = 0;
++        double bs = -1.0;
++        for (const auto& [k, s] : scores) {
++          if (s > bs) { bs = s; bk = k; }
++        }
++        uint64_t n = sc[bk];
++        site_accent_color_ = SkColorSetARGB(
++            255, static_cast<U8CPU>(sr[bk] / n),
++            static_cast<U8CPU>(sg[bk] / n), static_cast<U8CPU>(sb[bk] / n));
++      } else {
++        site_accent_color_.reset();
++      }
++    } else {
++      site_accent_color_.reset();
++    }
++  } else {
++    site_accent_color_.reset();
++  }
++
+   if (tab_data == data_) {
+     return;
+   }
+diff --git a/chrome/browser/ui/views/tabs/tab.h b/chrome/browser/ui/views/tabs/tab.h
+index 4a3919b628..402f16d565 100644
+--- a/chrome/browser/ui/views/tabs/tab.h
++++ b/chrome/browser/ui/views/tabs/tab.h
+@@ -138,6 +138,9 @@ class Tab : public gfx::AnimationDelegate,
+   std::optional<SkColor> GetGroupColor() const;
+ 
+   const tabs::TabData& data() const { return data_; }
++  std::optional<SkColor> site_accent_color() const {
++    return site_accent_color_;
++  }
+ 
+   // HoverCardAnchorTarget:
+   bool NeedsToShowThumbnail() const override;
+@@ -303,6 +306,7 @@ class Tab : public gfx::AnimationDelegate,
+   const raw_ptr<TabSlotController> controller_;
+ 
+   tabs::TabData data_;
++  std::optional<SkColor> site_accent_color_;
+ 
+   std::unique_ptr<TabStyleViews> tab_style_views_;
+ 
 diff --git a/chrome/browser/ui/views/tabs/tab/tab_icon.cc b/chrome/browser/ui/views/tabs/tab/tab_icon.cc
 index 88f2b39155..cd74e99bca 100644
 --- a/chrome/browser/ui/views/tabs/tab/tab_icon.cc
@@ -3398,6 +4590,993 @@ index 88f2b39155..cd74e99bca 100644
  }
  
  void TabIcon::OnBoundsChanged(const gfx::Rect& previous_bounds) {
+diff --git a/chrome/browser/ui/views/tabs/tab_style_views.cc b/chrome/browser/ui/views/tabs/tab_style_views.cc
+index 9ed4e9a31b..33e2824907 100644
+--- a/chrome/browser/ui/views/tabs/tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/tab_style_views.cc
+@@ -74,3 +74,7 @@ std::unique_ptr<TabStyleViews> TabStyleViews::Create(
+ TabStyleViews::TabStyleViews() : tab_style_(TabStyle::Get()) {}
+ 
+ TabStyleViews::~TabStyleViews() = default;
++
++std::optional<SkColor> TabStyleViewDelegate::GetSiteAccentColor() const {
++  return std::nullopt;
++}
+diff --git a/chrome/browser/ui/views/tabs/tab_style_views.h b/chrome/browser/ui/views/tabs/tab_style_views.h
+index b3cd296d90..b0ace90edb 100644
+--- a/chrome/browser/ui/views/tabs/tab_style_views.h
++++ b/chrome/browser/ui/views/tabs/tab_style_views.h
+@@ -78,6 +78,7 @@ class TabStyleViewDelegate {
+   virtual bool IsGlassFrame() const = 0;
+   virtual bool IsPinned() const = 0;
+   virtual bool ShouldPaintTabBackgroundColor() const = 0;
++  virtual std::optional<SkColor> GetSiteAccentColor() const;
+   virtual int GetStrokeThickness() const = 0;
+ 
+   virtual GlowHoverController* GetHoverControllerForTesting() = 0;
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+index 64150f80cf..8178767020 100644
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -3,6 +3,12 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
++#include "chrome/app/vector_icons/vector_icons.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_color_picker_controller.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_private_space_menu.h"
++#include "components/vector_icons/vector_icons.h"
++#include "ui/views/controls/button/label_button.h"
+ 
+ #include "base/functional/bind.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+@@ -11,8 +17,12 @@
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
++#include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "ui/actions/actions.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/views/background.h"
++#include "ui/views/border.h"
+ #include "ui/views/view_class_properties.h"
+ 
+ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -41,6 +51,36 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+ 
+   new_tab_button_ = AddChildView(std::move(new_tab_button));
+ 
++  class PrivateSpaceLabelButton : public views::LabelButton {
++   public:
++    PrivateSpaceLabelButton(PressedCallback callback,
++                            const std::u16string& text)
++        : views::LabelButton(std::move(callback), text) {
++      label()->SetSubpixelRenderingEnabled(false);
++    }
++  };
++
++  spacer_ = AddChildView(std::make_unique<views::View>());
++  spacer_->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::LayoutOrientation::kVertical,
++                               views::MinimumFlexSizeRule::kScaleToZero,
++                               views::MaximumFlexSizeRule::kUnbounded));
++
++  lumen_pinned_tray_ = AddChildView(std::make_unique<views::View>());
++  lumen_pinned_tray_->SetUseDefaultFillLayout(true);
++  lumen_pinned_tray_->SetBackground(
++      views::CreateRoundedRectBackground(SkColorSetA(SK_ColorWHITE, 14), 10));
++  lumen_pinned_tray_->SetProperty(views::kCrossAxisAlignmentKey,
++                                  views::LayoutAlignment::kCenter);
++  lumen_pinned_tray_->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
++                               views::MaximumFlexSizeRule::kPreferred));
++  lumen_pinned_tray_->SetProperty(views::kMarginsKey,
++                                  gfx::Insets::TLBR(4, 0, 8, 0));
++  lumen_pinned_tray_->SetVisible(false);
++
+   OnCollapseStateChanged(state_controller->GetCollapseState());
+   collapsed_state_change_subscription_ =
+       state_controller->RegisterOnCollapseChanged(base::BindRepeating(
+@@ -48,13 +88,60 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+           base::Unretained(this)));
+ }
+ 
+-VerticalTabStripBottomContainer::~VerticalTabStripBottomContainer() = default;
++VerticalTabStripBottomContainer::~VerticalTabStripBottomContainer() {
++  if (pinned_toolbar_actions_container_ && browser_) {
++    if (auto* bv = BrowserView::GetBrowserViewForBrowser(browser_)) {
++      if (bv->toolbar()) {
++        bv->toolbar()->ClearPinnedToolbarActionsContainerPtr();
++      }
++    }
++  }
++}
++
++void VerticalTabStripBottomContainer::SetPinnedToolbarActionsContainer(
++    std::unique_ptr<PinnedToolbarActionsContainer> container) {
++  if (!container || !lumen_pinned_tray_) {
++    return;
++  }
++  container->SetSidebarTrayMode(true);
++  pinned_toolbar_actions_container_ =
++      lumen_pinned_tray_->AddChildView(std::move(container));
++  InvalidateLayout();
++}
++
++std::unique_ptr<PinnedToolbarActionsContainer>
++VerticalTabStripBottomContainer::TakePinnedToolbarActionsContainer() {
++  if (!pinned_toolbar_actions_container_ || !lumen_pinned_tray_) {
++    return nullptr;
++  }
++  auto* raw = pinned_toolbar_actions_container_.get();
++  pinned_toolbar_actions_container_ = nullptr;
++  raw->SetSidebarTrayMode(false);
++  auto owned = lumen_pinned_tray_->RemoveChildViewT(raw);
++  lumen_pinned_tray_->SetVisible(false);
++  InvalidateLayout();
++  return owned;
++}
++
++void VerticalTabStripBottomContainer::Layout(PassKey) {
++  const bool narrow = width() > 0 && width() <= 80;
++  if (lumen_pinned_tray_) {
++    const int avail_w = std::max(160, width() - 8);
++    const bool show_tray =
++        !narrow && pinned_toolbar_actions_container_ &&
++        pinned_toolbar_actions_container_
++                ->GetPreferredSize(views::SizeBounds(avail_w, {}))
++                .height() > 0;
++    lumen_pinned_tray_->SetVisible(show_tray);
++  }
++  LayoutSuperclass<views::FlexLayoutView>(this);
++}
+ 
+ 
+ bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
+     const gfx::Point& point) {
+   for (views::View* child : children()) {
+-    if (!child->GetVisible()) {
++    if (!child->GetVisible() || child == spacer_) {
+       continue;
+     }
+     gfx::Point point_in_child = point;
+@@ -86,21 +173,16 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+ }
+ 
+ void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
+-  auto orientation = collapsed ? views::LayoutOrientation::kVertical
+-                               : views::LayoutOrientation::kHorizontal;
+-
+-  // Setting button's layout based on collapsed state
+-  SetOrientation(orientation);
+-  SetCrossAxisAlignment(collapsed ? views::LayoutAlignment::kStretch
+-                                  : views::LayoutAlignment::kStart);
++  SetOrientation(views::LayoutOrientation::kVertical);
++  SetCrossAxisAlignment(views::LayoutAlignment::kStretch);
+ 
+   new_tab_button_->SetProperty(
+       views::kFlexBehaviorKey,
+       views::FlexSpecification(
+-          orientation, views::MinimumFlexSizeRule::kScaleToMinimum,
+-          collapsed ? views::MaximumFlexSizeRule::kPreferred
+-                    : views::MaximumFlexSizeRule::kUnbounded,
+-          false, views::MinimumFlexSizeRule::kPreferred));
++          views::LayoutOrientation::kVertical,
++          views::MinimumFlexSizeRule::kScaleToMinimum,
++          views::MaximumFlexSizeRule::kPreferred, false,
++          views::MinimumFlexSizeRule::kPreferred));
+ 
+   new_tab_button_->SetInsets(GetLayoutInsets(
+       collapsed ? LayoutInset::VERTICAL_TAB_STRIP_BOTTOM_BUTTON_COLLAPSED
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+index b3583ec76a..9648eebf8e 100644
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+@@ -12,6 +12,7 @@
+ 
+ class BrowserWindowInterface;
+ class ExpandOnHoverLock;
++class PinnedToolbarActionsContainer;
+ class TabStripFlatEdgeButton;
+ 
+ namespace actions {
+@@ -23,6 +24,15 @@ class VerticalTabStripStateController;
+ enum class VerticalTabStripCollapseState;
+ }  // namespace tabs
+ 
++namespace views {
++class LabelButton;
++}  // namespace views
++
++namespace lumen {
++class LumenColorPickerController;
++class PrivateSpaceMenuController;
++}  // namespace lumen
++
+ // Bottom container of the vertical tab strip which includes the new tab button.
+ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+   METADATA_HEADER(VerticalTabStripBottomContainer, views::FlexLayoutView)
+@@ -38,6 +48,17 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+ 
+   void OnCollapseStateChanged(tabs::VerticalTabStripCollapseState state);
+ 
++  void SetPinnedToolbarActionsContainer(
++      std::unique_ptr<PinnedToolbarActionsContainer> container);
++  std::unique_ptr<PinnedToolbarActionsContainer>
++  TakePinnedToolbarActionsContainer();
++  bool HasPinnedToolbarActionsContainer() const {
++    return pinned_toolbar_actions_container_ != nullptr;
++  }
++
++  // views::View:
++  void Layout(PassKey) override;
++
+  private:
+   void OnNewTabButtonContextMenuWillShow();
+   void OnNewTabButtonContextMenuClosed();
+@@ -47,6 +68,10 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+   raw_ptr<BrowserWindowInterface> browser_ = nullptr;
+   raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
+   raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
++  raw_ptr<views::View> spacer_ = nullptr;
++  raw_ptr<views::View> lumen_pinned_tray_ = nullptr;
++  raw_ptr<PinnedToolbarActionsContainer> pinned_toolbar_actions_container_ =
++      nullptr;
+   base::CallbackListSubscription collapsed_state_change_subscription_;
+   base::CallbackListSubscription new_tab_button_pressed_subscription_;
+ 
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc
+index 2574e3a457..38dfd9dfa9 100644
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc
+@@ -133,7 +133,13 @@ views::ProposedLayout VerticalTabStripTopContainer::CalculateProposedLayout(
+                                tabs::VerticalTabStripCollapseState::kCollapsing;
+   const bool is_expand_on_hover =
+       state_controller_ && state_controller_->IsExpandOnHoverEnabled();
++  const bool move_topbar_to_side =
++      browser_ && browser_->GetProfile() &&
++      browser_->GetProfile()->GetPrefs() &&
++      browser_->GetProfile()->GetPrefs()->GetBoolean(
++          prefs::kLumenMoveTopBarToSide);
+   const bool keep_horizontal_layout =
++      !move_topbar_to_side &&
+       (is_collapsed || is_collapsing) && is_expand_on_hover &&
+       organizer_panel::IsOrganizerPanelFeatureEnabled();
+   const int combo_button_width = GetComboButtonPreferredSize().width();
+@@ -143,7 +149,7 @@ views::ProposedLayout VerticalTabStripTopContainer::CalculateProposedLayout(
+   if (!keep_horizontal_layout &&
+       (combo_button_width >= available_width ||
+        available_width < tabs::kVerticalTabStripCollapseSnapWidth ||
+-       is_collapsed)) {
++       (is_collapsed && !move_topbar_to_side))) {
+     combo_button_orientation_ = views::LayoutOrientation::kVertical;
+     int current_y = 0;
+ 
+@@ -155,11 +161,15 @@ views::ProposedLayout VerticalTabStripTopContainer::CalculateProposedLayout(
+       // Because the collapsed state is set at the end of the transition, we
+       // need to ensure that the top container's button do not appear behind the
+       // caption buttons when they are leading.
+-      if (caption_button_width_ > 0) {
++      if (caption_button_width_ > 0 || toolbar_height_ > 0) {
+         current_y = std::max(current_y, toolbar_height_);
+       }
++      if (move_topbar_to_side &&
++          available_width < tabs::kVerticalTabStripCollapseSnapWidth) {
++        current_y = std::max(current_y, 76);
++      }
+ 
+-      int x = is_collapsed
++      int x = (is_collapsed && !move_topbar_to_side)
+                   ? 0
+                   : std::max(0, (host_size.width() - pref_size.width()) / 2);
+       gfx::Rect bounds(x, current_y, pref_size.width(), pref_size.height());
+@@ -240,12 +250,10 @@ views::ProposedLayout VerticalTabStripTopContainer::CalculateProposedLayout(
+                                       2 * horizontal_padding))
+              : WillWrapDueToOverflow(available_width));
+ 
+-    // In collapsed mode with expand on hover, the vertical tab strip is
+-    // positioned below the caption buttons exclusion zone, so the collapse
+-    // button does not need to be shifted over.
+     const int left_alignment =
+-        (wrapped_due_to_overflow || is_exiting_expand_on_hover_ ||
+-         (is_collapsed && is_expand_on_hover) ||
++        (wrapped_due_to_overflow ||
++         (!move_topbar_to_side && is_exiting_expand_on_hover_) ||
++         (!move_topbar_to_side && is_collapsed && is_expand_on_hover) ||
+          (keep_horizontal_layout &&
+           available_width < tabs::kVerticalTabStripCollapseSnapWidth))
+             ? 0
+diff --git a/chrome/browser/ui/views/toolbar/BUILD.gn b/chrome/browser/ui/views/toolbar/BUILD.gn
+index babf845b41..c372e9cab3 100644
+--- a/chrome/browser/ui/views/toolbar/BUILD.gn
++++ b/chrome/browser/ui/views/toolbar/BUILD.gn
+@@ -230,6 +230,7 @@ source_set("impl") {
+ 
+   deps = [
+     ":toolbar",
++    "//chrome/browser/ui/kestrel_shell:chrome_shell",
+     "//base:i18n",
+     "//build:branding_buildflags",
+     "//cc/paint",
+diff --git a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
+index 1d4a7dfa23..8956ca725a 100644
+--- a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
++++ b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
+@@ -495,10 +495,14 @@ void PinnedToolbarActionsContainer::MaybeRemovePoppedOutButtonFor(
+       ShouldRemainPoppedOutInToolbar(*iter)) {
+     return;
+   }
+-  GetAnimatingLayoutManager()->FadeOut(*iter);
+-  GetAnimatingLayoutManager()->PostOrQueueAction(
+-      base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
+-                     weak_ptr_factory_.GetWeakPtr(), *iter));
++  if (sidebar_tray_mode_) {
++    RemoveButton(*iter);
++  } else {
++    GetAnimatingLayoutManager()->FadeOut(*iter);
++    GetAnimatingLayoutManager()->PostOrQueueAction(
++        base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
++                       weak_ptr_factory_.GetWeakPtr(), *iter));
++  }
+   popped_out_buttons_.erase(iter);
+   ReorderViews();
+ }
+@@ -577,10 +581,14 @@ void PinnedToolbarActionsContainer::RemovePinnedActionButtonFor(
+     return;
+   }
+   if (!ShouldRemainPoppedOutInToolbar(*iter)) {
+-    GetAnimatingLayoutManager()->FadeOut(*iter);
+-    GetAnimatingLayoutManager()->PostOrQueueAction(
+-        base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
+-                       weak_ptr_factory_.GetWeakPtr(), *iter));
++    if (sidebar_tray_mode_) {
++      RemoveButton(*iter);
++    } else {
++      GetAnimatingLayoutManager()->FadeOut(*iter);
++      GetAnimatingLayoutManager()->PostOrQueueAction(
++          base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
++                         weak_ptr_factory_.GetWeakPtr(), *iter));
++    }
+   } else {
+     (*iter)->SetPinned(false);
+     popped_out_buttons_.push_back(*iter);
+@@ -927,5 +935,146 @@ PinnedToolbarActionsContainer::GetChromeLabsButton() {
+   return GetButtonFor(kActionShowChromeLabs);
+ }
+ 
++void PinnedToolbarActionsContainer::SetSidebarTrayMode(bool enabled) {
++  if (sidebar_tray_mode_ == enabled) {
++    return;
++  }
++  sidebar_tray_mode_ = enabled;
++  if (!sidebar_tray_mode_ && toolbar_divider_) {
++    toolbar_divider_->SetVisible(!pinned_buttons_.empty() &&
++                                 !popped_out_buttons_.empty());
++  }
++  InvalidateLayout();
++}
++
++int PinnedToolbarActionsContainer::LayoutSidebarTray(int width,
++                                                     bool apply_bounds) const {
++  const int effective_width = width > 0 ? width : 216;
++  const int pad = 4;
++  const int min_gap = 6;
++  const int btn_size = 28;
++
++  std::vector<views::View*> visible_buttons;
++  for (const auto& btn : pinned_buttons_) {
++    if (btn) {
++      actions::ActionItem* item =
++          const_cast<PinnedToolbarActionsContainer*>(this)->GetActionItemFor(
++              btn->GetActionId());
++      if (!item || item->GetVisible()) {
++        visible_buttons.push_back(btn.get());
++      }
++    }
++  }
++  for (const auto& btn : popped_out_buttons_) {
++    if (btn && btn->GetVisible()) {
++      visible_buttons.push_back(btn.get());
++    }
++  }
++
++  if (apply_bounds) {
++    for (views::View* child : children()) {
++      if (std::ranges::find(visible_buttons, child) == visible_buttons.end()) {
++        child->SetVisible(false);
++      }
++    }
++  }
++
++  if (visible_buttons.empty()) {
++    return 0;
++  }
++
++  const int avail_w = std::max(btn_size, effective_width - 2 * pad);
++  const int max_cols =
++      std::max(1, (avail_w + min_gap) / (btn_size + min_gap));
++  const int total = static_cast<int>(visible_buttons.size());
++  const int cols = std::min(total, max_cols);
++  const int rows = (total + cols - 1) / cols;
++  const int h_gap =
++      rows == 1 ? min_gap
++                : std::max(min_gap,
++                           (effective_width - cols * btn_size) / (cols + 1));
++  const int content_w = cols * btn_size + (cols - 1) * h_gap;
++  const int start_x =
++      rows == 1 ? std::max(pad, (effective_width - content_w) / 2) : h_gap;
++  const int step_x = btn_size + h_gap;
++  const int top_pad = 3;
++  const int bottom_pad = 5;
++
++  if (apply_bounds) {
++    for (int i = 0; i < total; ++i) {
++      const int r = i / cols;
++      const int c = i % cols;
++      views::View* btn = visible_buttons[i];
++      if (!btn->GetVisible()) {
++        btn->SetVisible(true);
++      }
++      if (btn->layer()) {
++        btn->layer()->SetOpacity(1.0f);
++      }
++      btn->SetBounds(start_x + c * step_x, top_pad + r * (btn_size + min_gap),
++                     btn_size, btn_size);
++    }
++  }
++  return top_pad + rows * btn_size + (rows - 1) * min_gap + bottom_pad;
++}
++
++gfx::Size PinnedToolbarActionsContainer::CalculatePreferredSize(
++    const views::SizeBounds& available_size) const {
++  if (sidebar_tray_mode_) {
++    const int max_w = available_size.width().is_bounded()
++                          ? available_size.width().value()
++                          : 216;
++    const int h = LayoutSidebarTray(max_w, /*apply_bounds=*/false);
++    if (h == 0) {
++      return gfx::Size(0, 0);
++    }
++    int visible_count = 0;
++    for (const auto& btn : pinned_buttons_) {
++      if (btn) {
++        actions::ActionItem* item =
++            const_cast<PinnedToolbarActionsContainer*>(this)->GetActionItemFor(
++                btn->GetActionId());
++        if (!item || item->GetVisible()) {
++          ++visible_count;
++        }
++      }
++    }
++    for (const auto& btn : popped_out_buttons_) {
++      if (btn && btn->GetVisible()) {
++        ++visible_count;
++      }
++    }
++    const int pad = 4;
++    const int min_gap = 6;
++    const int btn_size = 28;
++    const int avail_w = std::max(btn_size, max_w - 2 * pad);
++    const int max_cols =
++        std::max(1, (avail_w + min_gap) / (btn_size + min_gap));
++    const int desired_w =
++        visible_count <= max_cols
++            ? std::min(max_w,
++                       pad * 2 + visible_count * btn_size +
++                           std::max(0, visible_count - 1) * min_gap)
++            : max_w;
++    return gfx::Size(desired_w, h);
++  }
++  return ToolbarIconContainerView::CalculatePreferredSize(available_size);
++}
++
++gfx::Size PinnedToolbarActionsContainer::GetMinimumSize() const {
++  if (sidebar_tray_mode_) {
++    return CalculatePreferredSize({});
++  }
++  return ToolbarIconContainerView::GetMinimumSize();
++}
++
++void PinnedToolbarActionsContainer::Layout(PassKey) {
++  if (sidebar_tray_mode_) {
++    LayoutSidebarTray(width(), /*apply_bounds=*/true);
++    return;
++  }
++  LayoutSuperclass<ToolbarIconContainerView>(this);
++}
++
+ BEGIN_METADATA(PinnedToolbarActionsContainer)
+ END_METADATA
+diff --git a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h
+index 3646599078..64842459c7 100644
+--- a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h
++++ b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h
+@@ -57,8 +57,15 @@ class PinnedToolbarActionsContainer
+   // ToolbarIconContainerView:
+   void UpdateAllIcons() override;
+ 
++  void SetSidebarTrayMode(bool enabled);
++  bool sidebar_tray_mode() const { return sidebar_tray_mode_; }
++
+   // views::View:
+   void AddedToWidget() override;
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override;
++  gfx::Size GetMinimumSize() const override;
++  void Layout(PassKey) override;
+   bool GetDropFormats(int* formats,
+                       std::set<ui::ClipboardFormatType>* format_types) override;
+   bool AreDropTypesRequired() override;
+@@ -175,6 +182,10 @@ class PinnedToolbarActionsContainer
+   // Utility function for going from width to icon counts.
+   size_t WidthToIconCount(int x_offset);
+ 
++  int LayoutSidebarTray(int width, bool apply_bounds) const;
++
++  bool sidebar_tray_mode_ = false;
++
+   const std::unique_ptr<BrowserObserver> browser_observer_;
+   raw_ptr<BrowserView> browser_view_;
+   raw_ptr<ToolbarButtonProvider> button_provider_;
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+index 6c8c3d3fb1..2be86821e2 100644
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -2,7 +2,12 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "components/vector_icons/vector_icons.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
++#include "chrome/app/vector_icons/vector_icons.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_color_picker_controller.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_noise_overlay.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_private_space_menu.h"
+ 
+ #include <algorithm>
+ #include <memory>
+@@ -602,6 +607,40 @@ void ToolbarView::Init() {
+     UpdateGlicButtonVisibility();
+   }
+ 
++  {
++    color_picker_controller_ =
++        std::make_unique<lumen::LumenColorPickerController>();
++    auto cp_btn = std::make_unique<ToolbarButton>(base::BindRepeating(
++        [](ToolbarView* toolbar) {
++          if (toolbar) {
++            toolbar->ShowColorPicker();
++          }
++        },
++        base::Unretained(this)));
++    cp_btn->SetVectorIcon(kPaintbrushOldIcon);
++    cp_btn->SetTooltipText(u"Color Picker");
++    cp_btn->SetAccessibleName(u"Color Picker");
++    color_picker_button_ = AddChildView(std::move(cp_btn));
++  }
++
++  {
++    private_space_menu_ = std::make_unique<lumen::PrivateSpaceMenuController>();
++    auto ps_btn = std::make_unique<ToolbarButton>(base::BindRepeating(
++        [](ToolbarView* toolbar) {
++          if (toolbar && toolbar->private_space_menu_ &&
++              toolbar->private_space_button_) {
++            toolbar->private_space_menu_->ShowMenu(
++                toolbar->browser_, toolbar->private_space_button_,
++                views::MenuAnchorPosition::kTopRight);
++          }
++        },
++        base::Unretained(this)));
++    ps_btn->SetVectorIcon(vector_icons::kHttpsValidOldIcon);
++    ps_btn->SetTooltipText(u"Private Space");
++    ps_btn->SetAccessibleName(u"Private Space");
++    private_space_button_ = AddChildView(std::move(ps_btn));
++  }
++
+   if (!features::IsWebUIAvatarButtonEnabled()) {
+     avatar_ = AddChildView(std::make_unique<AvatarToolbarButton>(browser_));
+     bool show_avatar_toolbar_button =
+@@ -675,6 +714,12 @@ void ToolbarView::Init() {
+     should_display_vertical_tabs_ =
+         vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs();
+   }
++  if (color_picker_button_) {
++    color_picker_button_->SetVisible(!should_display_vertical_tabs_);
++  }
++  if (private_space_button_) {
++    private_space_button_->SetVisible(!should_display_vertical_tabs_);
++  }
+   // The toolbar is only part of the window caption while the vertical tab strip
+   // is shown, so the WebUI toolbar only needs its draggable regions then.
+   if (toolbar_webview_) {
+@@ -722,9 +767,44 @@ void ToolbarView::InitGlicContainer() {
+   }
+ }
+ 
++void ToolbarView::ShowColorPicker() {
++  if (!color_picker_controller_) {
++    return;
++  }
++  if (color_picker_button_ && color_picker_button_->GetVisible()) {
++    color_picker_controller_->ShowBubble(browser_, color_picker_button_,
++                                         views::MenuAnchorPosition::kTopRight);
++  } else {
++    color_picker_controller_->StartPicking(
++        browser_, this, views::MenuAnchorPosition::kTopRight);
++  }
++}
++
++void ToolbarView::ShowColorPickerForAnchor(views::View* anchor) {
++  if (!color_picker_controller_) {
++    return;
++  }
++  color_picker_controller_->ShowBubble(
++      browser_, anchor ? anchor : this, views::MenuAnchorPosition::kTopLeft);
++}
++
++void ToolbarView::ShowPrivateSpaceMenuForAnchor(views::View* anchor) {
++  if (!private_space_menu_) {
++    return;
++  }
++  private_space_menu_->ShowMenu(
++      browser_, anchor ? anchor : this, views::MenuAnchorPosition::kTopLeft);
++}
++
+ void ToolbarView::OnVerticalTabStripModeChanged(
+     tabs::VerticalTabStripStateController* controller) {
+   should_display_vertical_tabs_ = controller->ShouldDisplayVerticalTabs();
++  if (color_picker_button_) {
++    color_picker_button_->SetVisible(!should_display_vertical_tabs_);
++  }
++  if (private_space_button_) {
++    private_space_button_->SetVisible(!should_display_vertical_tabs_);
++  }
+   if (toolbar_webview_) {
+     toolbar_webview_->SetDraggableRegionsEnabled(should_display_vertical_tabs_);
+   }
+@@ -1471,8 +1551,233 @@ bool ToolbarView::GetAcceleratorForCommandId(
+ ////////////////////////////////////////////////////////////////////////////////
+ // ToolbarView, views::View overrides:
+ 
++void ToolbarView::SetSidebarMode(bool sidebar_mode) {
++  if (sidebar_mode_ == sidebar_mode) {
++    return;
++  }
++  sidebar_mode_ = sidebar_mode;
++  if (sidebar_mode_) {
++    if (overflow_button_) {
++      overflow_button_->SetVisible(false);
++    }
++    if (back_) {
++      back_->SetVisible(true);
++    }
++    if (toolbar_webview_) {
++      toolbar_webview_->SetVisible(true);
++    }
++    if (forward_ && browser_ && browser_->GetProfile()) {
++      forward_->SetVisible(browser_->GetProfile()->GetPrefs()->GetBoolean(
++          prefs::kShowForwardButton));
++    }
++    if (reload_) {
++      reload_->SetVisible(true);
++    }
++    if (home_) {
++      home_->SetVisible(show_home_button_.GetValue());
++    }
++    if (avatar_ && browser_) {
++      avatar_->SetVisible(AvatarToolbarButtonInterface::CanShowForProfile(
++          browser_->GetProfile()));
++    }
++    if (app_menu_button_) {
++      app_menu_button_->SetVisible(true);
++    }
++  }
++  InvalidateLayout();
++}
++
++std::unique_ptr<PinnedToolbarActionsContainer>
++ToolbarView::TakePinnedToolbarActionsContainer() {
++  if (!pinned_toolbar_actions_container_ ||
++      pinned_toolbar_actions_container_->parent() != this) {
++    return nullptr;
++  }
++  return RemoveChildViewT(pinned_toolbar_actions_container_.get());
++}
++
++void ToolbarView::RestorePinnedToolbarActionsContainer(
++    std::unique_ptr<PinnedToolbarActionsContainer> container) {
++  if (!container || container->parent() == this) {
++    return;
++  }
++  size_t insert_idx = children().size();
++  if (extensions_container_ && extensions_container_->parent() == this) {
++    if (auto idx = GetIndexOf(extensions_container_)) {
++      insert_idx = *idx + 1;
++    }
++  }
++  pinned_toolbar_actions_container_ =
++      AddChildViewAt(std::move(container), insert_idx);
++  pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
++  InvalidateLayout();
++}
++
++void ToolbarView::ClearPinnedToolbarActionsContainerPtr() {
++  if (pinned_toolbar_actions_container_ &&
++      pinned_toolbar_actions_container_->parent() != this) {
++    if (pinned_toolbar_actions_ == pinned_toolbar_actions_container_.get()) {
++      pinned_toolbar_actions_ = nullptr;
++    }
++    pinned_toolbar_actions_container_ = nullptr;
++  }
++}
++
++int ToolbarView::LayoutSidebarMode(int width, bool apply_bounds) const {
++  const int effective_width = width > 0 ? width : 240;
++  const int pad = 6;
++  const int gap = 2;
++  int y = 4;
++
++  // First row: location bar (native LocationBarView or WebUI toolbar_webview_).
++  if (location_bar_view_ && location_bar_view_->GetVisible()) {
++    const int loc_h =
++        std::max(32, location_bar_view_->GetPreferredSize().height());
++    if (apply_bounds) {
++      const_cast<LocationBarView*>(location_bar_view_.get())
++          ->SetBounds(pad, y, std::max(0, effective_width - 2 * pad), loc_h);
++    }
++    y += loc_h + 6;
++  } else if (toolbar_webview_) {
++    // WebUI toolbar provides location bar + nav buttons in one view.
++    // Give it the full width and a reasonable height.
++    const int webui_h = std::max(
++        34, toolbar_webview_->GetPreferredSize().height());
++    if (apply_bounds) {
++      const_cast<views::View*>(
++          static_cast<const views::View*>(toolbar_webview_.get()))
++          ->SetBounds(pad, y, std::max(0, effective_width - 2 * pad), webui_h);
++      if (!toolbar_webview_->GetVisible()) {
++        const_cast<views::View*>(
++            static_cast<const views::View*>(toolbar_webview_.get()))
++            ->SetVisible(true);
++      }
++    }
++    y += webui_h + 6;
++  }
++
++  struct ItemLayout {
++    raw_ptr<views::View> view;
++    int w;
++    int h;
++  };
++  auto measure = [&](views::View* v, bool is_container) -> ItemLayout {
++    gfx::Size ps = v->GetPreferredSize();
++    int w = is_container ? ps.width() : std::min(ps.width(), 28);
++    if (!is_container && w <= 0) {
++      w = 28;
++    }
++    w = std::min(w, std::max(0, effective_width - 2 * pad));
++    int h = std::min(std::max(ps.height(), is_container ? 0 : 28), 28);
++    return {v, w, h};
++  };
++
++  // Second row: nav buttons (native views and/or WebUI toolbar_webview_ when
++  // location_bar_view_ is separate).
++  std::vector<ItemLayout> left_items;
++  for (views::View* v : std::array<views::View*, 5>{
++           back_, forward_,
++           location_bar_view_ ? static_cast<views::View*>(toolbar_webview_.get())
++                              : nullptr,
++           reload_, home_}) {
++    if (!v) {
++      continue;
++    }
++    if (v == home_ && !show_home_button_.GetValue()) {
++      continue;
++    }
++    if (v == forward_ && browser_ && browser_->GetProfile() &&
++        !browser_->GetProfile()->GetPrefs()->GetBoolean(
++            prefs::kShowForwardButton)) {
++      continue;
++    }
++    if (apply_bounds && !v->GetVisible()) {
++      v->SetVisible(true);
++    }
++    const bool is_container = (v == toolbar_webview_);
++    ItemLayout item = measure(v, is_container);
++    if (item.w > 0 && item.h > 0) {
++      left_items.push_back(item);
++    }
++  }
++
++  std::vector<ItemLayout> right_items;
++  for (views::View* v : std::array<views::View*, 4>{
++           pinned_toolbar_actions_container_, extensions_container_, avatar_,
++           app_menu_button_}) {
++    if (!v || v->parent() != this || !v->GetVisible()) {
++      continue;
++    }
++    const bool is_container =
++        (v == extensions_container_ || v == pinned_toolbar_actions_container_);
++    ItemLayout item = measure(v, is_container);
++    if (item.w > 0 && item.h > 0) {
++      right_items.push_back(item);
++    }
++  }
++
++  auto sum_width = [&](const std::vector<ItemLayout>& items) {
++    int total = 0;
++    for (size_t i = 0; i < items.size(); ++i) {
++      total += items[i].w + (i > 0 ? gap : 0);
++    }
++    return total;
++  };
++
++  const int avail_w = std::max(0, effective_width - 2 * pad);
++  const int left_w = sum_width(left_items);
++  const int right_w = sum_width(right_items);
++  const int row_h = 28;
++
++  if (left_w > 0 && right_w > 0 && left_w + 6 + right_w <= avail_w) {
++    // Both groups fit cleanly on a single row: left-align nav, right-align
++    // extensions/profile/menu.
++    if (apply_bounds) {
++      int lx = pad;
++      for (const auto& item : left_items) {
++        item.view->SetBounds(lx, y + (row_h - item.h) / 2, item.w, item.h);
++        lx += item.w + gap;
++      }
++      int rx = effective_width - pad - right_w;
++      for (const auto& item : right_items) {
++        item.view->SetBounds(rx, y + (row_h - item.h) / 2, item.w, item.h);
++        rx += item.w + gap;
++      }
++    }
++    y += row_h + 4;
++  } else {
++    if (!left_items.empty()) {
++      if (apply_bounds) {
++        int lx = pad;
++        for (const auto& item : left_items) {
++          item.view->SetBounds(lx, y + (row_h - item.h) / 2, item.w, item.h);
++          lx += item.w + gap;
++        }
++      }
++      y += row_h + 4;
++    }
++    if (!right_items.empty()) {
++      if (apply_bounds) {
++        int rx = std::max(pad, effective_width - pad - right_w);
++        for (const auto& item : right_items) {
++          item.view->SetBounds(rx, y + (row_h - item.h) / 2, item.w, item.h);
++          rx += item.w + gap;
++        }
++      }
++      y += row_h + 4;
++    }
++  }
++
++  return y + 2;
++}
++
+ gfx::Size ToolbarView::CalculatePreferredSize(
+     const views::SizeBounds& available_size) const {
++  if (sidebar_mode_) {
++    int w = available_size.width().is_bounded() ? available_size.width().value()
++                                                : 240;
++    return gfx::Size(w, LayoutSidebarMode(w, /*apply_bounds=*/false));
++  }
+   gfx::Size size;
+   switch (display_mode_) {
+     case DisplayMode::kCustomTab:
+@@ -1501,6 +1806,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+ }
+ 
+ gfx::Size ToolbarView::GetMinimumSize() const {
++  if (sidebar_mode_) {
++    return gfx::Size(160, LayoutSidebarMode(240, /*apply_bounds=*/false));
++  }
+   gfx::Size size;
+   switch (display_mode_) {
+     case DisplayMode::kCustomTab:
+@@ -1544,6 +1852,11 @@ void ToolbarView::Layout(PassKey) {
+     return;
+   }
+ 
++  if (sidebar_mode_) {
++    LayoutSidebarMode(width(), /*apply_bounds=*/true);
++    return;
++  }
++
+   if (display_mode_ == DisplayMode::kCustomTab) {
+     custom_tab_bar_->SetBounds(0, 0, width(),
+                                custom_tab_bar_->GetPreferredSize().height());
+@@ -1579,6 +1892,13 @@ void ToolbarView::Layout(PassKey) {
+   LayoutSuperclass<AccessiblePaneView>(this);
+ }
+ 
++void ToolbarView::OnPaintBackground(gfx::Canvas* canvas) {
++  views::AccessiblePaneView::OnPaintBackground(canvas);
++  if (browser_) {
++    lumen::PaintSubtleNoise(canvas, GetLocalBounds(), browser_->GetProfile());
++  }
++}
++
+ void ToolbarView::OnThemeChanged() {
+   views::AccessiblePaneView::OnThemeChanged();
+   if (!initialized_) {
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
+index 53351cbd5d..91fe9da5f2 100644
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.h
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
+@@ -75,6 +75,11 @@ class FlexLayout;
+ class LabelButton;
+ }  // namespace views
+ 
++namespace lumen {
++class LumenColorPickerController;
++class PrivateSpaceMenuController;
++}  // namespace lumen
++
+ namespace glic {
+ class ToolbarGlicButton;
+ class ToolbarGlicButtonInterface;
+@@ -167,6 +172,24 @@ class ToolbarView : public views::AccessiblePaneView,
+       const std::optional<url::Origin>& initiating_origin,
+       IntentPickerResponse callback);
+ 
++  // Shows the built-in Color Picker bubble (or starts picking in vertical mode).
++  void ShowColorPicker();
++  void ShowColorPickerForAnchor(views::View* anchor);
++  void ShowPrivateSpaceMenuForAnchor(views::View* anchor);
++
++  // Switches between horizontal top-bar layout and 2-row sidebar layout.
++  void SetSidebarMode(bool sidebar_mode);
++  bool sidebar_mode() const { return sidebar_mode_; }
++
++  PinnedToolbarActionsContainer* pinned_toolbar_actions_container() const {
++    return pinned_toolbar_actions_container_;
++  }
++  std::unique_ptr<PinnedToolbarActionsContainer>
++  TakePinnedToolbarActionsContainer();
++  void RestorePinnedToolbarActionsContainer(
++      std::unique_ptr<PinnedToolbarActionsContainer> container);
++  void ClearPinnedToolbarActionsContainerPtr();
++
+   // Shows a bookmark bubble and anchors it appropriately.
+   void ShowBookmarkBubble(const GURL& url, bool already_bookmarked);
+ 
+@@ -254,6 +277,7 @@ class ToolbarView : public views::AccessiblePaneView,
+       const views::SizeBounds& available_size) const override;
+   gfx::Size GetMinimumSize() const override;
+   void Layout(PassKey) override;
++  void OnPaintBackground(gfx::Canvas* canvas) override;
+   void OnThemeChanged() override;
+   bool AcceleratorPressed(const ui::Accelerator& acc) override;
+   void ChildPreferredSizeChanged(views::View* child) override;
+@@ -421,6 +445,10 @@ class ToolbarView : public views::AccessiblePaneView,
+   // `toolbar_webview_->GetPinnedActionsContainer()`.
+   raw_ptr<PinnedToolbarActions> pinned_toolbar_actions_ = nullptr;
+   raw_ptr<AvatarToolbarButton> avatar_ = nullptr;
++  raw_ptr<ToolbarButton> color_picker_button_ = nullptr;
++  std::unique_ptr<lumen::LumenColorPickerController> color_picker_controller_;
++  raw_ptr<ToolbarButton> private_space_button_ = nullptr;
++  std::unique_ptr<lumen::PrivateSpaceMenuController> private_space_menu_;
+   raw_ptr<MediaToolbarButton> media_button_ = nullptr;
+   raw_ptr<BrowserAppMenuButton> app_menu_button_ = nullptr;
+ 
+@@ -484,6 +512,8 @@ class ToolbarView : public views::AccessiblePaneView,
+ 
+   // Whether this toolbar has been initialized.
+   bool initialized_ = false;
++  bool sidebar_mode_ = false;
++  int LayoutSidebarMode(int width, bool apply_bounds) const;
+ 
+   // A chevron button that indicates some toolbar elements have overflowed
+   // due to small toolbar view width. Visibility controlled by
 diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
 index 69bbe48a8f..e081842e6c 100644
 --- a/chrome/browser/ui/webui/BUILD.gn
@@ -3411,26 +5590,79 @@ index 69bbe48a8f..e081842e6c 100644
      ":net_export_ui",
      ":ntp_tiles_internals_ui",
 diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-index 85d248f624..cd9dc47be0 100644
+index 85d248f624..8a623034f3 100644
 --- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
 +++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-@@ -3,6 +3,7 @@
+@@ -3,6 +3,8 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/ui/webui/chrome_web_ui_configs.h"
 +#include "chrome/browser/ui/kestrel_shell/kestrel_chrome_ui.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_private_space_ui.h"
  
  #include "build/android_buildflags.h"
  #include "build/branding_buildflags.h"
-@@ -248,6 +249,8 @@
+@@ -248,6 +250,10 @@
          // BUILDFLAG(IS_CHROMEOS)
  
  void RegisterChromeWebUIConfigs() {
 +  content::WebUIConfigMap::GetInstance().AddWebUIConfig(
 +      std::make_unique<kestrel::KestrelChromeUIConfig>());
++  content::WebUIConfigMap::GetInstance().AddWebUIConfig(
++      std::make_unique<lumen::LumenPrivateSpaceUIConfig>());
    // Don't add calls to `AddWebUIConfig()` for Ash-specific WebUIs here. Add
    // them to `AshWebUIConfigManager::RegisterWebUIConfigs()` in
    // ash_web_ui_config_manager.cc.
+diff --git a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
+index 8d755952de..05563ecfb7 100644
+--- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
++++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
+@@ -37,6 +37,8 @@ enum ActionId {
+   kTtc,
+   kShowTabsFromOtherDevices,
+   kGlicSmartSelection,
++  kLumenPrivateSpace,
++  kLumenColorPicker,
+ };
+ 
+ // Unique identifiers for categories the actions can belong to.
+diff --git a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
+index b4261c69af..76dc100fc4 100644
+--- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
++++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
+@@ -143,6 +143,10 @@ MojoActionForChromeAction(actions::ActionId action_id) {
+           kShowTabsFromOtherDevices;
+     case kActionGlicSmartSelectionToolbar:
+       return side_panel::customize_chrome::mojom::ActionId::kGlicSmartSelection;
++    case kActionLumenPrivateSpace:
++      return side_panel::customize_chrome::mojom::ActionId::kLumenPrivateSpace;
++    case kActionLumenColorPicker:
++      return side_panel::customize_chrome::mojom::ActionId::kLumenColorPicker;
+     default:
+       return std::nullopt;
+   }
+@@ -210,6 +214,10 @@ std::optional<actions::ActionId> ChromeActionForMojoAction(
+       return kActionTtcToolbar;
+     case side_panel::customize_chrome::mojom::ActionId::kGlicSmartSelection:
+       return kActionGlicSmartSelectionToolbar;
++    case side_panel::customize_chrome::mojom::ActionId::kLumenPrivateSpace:
++      return kActionLumenPrivateSpace;
++    case side_panel::customize_chrome::mojom::ActionId::kLumenColorPicker:
++      return kActionLumenColorPicker;
+     default:
+       return std::nullopt;
+   }
+@@ -393,6 +401,10 @@ void CustomizeToolbarHandler::ListActions(ListActionsCallback callback) {
+              side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
+   add_action(kActionClearBrowsingData,
+              side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
++  add_action(kActionLumenPrivateSpace,
++             side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
++  add_action(kActionLumenColorPicker,
++             side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
+ 
+   add_action(kActionPrint,
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
 diff --git a/chrome/common/chrome_content_client.cc b/chrome/common/chrome_content_client.cc
 index d5cec300ba..cd4a805f6f 100644
 --- a/chrome/common/chrome_content_client.cc
@@ -3443,6 +5675,46 @@ index d5cec300ba..cd4a805f6f 100644
  #if BUILDFLAG(IS_ANDROID)
      content::kAndroidAppScheme,
  #endif
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+index 72a0878984..43048edb60 100644
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -504,10 +504,34 @@ inline constexpr char kOOMKillsDailyCount[] = "oom_kills.daily_count";
+ inline constexpr char kOOMKillsDailySample[] = "oomkills.daily_sample";
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+-// A boolean pref set to true if a Home button to open the Home pages should be
++// A boolean pref set to true if the Home button to open the Home pages should be
+ // visible on the toolbar.
+ inline constexpr char kShowHomeButton[] = "browser.show_home_button";
+ 
++// A boolean pref set to true if Lumen Dynamic Theme is enabled.
++inline constexpr char kLumenDynamicTheme[] = "lumen.dynamic_theme";
++
++// Subtle film-grain noise overlay prefs.
++inline constexpr char kLumenSubtleNoise[] = "lumen.subtle_noise";
++inline constexpr char kLumenSubtleNoiseIntensity[] =
++    "lumen.subtle_noise_intensity";
++
++// Private Space prefs.
++inline constexpr char kLumenPrivateSpaceSites[] = "lumen.private_space_sites";
++inline constexpr char kLumenPrivateSpacePreloadEnabled[] =
++    "lumen.private_space_preload_enabled";
++
++// Color Picker prefs.
++inline constexpr char kLumenColorPickerHistory[] =
++    "lumen.color_picker_history";
++
++// Address bar corner radius pref (in pixels).
++inline constexpr char kLumenAddressBarCornerRadius[] =
++    "lumen.addressbar_corner_radius";
++
++// Move Top bar (address bar & toolbar buttons) into the vertical tabs sidebar.
++inline constexpr char kLumenMoveTopBarToSide[] = "lumen.move_topbar_to_side";
++
+ // A boolean pref set to true if the Forward button should be visible on the
+ // toolbar.
+ inline constexpr char kShowForwardButton[] = "browser.show_forward_button";
 diff --git a/components/omnibox/browser/location_bar_model_impl.cc b/components/omnibox/browser/location_bar_model_impl.cc
 index 2222edd645..6dde0b97b5 100644
 --- a/components/omnibox/browser/location_bar_model_impl.cc
@@ -3459,6 +5731,65 @@ index 2222edd645..6dde0b97b5 100644
  
  #if BUILDFLAG(IS_IOS)
    // On iOS, the blob: display URLs should be simply the domain name. However,
+diff --git a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm b/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
+index ae93fe9bd9..ee5eaa4e99 100644
+--- a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
++++ b/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
+@@ -119,6 +119,54 @@ WEAK_IMPORT_ATTRIBUTE
+   [self maybeShowTrafficLights];
+ }
+ 
++- (void)layout {
++  [super layout];
++  NSWindow* window = [self window];
++  if (!window) {
++    return;
++  }
++  NSString* winId = [window identifier];
++  if ([winId hasPrefix:@"lumen_sidebar_"]) {
++    self.wantsLayer = YES;
++    self.layer.cornerRadius = 24.0;
++    self.layer.masksToBounds = YES;
++  } else if (self.layer && self.layer.cornerRadius == 24.0) {
++    self.layer.cornerRadius = 0.0;
++    self.layer.masksToBounds = NO;
++  }
++  NSButton* closeBtn = [window standardWindowButton:NSWindowCloseButton];
++  NSButton* minBtn = [window standardWindowButton:NSWindowMiniaturizeButton];
++  NSButton* zoomBtn = [window standardWindowButton:NSWindowZoomButton];
++  if (!closeBtn || !minBtn || !zoomBtn || !closeBtn.superview) {
++    return;
++  }
++  if ([winId isEqualToString:@"lumen_sidebar_horiz"]) {
++    const CGFloat h = closeBtn.frame.size.height;
++    const CGFloat y = [closeBtn.superview isFlipped]
++                          ? 13.0
++                          : (closeBtn.superview.bounds.size.height - 13.0 - h);
++    [closeBtn setFrameOrigin:NSMakePoint(16.0, y)];
++    [minBtn setFrameOrigin:NSMakePoint(36.0, y)];
++    [zoomBtn setFrameOrigin:NSMakePoint(56.0, y)];
++    return;
++  }
++  if (![winId isEqualToString:@"lumen_sidebar_vertical"]) {
++    return;
++  }
++  const CGFloat x = 17.0;
++  const CGFloat h = closeBtn.frame.size.height;
++  if ([closeBtn.superview isFlipped]) {
++    [closeBtn setFrameOrigin:NSMakePoint(x, 12.0)];
++    [minBtn setFrameOrigin:NSMakePoint(x, 32.0)];
++    [zoomBtn setFrameOrigin:NSMakePoint(x, 52.0)];
++  } else {
++    const CGFloat topY = closeBtn.superview.bounds.size.height - 12.0 - h;
++    [closeBtn setFrameOrigin:NSMakePoint(x, topY)];
++    [minBtn setFrameOrigin:NSMakePoint(x, topY - 20.0)];
++    [zoomBtn setFrameOrigin:NSMakePoint(x, topY - 40.0)];
++  }
++}
++
+ - (void)maybeShowTrafficLights {
+   if (!_alwaysShowTrafficLights) {
+     return;
 diff --git a/third_party/chromium-bidi/rollup.config.mjs b/third_party/chromium-bidi/rollup.config.mjs
 index fdbfdd517e..a0622a2c1d 100644
 --- a/third_party/chromium-bidi/rollup.config.mjs
@@ -3473,21 +5804,28 @@ index fdbfdd517e..a0622a2c1d 100644
            },
            failOnUnlicensed: true,
 diff --git a/ui/gfx/paint_throbber.cc b/ui/gfx/paint_throbber.cc
-index c6215b423b..f67671729f 100644
+index c6215b423b..ed9edb3d33 100644
 --- a/ui/gfx/paint_throbber.cc
 +++ b/ui/gfx/paint_throbber.cc
-@@ -4,6 +4,10 @@
+@@ -4,6 +4,17 @@
  
  #include "ui/gfx/paint_throbber.h"
  
 +#include <cmath>
 +
++#include <atomic>
++
++#include "base/no_destructor.h"
++#include "cc/paint/paint_shader.h"
++#include "third_party/skia/include/core/SkBitmap.h"
 +#include "third_party/skia/include/core/SkPathMeasure.h"
++#include "third_party/skia/include/core/SkTileMode.h"
++#include "ui/gfx/geometry/rect_f.h"
 +
  #include <algorithm>
  
  #include "base/numerics/safe_conversions.h"
-@@ -31,7 +35,7 @@ constexpr auto kArcTime = base::Seconds(2.0 / 3.0);
+@@ -31,7 +42,7 @@ constexpr auto kArcTime = base::Seconds(2.0 / 3.0);
  // rotation.
  constexpr auto kRotationTime = base::Milliseconds(1568);
  
@@ -3496,7 +5834,7 @@ index c6215b423b..f67671729f 100644
                const Rect& bounds,
                SkColor color,
                SkScalar start_angle,
-@@ -109,8 +113,64 @@ void PaintThrobberSpinningWithState(Canvas* canvas,
+@@ -109,8 +120,64 @@ void PaintThrobberSpinningWithState(Canvas* canvas,
                                      SkColor color,
                                      const ThrobberSpinningState& state,
                                      std::optional<SkScalar> stroke_width) {
@@ -3563,3 +5901,149 @@ index c6215b423b..f67671729f 100644
  }
  }  // namespace
  
+@@ -146,4 +213,65 @@ void PaintThrobberSpinningWithSweepEasedIn(
+   PaintThrobberSpinningWithState(canvas, bounds, color, state, stroke_width);
+ }
+ 
++namespace {
++std::atomic<bool> g_lumen_noise_enabled{false};
++std::atomic<int> g_lumen_noise_intensity{25};
++}  // namespace
++
++void SetLumenSubtleNoise(bool enabled, int intensity) {
++  g_lumen_noise_enabled.store(enabled, std::memory_order_relaxed);
++  g_lumen_noise_intensity.store(std::clamp(intensity, 0, 100),
++                                std::memory_order_relaxed);
++}
++
++void PaintLumenSubtleNoise(Canvas* canvas,
++                           const Rect& bounds,
++                           SkScalar corner_radius) {
++  if (!canvas || bounds.IsEmpty() ||
++      !g_lumen_noise_enabled.load(std::memory_order_relaxed)) {
++    return;
++  }
++  const int intensity =
++      g_lumen_noise_intensity.load(std::memory_order_relaxed);
++  if (intensity <= 0) {
++    return;
++  }
++
++  static int cached_intensity = -1;
++  static base::NoDestructor<sk_sp<cc::PaintShader>> cached_shader;
++  if (!*cached_shader || cached_intensity != intensity) {
++    constexpr int kSize = 128;
++    SkBitmap bitmap;
++    bitmap.allocN32Pixels(kSize, kSize);
++    const uint8_t max_alpha = static_cast<uint8_t>(intensity * 85 / 100);
++    uint32_t seed = 0x9E3779B9u;
++    for (int y = 0; y < kSize; ++y) {
++      for (int x = 0; x < kSize; ++x) {
++        seed ^= seed << 13;
++        seed ^= seed >> 17;
++        seed ^= seed << 5;
++        const uint8_t luma = (seed & 1) ? 245 : 10;
++        const uint32_t r = (seed >> 8) & 0xFF;
++        const uint8_t alpha =
++            static_cast<uint8_t>((r * r * max_alpha) / (255 * 255));
++        *bitmap.getAddr32(x, y) = SkPreMultiplyARGB(alpha, luma, luma, luma);
++      }
++    }
++    bitmap.setImmutable();
++    *cached_shader = cc::PaintShader::MakeImage(
++        cc::PaintImage::CreateFromBitmap(std::move(bitmap)),
++        SkTileMode::kRepeat, SkTileMode::kRepeat, nullptr);
++    cached_intensity = intensity;
++  }
++
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  flags.setShader(*cached_shader);
++  if (corner_radius > 0.0f) {
++    canvas->DrawRoundRect(RectF(bounds), corner_radius, flags);
++  } else {
++    canvas->DrawRect(bounds, flags);
++  }
++}
++
+ }  // namespace gfx
+diff --git a/ui/gfx/paint_throbber.h b/ui/gfx/paint_throbber.h
+index bf07f653c3..0f3b168a14 100644
+--- a/ui/gfx/paint_throbber.h
++++ b/ui/gfx/paint_throbber.h
+@@ -59,6 +59,14 @@ void PaintThrobberSpinningWithSweepEasedIn(
+     const base::TimeDelta& elapsed_time,
+     std::optional<SkScalar> stroke_width = std::nullopt);
+ 
++COMPONENT_EXPORT(GFX)
++void SetLumenSubtleNoise(bool enabled, int intensity);
++
++COMPONENT_EXPORT(GFX)
++void PaintLumenSubtleNoise(Canvas* canvas,
++                           const Rect& bounds,
++                           SkScalar corner_radius = 0.0f);
++
+ }  // namespace gfx
+ 
+ #endif  // UI_GFX_PAINT_THROBBER_H_
+diff --git a/ui/views/bubble/bubble_frame_view.cc b/ui/views/bubble/bubble_frame_view.cc
+index 7e5893ca72..41c940d91b 100644
+--- a/ui/views/bubble/bubble_frame_view.cc
++++ b/ui/views/bubble/bubble_frame_view.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "ui/views/bubble/bubble_frame_view.h"
++#include "ui/gfx/paint_throbber.h"
+ 
+ #include <algorithm>
+ #include <optional>
+@@ -770,6 +771,9 @@ void BubbleFrameView::PaintChildren(const PaintInfo& paint_info) {
+       paint_info.context(), paint_info.paint_recording_size(),
+       paint_info.paint_recording_scale_x(),
+       paint_info.paint_recording_scale_y(), &paint_cache);
++  gfx::PaintLumenSubtleNoise(
++      recorder.canvas(), GetLocalBounds(),
++      bubble_border_ ? bubble_border_->rounded_corners().upper_left() : 0.0f);
+   OnPaintBorder(recorder.canvas());
+ }
+ 
+diff --git a/ui/views/controls/menu/menu_scroll_view_container.cc b/ui/views/controls/menu/menu_scroll_view_container.cc
+index 5ba9566684..c8502dfe75 100644
+--- a/ui/views/controls/menu/menu_scroll_view_container.cc
++++ b/ui/views/controls/menu/menu_scroll_view_container.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "ui/views/controls/menu/menu_scroll_view_container.h"
++#include "ui/compositor/paint_recorder.h"
++#include "ui/gfx/paint_throbber.h"
+ 
+ #include <algorithm>
+ #include <memory>
+@@ -889,6 +891,13 @@ BubbleBorder::Arrow MenuScrollViewContainer::BubbleBorderTypeFromAnchor(
+   }
+ }
+ 
++void MenuScrollViewContainer::PaintChildren(const PaintInfo& paint_info) {
++  View::PaintChildren(paint_info);
++  ui::PaintRecorder recorder(paint_info.context(), size());
++  gfx::PaintLumenSubtleNoise(recorder.canvas(), GetLocalBounds(),
++                             GetCornerRadius());
++}
++
+ BEGIN_METADATA(MenuScrollViewContainer)
+ END_METADATA
+ 
+diff --git a/ui/views/controls/menu/menu_scroll_view_container.h b/ui/views/controls/menu/menu_scroll_view_container.h
+index 64d2ec90da..52a45ab655 100644
+--- a/ui/views/controls/menu/menu_scroll_view_container.h
++++ b/ui/views/controls/menu/menu_scroll_view_container.h
+@@ -79,6 +79,7 @@ class VIEWS_EXPORT MenuScrollViewContainer : public View,
+   gfx::Size CalculatePreferredSize(
+       const SizeBounds& available_size) const override;
+   void OnPaintBackground(gfx::Canvas* canvas) override;
++  void PaintChildren(const PaintInfo& paint_info) override;
+   void OnThemeChanged() override;
+   void OnMouseEntered(const ui::MouseEvent& event) override;
+   void OnMouseExited(const ui::MouseEvent& event) override;
