@@ -1,6 +1,38 @@
 # Copyright 2026 Kestrel Browser Authors.
 # Vivaldi-style WebUI shell overlay for Chromium `chrome/`.
 
+source_set("adblock") {
+  sources = [
+    "lumen_adblock_engine.cc",
+    "lumen_adblock_engine.h",
+    "lumen_adblock_ffi.h",
+    "lumen_adblock_service.cc",
+    "lumen_adblock_service.h",
+    "lumen_adblock_tab_helper.cc",
+    "lumen_adblock_tab_helper.h",
+    "lumen_adblock_throttle.cc",
+    "lumen_adblock_throttle.h",
+    "lumen_adblock_url_loader_factory.cc",
+    "lumen_adblock_url_loader_factory.h",
+  ]
+
+  libs = [
+    "/Users/sidharth/development/Lumen-Browser/chromium/adblock_ffi/target/release/liblumen_adblock_ffi.dylib",
+  ]
+
+  deps = [
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/common",
+    "//components/prefs",
+    "//content/public/browser",
+    "//net",
+    "//services/network/public/cpp",
+    "//third_party/blink/public/common",
+    "//url",
+  ]
+}
+
 source_set("chrome_shell") {
   sources = [
     "kestrel_chrome_ui.cc",
@@ -23,7 +55,11 @@ source_set("chrome_shell") {
     "lumen_private_space_service.h",
     "lumen_private_space_ui.cc",
     "lumen_private_space_ui.h",
+    "lumen_shields_bubble.cc",
+    "lumen_shields_bubble.h",
   ]
+
+  public_deps = [ ":adblock" ]
 
   deps = [
     "//base",
@@ -35,6 +71,7 @@ source_set("chrome_shell") {
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/browser/ui/views/eye_dropper",
     "//chrome/common",
+    "//components/blocked_content",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/common",
     "//components/favicon/content",
