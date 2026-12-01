@@ -11,6 +11,7 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_private_space_service.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/top_container_view.h"
@@ -241,7 +242,20 @@ void LumenDynamicThemeController::ApplyForActiveTab() {
   }
 
   PrefService* prefs = profile->GetPrefs();
-  const bool enabled = prefs && prefs->GetBoolean(prefs::kLumenDynamicTheme);
+  bool enabled = prefs && prefs->GetBoolean(prefs::kLumenDynamicTheme);
+
+  if (LumenSpacesCoordinator* spaces = LumenSpacesCoordinator::From(browser_)) {
+    if (const LumenSpace* active = spaces->GetActiveSpace()) {
+      enabled = active->theme.dynamic_theme_enabled;
+      if (!enabled) {
+        if (last_applied_color_ != active->theme.seed_color) {
+          last_applied_color_ = active->theme.seed_color;
+          theme_service->SetUserColor(active->theme.seed_color);
+        }
+        return;
+      }
+    }
+  }
 
   std::optional<SkColor> target_color;
   if (enabled && browser_->GetTabStripModel()) {

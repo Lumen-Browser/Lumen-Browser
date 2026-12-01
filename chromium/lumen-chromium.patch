@@ -60,18 +60,20 @@ index 6fada0a2b1..73e96217c3 100644
  </dict>
  </plist>
 diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
-index 6baf69ab7f..776c413866 100644
+index 6baf69ab7f..7bd63110c0 100644
 --- a/chrome/app/chrome_command_ids.h
 +++ b/chrome/app/chrome_command_ids.h
-@@ -206,6 +206,7 @@
+@@ -206,6 +206,9 @@
  #define IDC_FOCUS_BOOKMARKS             39006
  #define IDC_FOCUS_INACTIVE_POPUP_FOR_ACCESSIBILITY 39007
  #define IDC_FOCUS_WEB_CONTENTS_PANE     39009
 +#define IDC_LUMEN_QUICK_SEARCH          39010
++#define IDC_LUMEN_PREV_SPACE            39011
++#define IDC_LUMEN_NEXT_SPACE            39012
  
  // Show various bits of UI
  #define IDC_OPEN_FILE                   40000
-@@ -271,6 +272,7 @@
+@@ -271,6 +274,7 @@
  #define IDC_TASK_MANAGER_SHORTCUT       40286
  #define IDC_TASK_MANAGER_CONTEXT_MENU   40287
  #define IDC_TASK_MANAGER_MAIN_MENU      40288
@@ -78377,15 +78379,17 @@ index 728f1ed501..70d77f0ee2 100644
        settings_api::PrefType::kNumber;
    (*s_allowlist)[::prefs::kShowForwardButton] =
 diff --git a/chrome/browser/global_keyboard_shortcuts_mac.mm b/chrome/browser/global_keyboard_shortcuts_mac.mm
-index 4e41528d09..861af10e7a 100644
+index 4e41528d09..555475cfea 100644
 --- a/chrome/browser/global_keyboard_shortcuts_mac.mm
 +++ b/chrome/browser/global_keyboard_shortcuts_mac.mm
-@@ -145,6 +145,8 @@ const std::vector<KeyboardShortcutData>& GetShortcutsNotPresentInMainMenu() {
+@@ -145,6 +145,10 @@ const std::vector<KeyboardShortcutData>& GetShortcutsNotPresentInMainMenu() {
  
        {true,  true,  false, false, kVK_ANSI_M,            IDC_SHOW_AVATAR_MENU},
        {true,  false, false, true,  kVK_ANSI_L,            IDC_SHOW_DOWNLOADS},
 +      {true,  false, false, false, kVK_ANSI_K,            IDC_LUMEN_QUICK_SEARCH},
 +      {false, false, true,  false, kVK_ANSI_K,            IDC_LUMEN_QUICK_SEARCH},
++      {true,  false, true,  false, kVK_LeftArrow,         IDC_LUMEN_PREV_SPACE},
++      {true,  false, true,  false, kVK_RightArrow,        IDC_LUMEN_NEXT_SPACE},
        {true,  true,  false, false, kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_DownArrow,         IDC_FOCUS_NEXT_PANE},
@@ -80389,15 +80393,18 @@ index 90ea05de78..ddec6c6586 100644
  }
  
 diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
-index 1698b630ef..8cebc9854e 100644
+index 1698b630ef..a965aefcf6 100644
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
-@@ -142,7 +142,7 @@ constexpr AcceleratorMapping kAcceleratorMap[] = {
+@@ -142,7 +142,10 @@ constexpr AcceleratorMapping kAcceleratorMap[] = {
      {ui::VKEY_D, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_DUPLICATE_TAB},
      {ui::VKEY_D, ui::EF_ALT_DOWN, IDC_FOCUS_LOCATION},
      {ui::VKEY_E, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
 -    {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_FOCUS_SEARCH},
 +    {ui::VKEY_K, ui::EF_CONTROL_DOWN, IDC_LUMEN_QUICK_SEARCH},
++    {ui::VKEY_LEFT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN, IDC_LUMEN_PREV_SPACE},
++    {ui::VKEY_RIGHT, ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN,
++     IDC_LUMEN_NEXT_SPACE},
      {ui::VKEY_T, ui::EF_SHIFT_DOWN | ui::EF_ALT_DOWN, IDC_FOCUS_TOOLBAR},
      {ui::VKEY_RIGHT, ui::EF_ALT_DOWN, IDC_FORWARD},
      {ui::VKEY_RIGHT, ui::EF_ALTGR_DOWN, IDC_FORWARD},
@@ -80514,18 +80521,19 @@ index 804e5228f7..3639429c62 100644
      root_action_item_->AddChild(
          ChromeMenuAction(
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
-index 394dd45064..3fe4761d4b 100644
+index 394dd45064..619ca47dbc 100644
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -41,6 +41,7 @@
+@@ -41,6 +41,8 @@
  #include "chrome/browser/ui/actions/command_action_updater.h"
  #include "chrome/browser/ui/browser_actions.h"
  #include "chrome/browser/ui/browser_commands.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_quick_search.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
  #include "chrome/browser/ui/browser_window.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
  #include "chrome/browser/ui/customize_chrome/side_panel_controller.h"
-@@ -282,6 +283,11 @@ BrowserCommandController::BrowserCommandController(BrowserWindowInterface* bwi)
+@@ -282,6 +284,11 @@ BrowserCommandController::BrowserCommandController(BrowserWindowInterface* bwi)
            &BrowserCommandController::UpdateCommandsForFullscreenMode,
            base::Unretained(this)));
  #endif  //! BUILDFLAG(IS_MAC)
@@ -80537,18 +80545,20 @@ index 394dd45064..3fe4761d4b 100644
  
    if (glic::GlicEnabling::IsEnabledByGlobalCriteria()) {
      auto* glic_service =
-@@ -377,6 +383,10 @@ bool BrowserCommandController::IsReservedCommandOrKey(
+@@ -377,6 +384,12 @@ bool BrowserCommandController::IsReservedCommandOrKey(
      return false;
    }
  
-+  if (command_id == IDC_LUMEN_QUICK_SEARCH) {
++  if (command_id == IDC_LUMEN_QUICK_SEARCH ||
++      command_id == IDC_LUMEN_PREV_SPACE ||
++      command_id == IDC_LUMEN_NEXT_SPACE) {
 +    return true;
 +  }
 +
  #if BUILDFLAG(IS_CHROMEOS)
    // On Chrome OS, the top row of keys are mapped to browser actions like
    // back/forward or refresh. We don't want web pages to be able to change the
-@@ -534,6 +544,16 @@ bool BrowserCommandController::ExecuteCommandWithDispositionAndContext(
+@@ -534,6 +547,25 @@ bool BrowserCommandController::ExecuteCommandWithDispositionAndContext(
      return false;
    }
  
@@ -80562,20 +80572,31 @@ index 394dd45064..3fe4761d4b 100644
 +    return true;
 +  }
 +
++  if (id == IDC_LUMEN_PREV_SPACE || id == IDC_LUMEN_NEXT_SPACE) {
++    if (lumen::LumenSpacesCoordinator* spaces =
++            lumen::LumenSpacesCoordinator::From(browser_.get())) {
++      return id == IDC_LUMEN_PREV_SPACE ? spaces->SwitchToPreviousSpace()
++                                        : spaces->SwitchToNextSpace();
++    }
++    return false;
++  }
++
    // No commands are enabled if there is not yet any selected tab.
    // TODO(pkasting): It seems like we should not need this, because either
    // most/all commands should not have been enabled yet anyway or the ones that
-@@ -684,6 +704,9 @@ void BrowserCommandController::InitCommandState() {
+@@ -684,6 +716,11 @@ void BrowserCommandController::InitCommandState() {
  
    // Navigation commands
    const bool can_reload = CanReload(browser_);
 +  command_updater_->UpdateCommandEnabled(
 +      IDC_LUMEN_QUICK_SEARCH,
 +      profile()->GetPrefs()->GetBoolean(prefs::kLumenQuickSearchEnabled));
++  command_updater_->UpdateCommandEnabled(IDC_LUMEN_PREV_SPACE, true);
++  command_updater_->UpdateCommandEnabled(IDC_LUMEN_NEXT_SPACE, true);
    command_updater_->UpdateCommandEnabled(IDC_RELOAD, can_reload);
    command_updater_->UpdateCommandEnabled(IDC_RELOAD_BYPASSING_CACHE,
                                           can_reload);
-@@ -783,6 +806,7 @@ void BrowserCommandController::InitCommandState() {
+@@ -783,6 +820,7 @@ void BrowserCommandController::InitCommandState() {
    command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_CONSOLE, true);
    command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_DEVICES, true);
    command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_INSPECT, true);
@@ -80583,7 +80604,7 @@ index 394dd45064..3fe4761d4b 100644
    command_updater_->UpdateCommandEnabled(IDC_DEV_TOOLS_TOGGLE, true);
    command_updater_->UpdateCommandEnabled(IDC_VIEW_SOURCE, true);
  #if BUILDFLAG(IS_MAC)
-@@ -1386,6 +1410,10 @@ void BrowserCommandController::UpdateCommandsForFullscreenMode() {
+@@ -1386,6 +1424,12 @@ void BrowserCommandController::UpdateCommandsForFullscreenMode() {
    // Focus various bits of UI
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_TOOLBAR, show_main_ui);
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_LOCATION, show_location_bar);
@@ -80591,6 +80612,8 @@ index 394dd45064..3fe4761d4b 100644
 +      IDC_LUMEN_QUICK_SEARCH,
 +      show_location_bar &&
 +          profile()->GetPrefs()->GetBoolean(prefs::kLumenQuickSearchEnabled));
++  command_updater_->UpdateCommandEnabled(IDC_LUMEN_PREV_SPACE, show_location_bar);
++  command_updater_->UpdateCommandEnabled(IDC_LUMEN_NEXT_SPACE, show_location_bar);
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_SEARCH, show_main_ui);
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_MENU_BAR,
                                           main_not_fullscreen);
@@ -80633,6 +80656,84 @@ index 0f9c9a07f9..2ac58bbba7 100644
    virtual void ShowBookmarkBubble(const GURL& url, bool already_bookmarked) = 0;
  
  #if BUILDFLAG(IS_CHROMEOS)
+diff --git a/chrome/browser/ui/browser_window/internal/BUILD.gn b/chrome/browser/ui/browser_window/internal/BUILD.gn
+index 1168a108e2..e7f126b7b4 100644
+--- a/chrome/browser/ui/browser_window/internal/BUILD.gn
++++ b/chrome/browser/ui/browser_window/internal/BUILD.gn
+@@ -115,6 +115,7 @@ source_set("internal") {
+       "//chrome/browser/ui/find_bar",
+       "//chrome/browser/ui/focus",
+       "//chrome/browser/ui/fullscreen",
++      "//chrome/browser/ui/kestrel_shell:chrome_shell",
+       "//chrome/browser/ui/lens",
+       "//chrome/browser/ui/performance_controls",
+       "//chrome/browser/ui/send_tab_to_self",
+diff --git a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
+index a2c0889f70..fdea250b31 100644
+--- a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
++++ b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
+@@ -5,6 +5,8 @@
+ #include "chrome/browser/ui/browser_window/public/embedder_browser_window_features.h"
+ 
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ 
+ DEFINE_USER_DATA(EmbedderBrowserWindowFeatures);
+@@ -21,7 +23,11 @@ EmbedderBrowserWindowFeatures* EmbedderBrowserWindowFeatures::From(
+ }
+ 
+ void EmbedderBrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
+-  // Embedder implementation goes here.
++  if (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
++      lumen::LumenSpacesService::GetForProfile(browser->GetProfile())) {
++    lumen_spaces_coordinator_ =
++        std::make_unique<lumen::LumenSpacesCoordinator>(browser);
++  }
+ }
+ 
+ void EmbedderBrowserWindowFeatures::InitPostWindowConstruction(
+@@ -35,5 +41,8 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
+ }
+ 
+ void EmbedderBrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
+-  // Embedder implementation goes here.
++  if (lumen_spaces_coordinator_) {
++    lumen_spaces_coordinator_->Shutdown();
++    lumen_spaces_coordinator_.reset();
++  }
+ }
+diff --git a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
+index 67af5a42c0..fd287c1b5a 100644
+--- a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
++++ b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
+@@ -5,11 +5,17 @@
+ #ifndef CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
+ #define CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
+ 
++#include <memory>
++
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+ 
+ class BrowserView;
+ class BrowserWindowInterface;
+ 
++namespace lumen {
++class LumenSpacesCoordinator;
++}
++
+ // This class should only be used by Chromium embedders, where it will own
+ // embedder-specific browser window features.
+ // Chromium features themselves should not be added to this class, rather to
+@@ -44,6 +50,7 @@ class EmbedderBrowserWindowFeatures {
+ 
+  private:
+   // Embedder-specific feature members:
++  std::unique_ptr<lumen::LumenSpacesCoordinator> lumen_spaces_coordinator_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
 diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
 index f097095ce6..0ad728854d 100644
 --- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
@@ -80699,89 +80800,17 @@ index 738867a0e4..76db370458 100644
        if (ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_TYPED)) {
          page_load_metrics::NavigationInitiatorHolder::CreateForNavigationHandle(
 diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
-index f2dd3daa54..71b0dd40ea 100644
+index f2dd3daa54..5beb625dba 100644
 --- a/chrome/browser/ui/tabs/BUILD.gn
 +++ b/chrome/browser/ui/tabs/BUILD.gn
-@@ -72,6 +72,7 @@ source_set("page_context_eligibility_helper") {
-   deps = [
-     "//base",
-     "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-     "//chrome/browser/signin",
-     "//components/optimization_guide/content/browser:page_context_eligibility",
-     "//components/signin/public/identity_manager",
-@@ -87,6 +88,7 @@ source_set("page_context_eligibility_helper_unit_tests") {
-     "//base",
-     "//base/test:test_support",
-     "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-     "//chrome/browser/signin",
-     "//chrome/test:test_support",
-     "//chrome/test/base:chrome_render_view_host_test_harness",
-@@ -185,6 +187,7 @@ if (!is_android) {
+@@ -185,6 +185,7 @@ if (!is_android) {
        "//chrome/browser/glic",
        "//chrome/browser/glic/browser_ui",
        "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
++      "//chrome/browser/ui/kestrel_shell:spaces",
        "//chrome/browser/send_tab_to_self",
        "//chrome/browser/ui:ui_features",
        "//chrome/browser/ui/immersive:immersive_mode_controller",
-@@ -244,6 +247,7 @@ if (!is_android) {
-       ":tabs",
-       "//chrome/browser/favicon",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/signin",
-       "//chrome/browser/tab_group_sync:factories",
-       "//chrome/browser/themes",
-@@ -323,6 +327,7 @@ if (!is_android) {
-       "//chrome/browser/commerce",
-       "//chrome/browser/feedback",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/sessions",
-       "//chrome/browser/ui:tab_ui_helper",
-       "//chrome/browser/ui:ui_features",
-@@ -399,6 +404,7 @@ if (!is_android) {
-       "//chrome/browser/lifetime",
-       "//chrome/browser/metrics/critical_user_journeys",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/reading_list",
-       "//chrome/browser/resource_coordinator",
-       "//chrome/browser/search",
-@@ -477,6 +483,7 @@ if (!is_android) {
-       ":tabs_public",
-       "//base",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/sessions",
-       "//chrome/browser/ui:layout_constants",
-       "//chrome/browser/ui/browser_window",
-@@ -609,6 +616,7 @@ if (!is_android) {
-       "//chrome/browser/preloading/prerender",
-       "//chrome/browser/profiles",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/profiles:profile_manager",
-       "//chrome/browser/safe_browsing",
-       "//chrome/browser/search",
-@@ -935,6 +943,7 @@ if (!is_android) {
-       "//chrome/browser/extensions",
-       "//chrome/browser/glic",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/ui/tab_contents",
-       "//components/sync:test_support",
-       "//components/sync_sessions",
-@@ -987,6 +996,7 @@ if (!is_android) {
-       "//chrome/browser/history",
-       "//chrome/browser/policy:test_support",
-       "//chrome/browser/profiles:profile",
-+    "//chrome/browser/ui/kestrel_shell:adblock",
-       "//chrome/browser/profiles/keep_alive",
-       "//chrome/browser/signin:identity_test_support",
-       "//chrome/browser/sync",
 diff --git a/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc b/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
 index 13948ff325..3e453fe967 100644
 --- a/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
@@ -80854,6 +80883,142 @@ index bc809130c3..ee61b1e841 100644
 +  lumen::LumenAdblockTabHelper::CreateForWebContents(tab.GetContents());
  
    infobars::ContentInfoBarManager::CreateForWebContents(tab.GetContents());
+ 
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+index 7dcdbcfdbf..c88433ea83 100644
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -52,6 +52,10 @@
+ #include "chrome/grit/generated_resources.h"
+ #include "components/commerce/core/commerce_constants.h"
+ #include "components/commerce/core/commerce_feature_list.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_types.h"
+ #include "components/feed/feed_feature_list.h"
+ #include "components/omnibox/browser/searchbox_utils.h"
+ #include "components/split_tabs/split_tab_visual_data.h"
+@@ -77,6 +81,54 @@ using base::UserMetricsAction;
+ 
+ namespace {
+ constexpr int kTabMenuIconSize = 16;
++constexpr int kMinLumenSpaceCommandId = 2201;
++
++class LumenMoveToSpaceSubMenuModel : public ui::SimpleMenuModel,
++                                     public ui::SimpleMenuModel::Delegate {
++ public:
++  LumenMoveToSpaceSubMenuModel(lumen::LumenSpacesCoordinator* coordinator,
++                               tabs::TabHandle context_tab)
++      : ui::SimpleMenuModel(this),
++        coordinator_(coordinator),
++        context_tab_(context_tab) {
++    const auto& spaces = coordinator_->service()->spaces();
++    int cmd_id = kMinLumenSpaceCommandId;
++    for (const lumen::LumenSpace& space : spaces) {
++      if (space.id == coordinator_->active_space_id()) {
++        continue;
++      }
++      std::u16string label =
++          space.emoji.empty() ? space.name : (space.emoji + u" " + space.name);
++      AddItem(cmd_id, label);
++      command_id_to_space_id_.emplace_back(cmd_id, space.id);
++      ++cmd_id;
++    }
++  }
++
++  LumenMoveToSpaceSubMenuModel(const LumenMoveToSpaceSubMenuModel&) = delete;
++  LumenMoveToSpaceSubMenuModel& operator=(const LumenMoveToSpaceSubMenuModel&) =
++      delete;
++  ~LumenMoveToSpaceSubMenuModel() override = default;
++
++  bool IsCommandIdChecked(int command_id) const override { return false; }
++  bool IsCommandIdEnabled(int command_id) const override { return true; }
++  void ExecuteCommand(int command_id, int event_flags) override {
++    if (!coordinator_ || !context_tab_.Get()) {
++      return;
++    }
++    for (const auto& [id, space_id] : command_id_to_space_id_) {
++      if (id == command_id) {
++        coordinator_->MoveTabToSpace(context_tab_, space_id);
++        return;
++      }
++    }
++  }
++
++ private:
++  raw_ptr<lumen::LumenSpacesCoordinator> coordinator_;
++  tabs::TabHandle context_tab_;
++  std::vector<std::pair<int, std::string>> command_id_to_space_id_;
++};
+ }
+ 
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(TabMenuModel, kAddANoteTabMenuItem);
+@@ -510,6 +562,20 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+     }
+   }
+ 
++  if (tabs::TabInterface* tab = context_tab.Get()) {
++    if (lumen::LumenSpacesCoordinator* coordinator =
++            lumen::LumenSpacesCoordinator::From(
++                tab->GetBrowserWindowInterface());
++        coordinator && coordinator->service() &&
++        coordinator->service()->spaces().size() > 1) {
++      lumen_move_to_space_submenu_ =
++          std::make_unique<LumenMoveToSpaceSubMenuModel>(coordinator,
++                                                         context_tab);
++      AddSubMenu(kCommandMoveToLumenSpaceSubmenu, u"Move tab to space",
++                 lumen_move_to_space_submenu_.get());
++    }
++  }
++
+   AddSeparator(ui::NORMAL_SEPARATOR);
+   AddItemWithStringId(TabStripModel::CommandReload, IDS_TAB_CXMENU_RELOAD);
+ 
+@@ -745,6 +811,9 @@ bool TabMenuModel::IsItemCheckedAt(size_t index) const {
+ // Overridden to check if the enabled status of the item
+ // should be evaluated by the extension matcher instead of the simple model.
+ bool TabMenuModel::IsEnabledAt(size_t index) const {
++  if (GetCommandIdAt(index) == kCommandMoveToLumenSpaceSubmenu) {
++    return true;
++  }
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+   if (auto* matcher = GetMatcherIfExtension(index)) {
+     return matcher->IsCommandIdEnabled(GetCommandIdAt(index));
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.h b/chrome/browser/ui/tabs/tab_menu_model.h
+index 4f56e951ba..bf4bc63d09 100644
+--- a/chrome/browser/ui/tabs/tab_menu_model.h
++++ b/chrome/browser/ui/tabs/tab_menu_model.h
+@@ -47,6 +47,8 @@ class TabMenuModel : public ui::SimpleMenuModel {
+   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kDuplicateMenuItem);
+   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kFocusSelectionMenuItem);
+ 
++  static constexpr int kCommandMoveToLumenSpaceSubmenu = 2199;
++
+   TabMenuModel(ui::SimpleMenuModel::Delegate* delegate,
+                TabMenuModelDelegate* tab_menu_model_delegate,
+                TabStripModel* tab_strip,
+@@ -100,6 +102,7 @@ class TabMenuModel : public ui::SimpleMenuModel {
+ 
+   std::unique_ptr<ui::SimpleMenuModel> add_to_existing_group_submenu_;
+   std::unique_ptr<ui::SimpleMenuModel> add_to_existing_window_submenu_;
++  std::unique_ptr<ui::SimpleMenuModel> lumen_move_to_space_submenu_;
+   std::unique_ptr<ui::SimpleMenuModel>
+       add_to_existing_comparison_table_submenu_;
+   std::unique_ptr<ui::SimpleMenuModel> swap_with_split_submenu_;
+diff --git a/chrome/browser/ui/tabs/tab_model.cc b/chrome/browser/ui/tabs/tab_model.cc
+index 0d532356d2..800538d764 100644
+--- a/chrome/browser/ui/tabs/tab_model.cc
++++ b/chrome/browser/ui/tabs/tab_model.cc
+@@ -337,6 +337,9 @@ base::CallbackListSubscription TabModel::RegisterModalUIChanged(
+ }
+ 
+ bool TabModel::IsInNormalWindow() const {
++  if (!soon_to_be_owning_model_ && !owning_model_) {
++    return false;
++  }
+   return GetModelForTabInterface()->delegate()->IsNormalWindow();
+ }
  
 diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
 index 52d26ae7db..200ed47a15 100644
@@ -83793,10 +83958,10 @@ index b3cd296d90..b0ace90edb 100644
  
    virtual GlowHoverController* GetHoverControllerForTesting() = 0;
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f80cf..8178767020 100644
+index 64150f80cf..2dcd4845a7 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -3,6 +3,12 @@
+@@ -3,6 +3,14 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
@@ -83804,12 +83969,14 @@ index 64150f80cf..8178767020 100644
 +#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_color_picker_controller.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_private_space_menu.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_bar_view.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 +#include "components/vector_icons/vector_icons.h"
 +#include "ui/views/controls/button/label_button.h"
  
  #include "base/functional/bind.h"
  #include "chrome/browser/ui/browser_element_identifiers.h"
-@@ -11,8 +17,12 @@
+@@ -11,8 +19,12 @@
  #include "chrome/browser/ui/views/frame/browser_view.h"
  #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
  #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
@@ -83822,7 +83989,7 @@ index 64150f80cf..8178767020 100644
  #include "ui/views/view_class_properties.h"
  
  VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
-@@ -41,6 +51,36 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -41,6 +53,49 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
  
    new_tab_button_ = AddChildView(std::move(new_tab_button));
  
@@ -83856,10 +84023,23 @@ index 64150f80cf..8178767020 100644
 +                                  gfx::Insets::TLBR(4, 0, 8, 0));
 +  lumen_pinned_tray_->SetVisible(false);
 +
++  if (lumen::LumenSpacesCoordinator::From(browser_)) {
++    lumen_spaces_bar_ =
++        AddChildView(std::make_unique<lumen::LumenSpacesBarView>(browser_));
++    lumen_spaces_bar_->SetProperty(views::kCrossAxisAlignmentKey,
++                                   views::LayoutAlignment::kCenter);
++    lumen_spaces_bar_->SetProperty(
++        views::kFlexBehaviorKey,
++        views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
++                                 views::MaximumFlexSizeRule::kPreferred));
++    lumen_spaces_bar_->SetProperty(views::kMarginsKey,
++                                   gfx::Insets::TLBR(2, 0, 6, 0));
++  }
++
    OnCollapseStateChanged(state_controller->GetCollapseState());
    collapsed_state_change_subscription_ =
        state_controller->RegisterOnCollapseChanged(base::BindRepeating(
-@@ -48,13 +88,60 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -48,13 +103,63 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
            base::Unretained(this)));
  }
  
@@ -83910,6 +84090,9 @@ index 64150f80cf..8178767020 100644
 +                .height() > 0;
 +    lumen_pinned_tray_->SetVisible(show_tray);
 +  }
++  if (lumen_spaces_bar_) {
++    lumen_spaces_bar_->SetCompactMode(narrow);
++  }
 +  LayoutSuperclass<views::FlexLayoutView>(this);
 +}
  
@@ -83922,7 +84105,7 @@ index 64150f80cf..8178767020 100644
        continue;
      }
      gfx::Point point_in_child = point;
-@@ -86,21 +173,16 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+@@ -86,21 +191,16 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
  }
  
  void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
@@ -83951,7 +84134,7 @@ index 64150f80cf..8178767020 100644
    new_tab_button_->SetInsets(GetLayoutInsets(
        collapsed ? LayoutInset::VERTICAL_TAB_STRIP_BOTTOM_BUTTON_COLLAPSED
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-index b3583ec76a..9648eebf8e 100644
+index b3583ec76a..f3707936f8 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 @@ -12,6 +12,7 @@
@@ -83962,7 +84145,7 @@ index b3583ec76a..9648eebf8e 100644
  class TabStripFlatEdgeButton;
  
  namespace actions {
-@@ -23,6 +24,15 @@ class VerticalTabStripStateController;
+@@ -23,6 +24,16 @@ class VerticalTabStripStateController;
  enum class VerticalTabStripCollapseState;
  }  // namespace tabs
  
@@ -83972,13 +84155,14 @@ index b3583ec76a..9648eebf8e 100644
 +
 +namespace lumen {
 +class LumenColorPickerController;
++class LumenSpacesBarView;
 +class PrivateSpaceMenuController;
 +}  // namespace lumen
 +
  // Bottom container of the vertical tab strip which includes the new tab button.
  class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    METADATA_HEADER(VerticalTabStripBottomContainer, views::FlexLayoutView)
-@@ -38,6 +48,17 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -38,6 +49,17 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
  
    void OnCollapseStateChanged(tabs::VerticalTabStripCollapseState state);
  
@@ -83996,12 +84180,13 @@ index b3583ec76a..9648eebf8e 100644
   private:
    void OnNewTabButtonContextMenuWillShow();
    void OnNewTabButtonContextMenuClosed();
-@@ -47,6 +68,10 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -47,6 +69,11 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    raw_ptr<BrowserWindowInterface> browser_ = nullptr;
    raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
    raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
 +  raw_ptr<views::View> spacer_ = nullptr;
 +  raw_ptr<views::View> lumen_pinned_tray_ = nullptr;
++  raw_ptr<lumen::LumenSpacesBarView> lumen_spaces_bar_ = nullptr;
 +  raw_ptr<PinnedToolbarActionsContainer> pinned_toolbar_actions_container_ =
 +      nullptr;
    base::CallbackListSubscription collapsed_state_change_subscription_;
@@ -84301,10 +84486,10 @@ index 3646599078..64842459c7 100644
    raw_ptr<BrowserView> browser_view_;
    raw_ptr<ToolbarButtonProvider> button_provider_;
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..52a5ab37e8 100644
+index 6c8c3d3fb1..b883e06d0d 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -2,7 +2,13 @@
+@@ -2,7 +2,15 @@
  // Use of this source code is governed by a BSD-style license that can be
  // found in the LICENSE file.
  
@@ -84315,10 +84500,12 @@ index 6c8c3d3fb1..52a5ab37e8 100644
 +#include "chrome/browser/ui/kestrel_shell/lumen_noise_overlay.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_private_space_menu.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_shields_bubble.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_bar_view.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
  
  #include <algorithm>
  #include <memory>
-@@ -602,6 +608,40 @@ void ToolbarView::Init() {
+@@ -602,6 +610,46 @@ void ToolbarView::Init() {
      UpdateGlicButtonVisibility();
    }
  
@@ -84356,10 +84543,16 @@ index 6c8c3d3fb1..52a5ab37e8 100644
 +    private_space_button_ = AddChildView(std::move(ps_btn));
 +  }
 +
++  if (lumen::LumenSpacesCoordinator::From(browser_)) {
++    spaces_pill_button_ = AddChildView(
++        std::make_unique<lumen::LumenSpacesPillButton>(browser_));
++    spaces_pill_button_->SetVisible(!should_display_vertical_tabs_);
++  }
++
    if (!features::IsWebUIAvatarButtonEnabled()) {
      avatar_ = AddChildView(std::make_unique<AvatarToolbarButton>(browser_));
      bool show_avatar_toolbar_button =
-@@ -675,6 +715,12 @@ void ToolbarView::Init() {
+@@ -675,6 +723,17 @@ void ToolbarView::Init() {
      should_display_vertical_tabs_ =
          vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs();
    }
@@ -84369,10 +84562,15 @@ index 6c8c3d3fb1..52a5ab37e8 100644
 +  if (private_space_button_) {
 +    private_space_button_->SetVisible(false);
 +  }
++  if (spaces_pill_button_) {
++    spaces_pill_button_->SetVisible(
++        !should_display_vertical_tabs_ &&
++        lumen::LumenSpacesCoordinator::From(browser_) != nullptr);
++  }
    // The toolbar is only part of the window caption while the vertical tab strip
    // is shown, so the WebUI toolbar only needs its draggable regions then.
    if (toolbar_webview_) {
-@@ -722,9 +768,48 @@ void ToolbarView::InitGlicContainer() {
+@@ -722,9 +781,53 @@ void ToolbarView::InitGlicContainer() {
    }
  }
  
@@ -84418,10 +84616,15 @@ index 6c8c3d3fb1..52a5ab37e8 100644
 +  if (private_space_button_) {
 +    private_space_button_->SetVisible(false);
 +  }
++  if (spaces_pill_button_) {
++    spaces_pill_button_->SetVisible(
++        !should_display_vertical_tabs_ &&
++        lumen::LumenSpacesCoordinator::From(browser_) != nullptr);
++  }
    if (toolbar_webview_) {
      toolbar_webview_->SetDraggableRegionsEnabled(should_display_vertical_tabs_);
    }
-@@ -1471,8 +1556,270 @@ bool ToolbarView::GetAcceleratorForCommandId(
+@@ -1471,8 +1574,270 @@ bool ToolbarView::GetAcceleratorForCommandId(
  ////////////////////////////////////////////////////////////////////////////////
  // ToolbarView, views::View overrides:
  
@@ -84692,7 +84895,7 @@ index 6c8c3d3fb1..52a5ab37e8 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1501,6 +1848,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1501,6 +1866,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
  }
  
  gfx::Size ToolbarView::GetMinimumSize() const {
@@ -84702,7 +84905,7 @@ index 6c8c3d3fb1..52a5ab37e8 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1544,6 +1894,11 @@ void ToolbarView::Layout(PassKey) {
+@@ -1544,6 +1912,11 @@ void ToolbarView::Layout(PassKey) {
      return;
    }
  
@@ -84714,7 +84917,7 @@ index 6c8c3d3fb1..52a5ab37e8 100644
    if (display_mode_ == DisplayMode::kCustomTab) {
      custom_tab_bar_->SetBounds(0, 0, width(),
                                 custom_tab_bar_->GetPreferredSize().height());
-@@ -1579,6 +1934,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1579,6 +1952,13 @@ void ToolbarView::Layout(PassKey) {
    LayoutSuperclass<AccessiblePaneView>(this);
  }
  
@@ -84729,22 +84932,23 @@ index 6c8c3d3fb1..52a5ab37e8 100644
    views::AccessiblePaneView::OnThemeChanged();
    if (!initialized_) {
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..1b2094489f 100644
+index 53351cbd5d..31437c160f 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -75,6 +75,11 @@ class FlexLayout;
+@@ -75,6 +75,12 @@ class FlexLayout;
  class LabelButton;
  }  // namespace views
  
 +namespace lumen {
 +class LumenColorPickerController;
++class LumenSpacesPillButton;
 +class PrivateSpaceMenuController;
 +}  // namespace lumen
 +
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -167,6 +172,25 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -167,6 +173,25 @@ class ToolbarView : public views::AccessiblePaneView,
        const std::optional<url::Origin>& initiating_origin,
        IntentPickerResponse callback);
  
@@ -84770,7 +84974,7 @@ index 53351cbd5d..1b2094489f 100644
    // Shows a bookmark bubble and anchors it appropriately.
    void ShowBookmarkBubble(const GURL& url, bool already_bookmarked);
  
-@@ -254,6 +278,7 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -254,6 +279,7 @@ class ToolbarView : public views::AccessiblePaneView,
        const views::SizeBounds& available_size) const override;
    gfx::Size GetMinimumSize() const override;
    void Layout(PassKey) override;
@@ -84778,7 +84982,7 @@ index 53351cbd5d..1b2094489f 100644
    void OnThemeChanged() override;
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
-@@ -421,6 +446,10 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -421,6 +447,11 @@ class ToolbarView : public views::AccessiblePaneView,
    // `toolbar_webview_->GetPinnedActionsContainer()`.
    raw_ptr<PinnedToolbarActions> pinned_toolbar_actions_ = nullptr;
    raw_ptr<AvatarToolbarButton> avatar_ = nullptr;
@@ -84786,10 +84990,11 @@ index 53351cbd5d..1b2094489f 100644
 +  std::unique_ptr<lumen::LumenColorPickerController> color_picker_controller_;
 +  raw_ptr<ToolbarButton> private_space_button_ = nullptr;
 +  std::unique_ptr<lumen::PrivateSpaceMenuController> private_space_menu_;
++  raw_ptr<lumen::LumenSpacesPillButton> spaces_pill_button_ = nullptr;
    raw_ptr<MediaToolbarButton> media_button_ = nullptr;
    raw_ptr<BrowserAppMenuButton> app_menu_button_ = nullptr;
  
-@@ -484,6 +513,8 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -484,6 +515,8 @@ class ToolbarView : public views::AccessiblePaneView,
  
    // Whether this toolbar has been initialized.
    bool initialized_ = false;
@@ -84961,6 +85166,18 @@ index 72a0878984..2ad7b277e9 100644
  // A boolean pref set to true if the Forward button should be visible on the
  // toolbar.
  inline constexpr char kShowForwardButton[] = "browser.show_forward_button";
+diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
+index 8912a73cf4..4591157551 100644
+--- a/chrome/test/BUILD.gn
++++ b/chrome/test/BUILD.gn
+@@ -2649,6 +2649,7 @@ test("unit_tests") {
+     "//chrome/browser/trusted_vault:unit_tests",
+     "//chrome/browser/ttc/core:unit_tests",
+     "//chrome/browser/ui:unit_tests",
++    "//chrome/browser/ui/kestrel_shell:unit_tests",
+     "//chrome/browser/ui/autofill:unit_tests",
+     "//chrome/browser/ui/autofill/payments:unit_tests",
+     "//chrome/browser/ui/blocked_content:unit_tests",
 diff --git a/components/omnibox/browser/location_bar_model_impl.cc b/components/omnibox/browser/location_bar_model_impl.cc
 index 2222edd645..6dde0b97b5 100644
 --- a/components/omnibox/browser/location_bar_model_impl.cc

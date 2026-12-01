@@ -1,3 +1,5 @@
+import("//testing/test.gni")
+
 # Copyright 2026 Kestrel Browser Authors.
 # Vivaldi-style WebUI shell overlay for Chromium `chrome/`.
 
@@ -33,6 +35,38 @@ source_set("adblock") {
   ]
 }
 
+source_set("spaces") {
+  sources = [
+    "lumen_spaces_coordinator.cc",
+    "lumen_spaces_coordinator.h",
+    "lumen_spaces_service.cc",
+    "lumen_spaces_service.h",
+    "lumen_spaces_types.cc",
+    "lumen_spaces_types.h",
+  ]
+
+  deps = [
+    ":adblock",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/themes",
+    "//chrome/browser/ui:browser_tabstrip",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/common",
+    "//components/prefs",
+    "//components/tab_groups",
+    "//components/tabs:public",
+    "//components/zoom",
+    "//content/public/browser",
+    "//skia",
+    "//ui/base/unowned_user_data",
+    "//ui/gfx",
+    "//url",
+  ]
+}
+
 source_set("chrome_shell") {
   sources = [
     "kestrel_chrome_ui.cc",
@@ -59,9 +93,16 @@ source_set("chrome_shell") {
     "lumen_quick_search.h",
     "lumen_shields_bubble.cc",
     "lumen_shields_bubble.h",
+    "lumen_space_editor_bubble.cc",
+    "lumen_space_editor_bubble.h",
+    "lumen_spaces_bar_view.cc",
+    "lumen_spaces_bar_view.h",
   ]
 
-  public_deps = [ ":adblock" ]
+  public_deps = [
+    ":adblock",
+    ":spaces",
+  ]
 
   deps = [
     "//base",
@@ -79,6 +120,7 @@ source_set("chrome_shell") {
     "//components/favicon/content",
     "//components/password_manager/core/common",
     "//components/prefs",
+    "//components/tab_groups",
     "//content/public/browser",
     "//net",
     "//services/network/public/cpp",
@@ -88,5 +130,27 @@ source_set("chrome_shell") {
     "//ui/views",
     "//skia",
     "//url",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+
+  sources = [ "lumen_spaces_service_unittest.cc" ]
+
+  deps = [
+    ":chrome_shell",
+    "//base",
+    "//base/test:test_support",
+    "//components/tab_groups",
+    "//skia",
+    "//testing/gtest",
+  ]
+}
+
+test("lumen_spaces_unittests") {
+  deps = [
+    ":unit_tests",
+    "//base/test:run_all_unittests",
   ]
 }

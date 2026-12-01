@@ -36,6 +36,7 @@ struct AdblockSnapshot {
   scoped_refptr<const LumenAdblockEngine> engine;
   AdblockLevel global_level = AdblockLevel::kModerate;
   std::unordered_map<std::string, bool> site_enabled_overrides;
+  bool space_shields_enabled = true;
   bool is_incognito = false;
 
   AdblockSnapshot();
@@ -60,6 +61,7 @@ class AdblockSnapshotHolder
                     std::unordered_map<std::string, bool> overrides,
                     bool is_incognito);
   void UpdateSiteOverride(const std::string& key, bool enabled);
+  void SetSpaceShieldsEnabled(bool enabled);
   void UpdateEngine(scoped_refptr<LumenAdblockEngine> engine);
 
  private:
@@ -88,6 +90,7 @@ class LumenAdblockService : public base::SupportsUserData::Data {
   // UI-thread API:
   AdblockLevel GetLevel() const;
   void SetLevel(AdblockLevel level);
+  void SetSpaceShieldsEnabled(bool enabled);
 
   bool IsSiteEnabled(const GURL& url) const;
   void SetSiteEnabled(const GURL& url, bool enabled);

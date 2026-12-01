@@ -74,6 +74,11 @@ void AdblockSnapshotHolder::UpdateSiteOverride(const std::string& key,
   }
 }
 
+void AdblockSnapshotHolder::SetSpaceShieldsEnabled(bool enabled) {
+  base::AutoLock lock(lock_);
+  snapshot_.space_shields_enabled = enabled;
+}
+
 void AdblockSnapshotHolder::UpdateEngine(
     scoped_refptr<LumenAdblockEngine> engine) {
   base::AutoLock lock(lock_);
@@ -81,6 +86,9 @@ void AdblockSnapshotHolder::UpdateEngine(
 }
 
 bool AdblockSnapshot::IsSiteEnabled(const GURL& origin_url) const {
+  if (!space_shields_enabled) {
+    return false;
+  }
   std::string key = OriginKeyForUrl(origin_url);
   if (key.empty()) {
     return true;
@@ -164,6 +172,10 @@ void LumenAdblockService::SetLevel(AdblockLevel level) {
   if (PrefService* prefs = profile_->GetPrefs()) {
     prefs->SetInteger(prefs::kLumenAdblockLevel, static_cast<int>(level));
   }
+}
+
+void LumenAdblockService::SetSpaceShieldsEnabled(bool enabled) {
+  snapshot_holder_->SetSpaceShieldsEnabled(enabled);
 }
 
 bool LumenAdblockService::IsSiteEnabled(const GURL& url) const {

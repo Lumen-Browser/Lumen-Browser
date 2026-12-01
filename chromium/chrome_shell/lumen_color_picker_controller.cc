@@ -17,6 +17,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_color_picker_service.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/eye_dropper/eye_dropper.h"
 #include "content/public/browser/web_contents.h"
@@ -349,6 +350,15 @@ void LumenColorPickerController::ColorSelected(SkColor color) {
     LumenColorPickerService::RecordPickedColor(browser_->GetProfile(), color);
     LumenColorPickerService::CopyToClipboard(
         LumenColorPickerService::FormatHex(color));
+    if (LumenSpacesCoordinator* spaces =
+            LumenSpacesCoordinator::From(browser_)) {
+      if (const LumenSpace* active = spaces->GetActiveSpace()) {
+        LumenSpaceTheme updated_theme = active->theme;
+        updated_theme.seed_color = color;
+        updated_theme.dynamic_theme_enabled = false;
+        spaces->UpdateActiveSpaceTheme(updated_theme);
+      }
+    }
   }
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, base::BindOnce(&LumenColorPickerController::FinishPicking,
