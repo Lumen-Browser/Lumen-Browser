@@ -55,6 +55,8 @@ source_set("chrome_shell") {
     "lumen_private_space_service.h",
     "lumen_private_space_ui.cc",
     "lumen_private_space_ui.h",
+    "lumen_quick_search.cc",
+    "lumen_quick_search.h",
     "lumen_shields_bubble.cc",
     "lumen_shields_bubble.h",
   ]
