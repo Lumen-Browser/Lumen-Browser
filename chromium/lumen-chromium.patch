@@ -78160,6 +78160,18 @@ zO4;RtukP^dtu5CQi58O&*?qFhKu0WFwT0d6E6dakZ??9CozdG_Ds34zW!l=Loh!`}
 zTy&z>G4Jm=aHTA==;xP@?UsSF8SeD<{a9Lm+0EpLL+eHtU{Er6y85}Sb4q9e0I6!a
 A^Z)<=
 
+diff --git a/chrome/app/vector_icons/BUILD.gn b/chrome/app/vector_icons/BUILD.gn
+index 72f9649c0f..67946b0b49 100644
+--- a/chrome/app/vector_icons/BUILD.gn
++++ b/chrome/app/vector_icons/BUILD.gn
+@@ -244,6 +244,7 @@ aggregate_vector_icons("chrome_vector_icons") {
+     "open_in_new_old.icon",
+     "overflow_button_old.icon",
+     "overflow_button_touch_old.icon",
++    "lumen_pip.icon",
+     "paintbrush_old.icon",
+     "password.icon",
+     "password_field_old.icon",
 diff --git a/chrome/app/vector_icons/chrome_product.icon b/chrome/app/vector_icons/chrome_product.icon
 index 31cb949b87..56402bbbdf 100644
 --- a/chrome/app/vector_icons/chrome_product.icon
@@ -78232,6 +78244,29 @@ index 31cb949b87..56402bbbdf 100644
 +CUBIC_TO, 12.4f, 6.27f, 13.07f, 7.0f, 13.07f, 8.0f,
 +CUBIC_TO, 13.07f, 9.0f, 12.4f, 9.73f, 11.47f, 9.73f,
  CLOSE
+diff --git a/chrome/app/vector_icons/lumen_pip.icon b/chrome/app/vector_icons/lumen_pip.icon
+new file mode 100644
+index 0000000000..9a1639442f
+--- /dev/null
++++ b/chrome/app/vector_icons/lumen_pip.icon
+@@ -0,0 +1,17 @@
++// Copyright 2026 Lumen Browser Authors.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++STROKE, 1.6f,
++ROUND_RECT, 2.2f, 3.5f, 15.6f, 13.0f, 2.5f,
++NEW_PATH,
++FILL_RULE_NONZERO,
++ROUND_RECT, 9.6f, 9.8f, 6.6f, 4.9f, 1.4f,
++NEW_PATH,
++STROKE, 1.5f,
++MOVE_TO, 5.5f, 6.8f,
++LINE_TO, 8.6f, 9.9f,
++MOVE_TO, 8.6f, 7.3f,
++LINE_TO, 8.6f, 9.9f,
++LINE_TO, 6.0f, 9.9f,
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 index 070468ba7b..da6337dcb0 100644
 --- a/chrome/browser/BUILD.gn
@@ -78342,10 +78377,10 @@ index d235b9fedb..5abd0f08dd 100644
        frame, type == URLLoaderFactoryType::kNavigation, request_initiator,
        isolation_info, factory_builder);
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..70d77f0ee2 100644
+index 728f1ed501..b277329d25 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -296,6 +296,32 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -296,6 +296,34 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
  #endif
    (*s_allowlist)[::prefs::kShowHomeButton] = settings_api::PrefType::kBoolean;
@@ -78358,6 +78393,8 @@ index 728f1ed501..70d77f0ee2 100644
 +  (*s_allowlist)[::prefs::kLumenMoveTopBarToSide] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[::prefs::kLumenHideSidebar] =
++      settings_api::PrefType::kBoolean;
++  (*s_allowlist)[::prefs::kLumenAutoPip] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[::prefs::kLumenQuickSearchEnabled] =
 +      settings_api::PrefType::kBoolean;
@@ -79833,10 +79870,10 @@ index 36b3ca2648..31c31a41de 100644
      font-weight: 500;
      line-height: 24px;
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-index 8755288ddf..60756b845f 100644
+index 8755288ddf..7ed2ef57f0 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -48,6 +48,54 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -48,6 +48,59 @@ export function getHtml(this: SettingsAppearancePageElement) {
        </div>
  </if>
      </div>
@@ -79866,6 +79903,11 @@ index 8755288ddf..60756b845f 100644
 +          @input="${this.onAddressBarCornerRadiusInput_}"
 +          style="width: 160px; accent-color: #3b49df; cursor: pointer;">
 +    </div>
++    <settings-toggle-button id="autoPipToggle"
++        pref-key="lumen.auto_pip"
++        label="Auto Picture-in-Picture"
++        sub-label="Automatically pop playing videos into Picture-in-Picture when switching tabs">
++    </settings-toggle-button>
 +    <settings-toggle-button id="quickSearchToggle"
 +        pref-key="lumen.quick_search_enabled"
 +        label="Quick Search"
@@ -79891,7 +79933,7 @@ index 8755288ddf..60756b845f 100644
      <div id="toolbarRow" class="settings-row">
        <cr-link-row id="customizeToolbar" label="$i18n{customizeToolbar}"
            @click="${this.onCustomizeToolbarClick_}" external>
-@@ -172,6 +220,16 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -172,6 +225,16 @@ export function getHtml(this: SettingsAppearancePageElement) {
      </div>
      <div class="list-frame indented-toggles"
          ?hidden="${!this.verticalTabsEnabledPref_?.value}">
@@ -80409,21 +80451,22 @@ index 1698b630ef..a965aefcf6 100644
      {ui::VKEY_RIGHT, ui::EF_ALT_DOWN, IDC_FORWARD},
      {ui::VKEY_RIGHT, ui::EF_ALTGR_DOWN, IDC_FORWARD},
 diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
-index 7d71d0035f..65f5094985 100644
+index 7d71d0035f..6ca95a9377 100644
 --- a/chrome/browser/ui/actions/chrome_action_id.h
 +++ b/chrome/browser/ui/actions/chrome_action_id.h
-@@ -401,6 +401,9 @@
+@@ -401,6 +401,10 @@
    E(kActionGmailOtpOptIn) \
    E(kActionTtcToolbar) \
    E(kActionOnDeviceAi) \
 +  E(kActionLumenPrivateSpace) \
 +  E(kActionLumenColorPicker) \
 +  E(kActionLumenShields) \
++  E(kActionLumenPictureInPicture) \
  
  #define SUBMENU_ACTION_IDS                                                     \
    E(kActionAppMenuRoot)                                                        \
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
-index 804e5228f7..3639429c62 100644
+index 804e5228f7..1b9468bec1 100644
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
 @@ -191,6 +191,8 @@
@@ -80435,7 +80478,7 @@ index 804e5228f7..3639429c62 100644
  #include "chrome/browser/ui/views/zoom/zoom_view_controller.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "chrome/browser/ui/web_applications/web_app_dialog_utils.h"
-@@ -1500,6 +1502,84 @@ void BrowserActions::InitializeChromeMenuActions() {
+@@ -1500,6 +1502,110 @@ void BrowserActions::InitializeChromeMenuActions() {
                GetSynonymsForAction(IDS_ACTION_SYNONYMS_CLEAR_BROWSING_DATA))
            .Build());
  
@@ -80514,6 +80557,32 @@ index 804e5228f7..3639429c62 100644
 +          .SetAccessibleName(u"Lumen Shields")
 +          .SetImage(ui::ImageModel::FromVectorIcon(
 +              vector_icons::kGppMaybeIcon, ui::kColorIcon, 16))
++          .SetProperty(actions::kActionItemPinnableKey, true)
++          .Build());
++
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (auto* bv = BrowserView::GetBrowserViewForBrowser(bwi)) {
++                  if (bv->toolbar()) {
++                    views::View* anchor = nullptr;
++                    if (auto* ptac =
++                            bv->toolbar()->pinned_toolbar_actions_container()) {
++                      anchor = ptac->GetButtonFor(kActionLumenPictureInPicture);
++                    }
++                    bv->toolbar()->ShowLumenPipForAnchor(anchor);
++                  }
++                }
++              },
++              bwi))
++          .SetActionId(kActionLumenPictureInPicture)
++          .SetText(u"Picture-in-Picture")
++          .SetTooltipText(u"Picture-in-Picture")
++          .SetAccessibleName(u"Picture-in-Picture")
++          .SetImage(ui::ImageModel::FromVectorIcon(
++              kLumenPipIcon, ui::kColorIcon, 16))
 +          .SetProperty(actions::kActionItemPinnableKey, true)
 +          .Build());
 +
@@ -80618,10 +80687,10 @@ index 394dd45064..619ca47dbc 100644
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_MENU_BAR,
                                           main_not_fullscreen);
 diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
-index 4d00217ff8..383c793d33 100644
+index 4d00217ff8..69038bc963 100644
 --- a/chrome/browser/ui/browser_ui_prefs.cc
 +++ b/chrome/browser/ui/browser_ui_prefs.cc
-@@ -124,6 +124,22 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+@@ -124,6 +124,23 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
                                  pref_registration_flags);
    registry->RegisterBooleanPref(prefs::kShowHomeButton, false,
                                  pref_registration_flags);
@@ -80634,6 +80703,7 @@ index 4d00217ff8..383c793d33 100644
 +  registry->RegisterIntegerPref(prefs::kLumenAddressBarCornerRadius, 18);
 +  registry->RegisterBooleanPref(prefs::kLumenMoveTopBarToSide, false);
 +  registry->RegisterBooleanPref(prefs::kLumenHideSidebar, false);
++  registry->RegisterBooleanPref(prefs::kLumenAutoPip, true);
 +  registry->RegisterBooleanPref(prefs::kLumenQuickSearchEnabled, true);
 +  registry->RegisterIntegerPref(prefs::kLumenQuickSearchPosX, 50);
 +  registry->RegisterIntegerPref(prefs::kLumenQuickSearchPosY, 50);
@@ -80669,19 +80739,20 @@ index 1168a108e2..e7f126b7b4 100644
        "//chrome/browser/ui/performance_controls",
        "//chrome/browser/ui/send_tab_to_self",
 diff --git a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
-index a2c0889f70..fdea250b31 100644
+index a2c0889f70..aaae832c09 100644
 --- a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
 +++ b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
-@@ -5,6 +5,8 @@
+@@ -5,6 +5,9 @@
  #include "chrome/browser/ui/browser_window/public/embedder_browser_window_features.h"
  
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_auto_pip_controller.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
  #include "chrome/browser/ui/views/frame/browser_view.h"
  
  DEFINE_USER_DATA(EmbedderBrowserWindowFeatures);
-@@ -21,7 +23,11 @@ EmbedderBrowserWindowFeatures* EmbedderBrowserWindowFeatures::From(
+@@ -21,12 +24,19 @@ EmbedderBrowserWindowFeatures* EmbedderBrowserWindowFeatures::From(
  }
  
  void EmbedderBrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
@@ -80694,21 +80765,34 @@ index a2c0889f70..fdea250b31 100644
  }
  
  void EmbedderBrowserWindowFeatures::InitPostWindowConstruction(
-@@ -35,5 +41,8 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
+     BrowserWindowInterface* browser) {
+-  // Embedder implementation goes here.
++  if (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
++    lumen_auto_pip_controller_ =
++        std::make_unique<lumen::LumenAutoPipController>(browser);
++  }
+ }
+ 
+ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
+@@ -35,5 +45,12 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
  }
  
  void EmbedderBrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
 -  // Embedder implementation goes here.
++  if (lumen_auto_pip_controller_) {
++    lumen_auto_pip_controller_->Shutdown();
++    lumen_auto_pip_controller_.reset();
++  }
 +  if (lumen_spaces_coordinator_) {
 +    lumen_spaces_coordinator_->Shutdown();
 +    lumen_spaces_coordinator_.reset();
 +  }
  }
 diff --git a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
-index 67af5a42c0..fd287c1b5a 100644
+index 67af5a42c0..2a99909052 100644
 --- a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
 +++ b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
-@@ -5,11 +5,17 @@
+@@ -5,11 +5,18 @@
  #ifndef CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
  #define CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
  
@@ -80720,17 +80804,19 @@ index 67af5a42c0..fd287c1b5a 100644
  class BrowserWindowInterface;
  
 +namespace lumen {
++class LumenAutoPipController;
 +class LumenSpacesCoordinator;
 +}
 +
  // This class should only be used by Chromium embedders, where it will own
  // embedder-specific browser window features.
  // Chromium features themselves should not be added to this class, rather to
-@@ -44,6 +50,7 @@ class EmbedderBrowserWindowFeatures {
+@@ -44,6 +51,8 @@ class EmbedderBrowserWindowFeatures {
  
   private:
    // Embedder-specific feature members:
 +  std::unique_ptr<lumen::LumenSpacesCoordinator> lumen_spaces_coordinator_;
++  std::unique_ptr<lumen::LumenAutoPipController> lumen_auto_pip_controller_;
  };
  
  #endif  // CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
@@ -81150,16 +81236,37 @@ index aaa4eb7779..a909482b30 100644
    if (command_id == IDC_VIEW_PASSWORDS) {
      browser()->GetProfile()->GetPrefs()->SetBoolean(
          password_manager::prefs::kPasswordsPrefWithNewLabelUsed, true);
+diff --git a/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc b/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc
+index f23e0b5892..db6e7925fc 100644
+--- a/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc
++++ b/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc
+@@ -40,6 +40,15 @@ PinnedToolbarActionsModel::PinnedToolbarActionsModel(Profile* profile)
+ 
+   // Initialize the model with the current state of the kPinnedActions pref.
+   UpdatePinnedActionIds();
++
++  if (CanUpdate() &&
++      pref_service_->FindPreference(prefs::kLumenPipAutoPinnedMigration) &&
++      !pref_service_->GetBoolean(prefs::kLumenPipAutoPinnedMigration)) {
++    pref_service_->SetBoolean(prefs::kLumenPipAutoPinnedMigration, true);
++    if (!Contains(kActionLumenPictureInPicture)) {
++      UpdatePinnedState(kActionLumenPictureInPicture, true);
++    }
++  }
+ }
+ 
+ PinnedToolbarActionsModel::~PinnedToolbarActionsModel() = default;
 diff --git a/chrome/browser/ui/toolbar/toolbar_pref_names.cc b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
-index 61a054e683..ba126654f5 100644
+index 61a054e683..1038a05474 100644
 --- a/chrome/browser/ui/toolbar/toolbar_pref_names.cc
 +++ b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
-@@ -43,6 +43,14 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+@@ -43,6 +43,15 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
      }
    }
  
 +  for (actions::ActionId id : {kActionLumenPrivateSpace, kActionLumenColorPicker,
-+                              kActionLumenShields}) {
++                              kActionLumenShields,
++                              kActionLumenPictureInPicture}) {
 +    if (const auto& action_str = actions::ActionIdMap::ActionIdToString(id);
 +        action_str.has_value()) {
 +      default_pinned_actions.Append(action_str.value());
@@ -81169,6 +81276,28 @@ index 61a054e683..ba126654f5 100644
    registry->RegisterListPref(prefs::kPinnedActions,
                               std::move(default_pinned_actions),
                               user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+@@ -61,6 +70,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterBooleanPref(
+       prefs::kGlicSmartSelectionAutoPinnedMigration, false,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
++  registry->RegisterBooleanPref(prefs::kLumenPipAutoPinnedMigration, false);
+ }
+ 
+ }  // namespace toolbar
+diff --git a/chrome/browser/ui/toolbar/toolbar_pref_names.h b/chrome/browser/ui/toolbar/toolbar_pref_names.h
+index 022afcfd2e..b894b9258b 100644
+--- a/chrome/browser/ui/toolbar/toolbar_pref_names.h
++++ b/chrome/browser/ui/toolbar/toolbar_pref_names.h
+@@ -39,6 +39,9 @@ inline constexpr char kTtcAutoPinnedMigration[] =
+ inline constexpr char kGlicSmartSelectionAutoPinnedMigration[] =
+     "toolbar.glic_smart_selection_auto_pinned_migration";
+ 
++inline constexpr char kLumenPipAutoPinnedMigration[] =
++    "toolbar.lumen_pip_auto_pinned_migration";
++
+ }  // namespace prefs
+ 
+ namespace toolbar {
 diff --git a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
 index 515e31ba90..90d51aab92 100644
 --- a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
@@ -84765,10 +84894,10 @@ index 3646599078..64842459c7 100644
    raw_ptr<BrowserView> browser_view_;
    raw_ptr<ToolbarButtonProvider> button_provider_;
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..b883e06d0d 100644
+index 6c8c3d3fb1..7db0bc30a7 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -2,7 +2,15 @@
+@@ -2,7 +2,16 @@
  // Use of this source code is governed by a BSD-style license that can be
  // found in the LICENSE file.
  
@@ -84777,6 +84906,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
 +#include "chrome/app/vector_icons/vector_icons.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_color_picker_controller.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_noise_overlay.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_pip_bubble.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_private_space_menu.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_shields_bubble.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_bar_view.h"
@@ -84784,7 +84914,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
  
  #include <algorithm>
  #include <memory>
-@@ -602,6 +610,46 @@ void ToolbarView::Init() {
+@@ -602,6 +611,46 @@ void ToolbarView::Init() {
      UpdateGlicButtonVisibility();
    }
  
@@ -84831,7 +84961,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    if (!features::IsWebUIAvatarButtonEnabled()) {
      avatar_ = AddChildView(std::make_unique<AvatarToolbarButton>(browser_));
      bool show_avatar_toolbar_button =
-@@ -675,6 +723,17 @@ void ToolbarView::Init() {
+@@ -675,6 +724,17 @@ void ToolbarView::Init() {
      should_display_vertical_tabs_ =
          vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs();
    }
@@ -84849,7 +84979,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    // The toolbar is only part of the window caption while the vertical tab strip
    // is shown, so the WebUI toolbar only needs its draggable regions then.
    if (toolbar_webview_) {
-@@ -722,9 +781,53 @@ void ToolbarView::InitGlicContainer() {
+@@ -722,9 +782,60 @@ void ToolbarView::InitGlicContainer() {
    }
  }
  
@@ -84886,6 +85016,13 @@ index 6c8c3d3fb1..b883e06d0d 100644
 +  lumen::LumenShieldsBubbleView::Show(browser_, anchor ? anchor : this);
 +}
 +
++void ToolbarView::ShowLumenPipForAnchor(views::View* anchor) {
++  views::BubbleBorder::Arrow arrow = should_display_vertical_tabs_
++                                         ? views::BubbleBorder::LEFT_BOTTOM
++                                         : views::BubbleBorder::TOP_RIGHT;
++  lumen::LumenPipBubble::ToggleOrShow(browser_, anchor ? anchor : this, arrow);
++}
++
  void ToolbarView::OnVerticalTabStripModeChanged(
      tabs::VerticalTabStripStateController* controller) {
    should_display_vertical_tabs_ = controller->ShouldDisplayVerticalTabs();
@@ -84903,7 +85040,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    if (toolbar_webview_) {
      toolbar_webview_->SetDraggableRegionsEnabled(should_display_vertical_tabs_);
    }
-@@ -1471,8 +1574,270 @@ bool ToolbarView::GetAcceleratorForCommandId(
+@@ -1471,8 +1582,270 @@ bool ToolbarView::GetAcceleratorForCommandId(
  ////////////////////////////////////////////////////////////////////////////////
  // ToolbarView, views::View overrides:
  
@@ -85174,7 +85311,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1501,6 +1866,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1501,6 +1874,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
  }
  
  gfx::Size ToolbarView::GetMinimumSize() const {
@@ -85184,7 +85321,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1544,6 +1912,11 @@ void ToolbarView::Layout(PassKey) {
+@@ -1544,6 +1920,11 @@ void ToolbarView::Layout(PassKey) {
      return;
    }
  
@@ -85196,7 +85333,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    if (display_mode_ == DisplayMode::kCustomTab) {
      custom_tab_bar_->SetBounds(0, 0, width(),
                                 custom_tab_bar_->GetPreferredSize().height());
-@@ -1579,6 +1952,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1579,6 +1960,13 @@ void ToolbarView::Layout(PassKey) {
    LayoutSuperclass<AccessiblePaneView>(this);
  }
  
@@ -85211,7 +85348,7 @@ index 6c8c3d3fb1..b883e06d0d 100644
    views::AccessiblePaneView::OnThemeChanged();
    if (!initialized_) {
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..31437c160f 100644
+index 53351cbd5d..e020e37383 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -75,6 +75,12 @@ class FlexLayout;
@@ -85227,7 +85364,7 @@ index 53351cbd5d..31437c160f 100644
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -167,6 +173,25 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -167,6 +173,26 @@ class ToolbarView : public views::AccessiblePaneView,
        const std::optional<url::Origin>& initiating_origin,
        IntentPickerResponse callback);
  
@@ -85236,6 +85373,7 @@ index 53351cbd5d..31437c160f 100644
 +  void ShowColorPickerForAnchor(views::View* anchor);
 +  void ShowPrivateSpaceMenuForAnchor(views::View* anchor);
 +  void ShowLumenShieldsForAnchor(views::View* anchor);
++  void ShowLumenPipForAnchor(views::View* anchor);
 +
 +  // Switches between horizontal top-bar layout and 2-row sidebar layout.
 +  void SetSidebarMode(bool sidebar_mode);
@@ -85253,7 +85391,7 @@ index 53351cbd5d..31437c160f 100644
    // Shows a bookmark bubble and anchors it appropriately.
    void ShowBookmarkBubble(const GURL& url, bool already_bookmarked);
  
-@@ -254,6 +279,7 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -254,6 +280,7 @@ class ToolbarView : public views::AccessiblePaneView,
        const views::SizeBounds& available_size) const override;
    gfx::Size GetMinimumSize() const override;
    void Layout(PassKey) override;
@@ -85261,7 +85399,7 @@ index 53351cbd5d..31437c160f 100644
    void OnThemeChanged() override;
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
-@@ -421,6 +447,11 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -421,6 +448,11 @@ class ToolbarView : public views::AccessiblePaneView,
    // `toolbar_webview_->GetPinnedActionsContainer()`.
    raw_ptr<PinnedToolbarActions> pinned_toolbar_actions_ = nullptr;
    raw_ptr<AvatarToolbarButton> avatar_ = nullptr;
@@ -85273,7 +85411,7 @@ index 53351cbd5d..31437c160f 100644
    raw_ptr<MediaToolbarButton> media_button_ = nullptr;
    raw_ptr<BrowserAppMenuButton> app_menu_button_ = nullptr;
  
-@@ -484,6 +515,8 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -484,6 +516,8 @@ class ToolbarView : public views::AccessiblePaneView,
  
    // Whether this toolbar has been initialized.
    bool initialized_ = false;
@@ -85319,24 +85457,25 @@ index 85d248f624..8a623034f3 100644
    // them to `AshWebUIConfigManager::RegisterWebUIConfigs()` in
    // ash_web_ui_config_manager.cc.
 diff --git a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
-index 8d755952de..a6e33785ea 100644
+index 8d755952de..5b72bc5476 100644
 --- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
 +++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
-@@ -37,6 +37,9 @@ enum ActionId {
+@@ -37,6 +37,10 @@ enum ActionId {
    kTtc,
    kShowTabsFromOtherDevices,
    kGlicSmartSelection,
 +  kLumenPrivateSpace,
 +  kLumenColorPicker,
 +  kLumenShields,
++  kLumenPictureInPicture,
  };
  
  // Unique identifiers for categories the actions can belong to.
 diff --git a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
-index b4261c69af..3e4793d716 100644
+index b4261c69af..24cc79eea3 100644
 --- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
 +++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
-@@ -143,6 +143,12 @@ MojoActionForChromeAction(actions::ActionId action_id) {
+@@ -143,6 +143,15 @@ MojoActionForChromeAction(actions::ActionId action_id) {
            kShowTabsFromOtherDevices;
      case kActionGlicSmartSelectionToolbar:
        return side_panel::customize_chrome::mojom::ActionId::kGlicSmartSelection;
@@ -85346,10 +85485,13 @@ index b4261c69af..3e4793d716 100644
 +      return side_panel::customize_chrome::mojom::ActionId::kLumenColorPicker;
 +    case kActionLumenShields:
 +      return side_panel::customize_chrome::mojom::ActionId::kLumenShields;
++    case kActionLumenPictureInPicture:
++      return side_panel::customize_chrome::mojom::ActionId::
++          kLumenPictureInPicture;
      default:
        return std::nullopt;
    }
-@@ -210,6 +216,12 @@ std::optional<actions::ActionId> ChromeActionForMojoAction(
+@@ -210,6 +219,15 @@ std::optional<actions::ActionId> ChromeActionForMojoAction(
        return kActionTtcToolbar;
      case side_panel::customize_chrome::mojom::ActionId::kGlicSmartSelection:
        return kActionGlicSmartSelectionToolbar;
@@ -85359,10 +85501,13 @@ index b4261c69af..3e4793d716 100644
 +      return kActionLumenColorPicker;
 +    case side_panel::customize_chrome::mojom::ActionId::kLumenShields:
 +      return kActionLumenShields;
++    case side_panel::customize_chrome::mojom::ActionId::
++        kLumenPictureInPicture:
++      return kActionLumenPictureInPicture;
      default:
        return std::nullopt;
    }
-@@ -393,6 +405,12 @@ void CustomizeToolbarHandler::ListActions(ListActionsCallback callback) {
+@@ -393,6 +411,14 @@ void CustomizeToolbarHandler::ListActions(ListActionsCallback callback) {
               side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
    add_action(kActionClearBrowsingData,
               side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
@@ -85371,6 +85516,8 @@ index b4261c69af..3e4793d716 100644
 +  add_action(kActionLumenColorPicker,
 +             side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
 +  add_action(kActionLumenShields,
++             side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
++  add_action(kActionLumenPictureInPicture,
 +             side_panel::customize_chrome::mojom::CategoryId::kYourChrome);
  
    add_action(kActionPrint,
@@ -85388,10 +85535,10 @@ index d5cec300ba..cd4a805f6f 100644
      content::kAndroidAppScheme,
  #endif
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
-index 72a0878984..2ad7b277e9 100644
+index 72a0878984..6b3cb191ef 100644
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -504,10 +504,52 @@ inline constexpr char kOOMKillsDailyCount[] = "oom_kills.daily_count";
+@@ -504,10 +504,56 @@ inline constexpr char kOOMKillsDailyCount[] = "oom_kills.daily_count";
  inline constexpr char kOOMKillsDailySample[] = "oomkills.daily_sample";
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
@@ -85426,6 +85573,10 @@ index 72a0878984..2ad7b277e9 100644
 +
 +// Hide the vertical tabs sidebar and expand it when hovering the left edge.
 +inline constexpr char kLumenHideSidebar[] = "lumen.hide_sidebar";
++
++// Automatically open Picture-in-Picture when switching away from a playing
++// video tab.
++inline constexpr char kLumenAutoPip[] = "lumen.auto_pip";
 +
 +// Enable the Quick Search floating omnibox popup (Cmd+K / Ctrl+K).
 +inline constexpr char kLumenQuickSearchEnabled[] = "lumen.quick_search_enabled";
