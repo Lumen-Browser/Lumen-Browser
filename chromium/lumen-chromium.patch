@@ -3095,6 +3095,161 @@ index f8363d5b29..52dba5c749 100644
 +MAC_BUNDLE_ID=org.lumenbrowser.Lumen
  MAC_CREATOR_CODE=Cr24
  MAC_TEAM_ID=
+diff --git a/chrome/app/theme/chromium/mac/Assets.car b/chrome/app/theme/chromium/mac/Assets.car
+index cc692a8a68..ebac90c920 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.car and b/chrome/app/theme/chromium/mac/Assets.car differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_1024.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_1024.png
+index d305b90bc2..3f1ff23f66 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_1024.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_1024.png differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_128.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_128.png
+index c901e6082b..4e5311b34f 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_128.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_128.png differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_16.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_16.png
+index bf78075a22..2f6d26fef1 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_16.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_16.png differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_256.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_256.png
+index 60952232a8..657f1caccf 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_256.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_256.png differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_32.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_32.png
+index f7df6171f1..2725b2146a 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_32.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_32.png differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_512.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_512.png
+index 4a081db040..785312cba1 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_512.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_512.png differ
+diff --git a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_64.png b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_64.png
+index d0707a0a71..f0bb4af980 100644
+Binary files a/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_64.png and b/chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_64.png differ
+diff --git a/chrome/app/theme/chromium/mac/app.icns b/chrome/app/theme/chromium/mac/app.icns
+index 97072c8c11..4fac2987c7 100644
+Binary files a/chrome/app/theme/chromium/mac/app.icns and b/chrome/app/theme/chromium/mac/app.icns differ
+diff --git a/chrome/app/theme/chromium/product_logo.svg b/chrome/app/theme/chromium/product_logo.svg
+index 5e0b254b8d..af0e7a587c 100644
+--- a/chrome/app/theme/chromium/product_logo.svg
++++ b/chrome/app/theme/chromium/product_logo.svg
+@@ -1 +1,10 @@
+-<svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#a)"><path d="M128 191.995c35.346 0 64-28.654 64-64 0-35.347-28.654-64-64-64-35.346 0-64 28.654-64 64 0 35.346 28.654 64 64 64Z" fill="#fff"/><path d="M96.01 183.41a63.681 63.681 0 0 1-23.42-23.43l-.007.004-55.425-96a128.027 128.027 0 0 0 110.841 192.018l55.436-96.018a63.985 63.985 0 0 1-16.465 18.775 64.007 64.007 0 0 1-70.96 4.651Z" fill="#669DF6"/><path d="M191.991 127.984a63.683 63.683 0 0 1-8.581 31.996l.007.004-55.426 96a128.029 128.029 0 0 0 110.872-192H127.991a64 64 0 0 1 64 64Z" fill="#AECBFA"/><path d="M128 180c28.719 0 52-23.281 52-52s-23.281-52-52-52-52 23.281-52 52 23.281 52 52 52Z" fill="#1A73E8"/><path d="M95.99 72.59a63.684 63.684 0 0 1 32.001-8.566v-.008h110.851A128.035 128.035 0 0 0 127.991.026 128.028 128.028 0 0 0 17.13 63.999l55.436 96.018a64.003 64.003 0 0 1 4.65-70.961A64 64 0 0 1 95.991 72.59Z" fill="#1967D2"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h256v256H0z"/></clipPath></defs></svg>
+\ No newline at end of file
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
++  <defs>
++    <linearGradient id="lumenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
++      <stop offset="0%" stop-color="#d8b4fe"/>
++      <stop offset="50%" stop-color="#8b5cf6"/>
++      <stop offset="100%" stop-color="#5b21b6"/>
++    </linearGradient>
++  </defs>
++  <path fill="url(#lumenGrad)" d="M17.2 7C15.1 7 13.5 8.2 12 10.1C10.5 8.2 8.9 7 6.8 7C4.1 7 2 9.2 2 12C2 14.8 4.1 17 6.8 17C8.9 17 10.5 15.8 12 13.9C13.5 15.8 15.1 17 17.2 17C19.9 17 22 14.8 22 12C22 9.2 19.9 7 17.2 7ZM6.8 14.6C5.4 14.6 4.4 13.5 4.4 12C4.4 10.5 5.4 9.4 6.8 9.4C8.2 9.4 9.4 10.5 10.6 12C9.4 13.5 8.2 14.6 6.8 14.6ZM17.2 14.6C15.8 14.6 14.6 13.5 13.4 12C14.6 10.5 15.8 9.4 17.2 9.4C18.6 9.4 19.6 10.5 19.6 12C19.6 13.5 18.6 14.6 17.2 14.6Z"/>
++</svg>
+diff --git a/chrome/app/theme/chromium/product_logo_128.png b/chrome/app/theme/chromium/product_logo_128.png
+index 9ce48f920e..842faa42d5 100644
+Binary files a/chrome/app/theme/chromium/product_logo_128.png and b/chrome/app/theme/chromium/product_logo_128.png differ
+diff --git a/chrome/app/theme/chromium/product_logo_16.png b/chrome/app/theme/chromium/product_logo_16.png
+index ce9084c733..46260ea661 100644
+Binary files a/chrome/app/theme/chromium/product_logo_16.png and b/chrome/app/theme/chromium/product_logo_16.png differ
+diff --git a/chrome/app/theme/chromium/product_logo_22_mono.png b/chrome/app/theme/chromium/product_logo_22_mono.png
+index b8874d44bc..e35cb9f25a 100644
+Binary files a/chrome/app/theme/chromium/product_logo_22_mono.png and b/chrome/app/theme/chromium/product_logo_22_mono.png differ
+diff --git a/chrome/app/theme/chromium/product_logo_24.png b/chrome/app/theme/chromium/product_logo_24.png
+index d883fde3da..3013ae96fe 100644
+Binary files a/chrome/app/theme/chromium/product_logo_24.png and b/chrome/app/theme/chromium/product_logo_24.png differ
+diff --git a/chrome/app/theme/chromium/product_logo_256.png b/chrome/app/theme/chromium/product_logo_256.png
+index 4899f69aab..cea0f98a23 100644
+Binary files a/chrome/app/theme/chromium/product_logo_256.png and b/chrome/app/theme/chromium/product_logo_256.png differ
+diff --git a/chrome/app/theme/chromium/product_logo_48.png b/chrome/app/theme/chromium/product_logo_48.png
+index 9ec8436cbf..26660bb030 100644
+Binary files a/chrome/app/theme/chromium/product_logo_48.png and b/chrome/app/theme/chromium/product_logo_48.png differ
+diff --git a/chrome/app/theme/chromium/product_logo_64.png b/chrome/app/theme/chromium/product_logo_64.png
+index 8bd239e39c..6a86576da7 100644
+Binary files a/chrome/app/theme/chromium/product_logo_64.png and b/chrome/app/theme/chromium/product_logo_64.png differ
+diff --git a/chrome/app/theme/default_100_percent/chromium/product_logo_16.png b/chrome/app/theme/default_100_percent/chromium/product_logo_16.png
+index 77ac0f31cb..46260ea661 100644
+Binary files a/chrome/app/theme/default_100_percent/chromium/product_logo_16.png and b/chrome/app/theme/default_100_percent/chromium/product_logo_16.png differ
+diff --git a/chrome/app/theme/default_100_percent/chromium/product_logo_32.png b/chrome/app/theme/default_100_percent/chromium/product_logo_32.png
+index 175b2917c9..c2e8a1d5ad 100644
+Binary files a/chrome/app/theme/default_100_percent/chromium/product_logo_32.png and b/chrome/app/theme/default_100_percent/chromium/product_logo_32.png differ
+diff --git a/chrome/app/theme/default_100_percent/common/favicon_ntp.png b/chrome/app/theme/default_100_percent/common/favicon_ntp.png
+index 79291d8c90..80f619b202 100644
+Binary files a/chrome/app/theme/default_100_percent/common/favicon_ntp.png and b/chrome/app/theme/default_100_percent/common/favicon_ntp.png differ
+diff --git a/chrome/app/theme/default_200_percent/chromium/product_logo_16.png b/chrome/app/theme/default_200_percent/chromium/product_logo_16.png
+index 2b5899e392..c2e8a1d5ad 100644
+Binary files a/chrome/app/theme/default_200_percent/chromium/product_logo_16.png and b/chrome/app/theme/default_200_percent/chromium/product_logo_16.png differ
+diff --git a/chrome/app/theme/default_200_percent/chromium/product_logo_32.png b/chrome/app/theme/default_200_percent/chromium/product_logo_32.png
+index 886113df43..6a86576da7 100644
+Binary files a/chrome/app/theme/default_200_percent/chromium/product_logo_32.png and b/chrome/app/theme/default_200_percent/chromium/product_logo_32.png differ
+diff --git a/chrome/app/theme/default_200_percent/common/favicon_ntp.png b/chrome/app/theme/default_200_percent/common/favicon_ntp.png
+index 841d0a4d3e..aeb1576eb4 100644
+Binary files a/chrome/app/theme/default_200_percent/common/favicon_ntp.png and b/chrome/app/theme/default_200_percent/common/favicon_ntp.png differ
+diff --git a/chrome/app/vector_icons/chrome_product.icon b/chrome/app/vector_icons/chrome_product.icon
+index 31cb949b87..56402bbbdf 100644
+--- a/chrome/app/vector_icons/chrome_product.icon
++++ b/chrome/app/vector_icons/chrome_product.icon
+@@ -1,47 +1,28 @@
+-// Copyright 2026 The Chromium Authors
++// Copyright 2026 Lumen Browser Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+ CANVAS_DIMENSIONS, 16,
+ FILL_RULE_NONZERO,
+-MOVE_TO, 6.23f, 9.79f,
+-R_ARC_TO, 2.41f, 2.41f, 0, 0, 0, 1.77f, 0.73f,
+-R_CUBIC_TO, 0.7f, 0, 1.29f, -0.24f, 1.77f, -0.73f,
+-R_ARC_TO, 2.41f, 2.41f, 0, 0, 0, 0.73f, -1.77f,
+-R_CUBIC_TO, 0, -0.69f, -0.24f, -1.28f, -0.73f, -1.77f,
+-ARC_TO, 2.41f, 2.41f, 0, 0, 0, 8, 5.52f,
+-R_CUBIC_TO, -0.69f, 0, -1.28f, 0.24f, -1.77f, 0.73f,
+-R_ARC_TO, 2.41f, 2.41f, 0, 0, 0, -0.73f, 1.77f,
+-R_CUBIC_TO, 0, 0.7f, 0.24f, 1.29f, 0.73f, 1.77f,
++MOVE_TO, 11.47f, 4.67f,
++CUBIC_TO, 10.07f, 4.67f, 9.0f, 5.47f, 8.0f, 6.73f,
++CUBIC_TO, 7.0f, 5.47f, 5.93f, 4.67f, 4.53f, 4.67f,
++CUBIC_TO, 2.73f, 4.67f, 1.33f, 6.13f, 1.33f, 8.0f,
++CUBIC_TO, 1.33f, 9.87f, 2.73f, 11.33f, 4.53f, 11.33f,
++CUBIC_TO, 5.93f, 11.33f, 7.0f, 10.53f, 8.0f, 9.27f,
++CUBIC_TO, 9.0f, 10.53f, 10.07f, 11.33f, 11.47f, 11.33f,
++CUBIC_TO, 13.27f, 11.33f, 14.67f, 9.87f, 14.67f, 8.0f,
++CUBIC_TO, 14.67f, 6.13f, 13.27f, 4.67f, 11.47f, 4.67f,
+ CLOSE,
+-MOVE_TO, 8, 11.77f,
+-R_CUBIC_TO, 0.13f, 0, 0.25f, 0, 0.39f, -0.01f,
+-R_CUBIC_TO, 0.14f, -0.01f, 0.26f, -0.03f, 0.39f, -0.06f,
+-LINE_TO, 7.09f, 14.59f,
+-R_CUBIC_TO, -1.66f, -0.18f, -3.03f, -0.9f, -4.11f, -2.16f,
+-R_CUBIC_TO, -1.08f, -1.26f, -1.62f, -2.73f, -1.62f, -4.42f,
+-R_ARC_TO, 6.54f, 6.54f, 0, 0, 1, 0.66f, -2.86f,
+-R_LINE_TO, 2.77f, 4.73f,
+-R_CUBIC_TO, 0.33f, 0.59f, 0.77f, 1.05f, 1.35f, 1.38f,
+-R_CUBIC_TO, 0.58f, 0.33f, 1.2f, 0.5f, 1.87f, 0.5f,
++MOVE_TO, 4.53f, 9.73f,
++CUBIC_TO, 3.6f, 9.73f, 2.93f, 9.0f, 2.93f, 8.0f,
++CUBIC_TO, 2.93f, 7.0f, 3.6f, 6.27f, 4.53f, 6.27f,
++CUBIC_TO, 5.47f, 6.27f, 6.27f, 7.0f, 7.07f, 8.0f,
++CUBIC_TO, 6.27f, 9.0f, 5.47f, 9.73f, 4.53f, 9.73f,
+ CLOSE,
+-MOVE_TO, 8, 4.27f,
+-R_ARC_TO, 3.56f, 3.56f, 0, 0, 0, -2.2f, 0.73f,
+-R_ARC_TO, 3.81f, 3.81f, 0, 0, 0, -1.34f, 1.88f,
+-R_LINE_TO, -1.69f, -2.93f,
+-R_ARC_TO, 6.2f, 6.2f, 0, 0, 1, 2.29f, -1.9f,
+-ARC_TO, 6.65f, 6.65f, 0, 0, 1, 8, 1.38f,
+-R_CUBIC_TO, 1.09f, 0, 2.13f, 0.26f, 3.09f, 0.77f,
+-R_ARC_TO, 6.72f, 6.72f, 0, 0, 1, 2.38f, 2.12f,
+-CLOSE,
+-R_MOVE_TO, 6.16f, 1.25f,
+-R_CUBIC_TO, 0.17f, 0.41f, 0.3f, 0.82f, 0.37f, 1.23f,
+-R_ARC_TO, 6.8f, 6.8f, 0, 0, 1, 0.12f, 1.26f,
+-R_CUBIC_TO, 0, 1.79f, -0.58f, 3.29f, -1.73f, 4.5f,
+-R_CUBIC_TO, -1.15f, 1.22f, -2.62f, 1.93f, -4.41f, 2.12f,
+-R_LINE_TO, 2.71f, -4.75f,
+-R_CUBIC_TO, 0.16f, -0.29f, 0.29f, -0.59f, 0.38f, -0.9f,
+-R_ARC_TO, 3.32f, 3.32f, 0, 0, 0, 0.14f, -0.97f,
+-R_CUBIC_TO, 0, -0.46f, -0.09f, -0.91f, -0.26f, -1.34f,
+-R_ARC_TO, 4.21f, 4.21f, 0, 0, 0, -0.71f, -1.16f,
++MOVE_TO, 11.47f, 9.73f,
++CUBIC_TO, 10.53f, 9.73f, 9.73f, 9.0f, 8.93f, 8.0f,
++CUBIC_TO, 9.73f, 7.0f, 10.53f, 6.27f, 11.47f, 6.27f,
++CUBIC_TO, 12.4f, 6.27f, 13.07f, 7.0f, 13.07f, 8.0f,
++CUBIC_TO, 13.07f, 9.0f, 12.4f, 9.73f, 11.47f, 9.73f,
+ CLOSE
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 index 070468ba7b..da6337dcb0 100644
 --- a/chrome/browser/BUILD.gn
@@ -3254,6 +3409,1410 @@ index 4e41528d09..861af10e7a 100644
        {true,  true,  false, false, kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_DownArrow,         IDC_FOCUS_NEXT_PANE},
+diff --git a/chrome/browser/resources/history/app.css b/chrome/browser/resources/history/app.css
+index 11024c9fc7..97e21be9d2 100644
+--- a/chrome/browser/resources/history/app.css
++++ b/chrome/browser/resources/history/app.css
+@@ -28,6 +28,57 @@
+   }
+ }
+ 
++#lumenTopNav {
++  align-items: center;
++  border-bottom: 1px solid var(--separator-color);
++  display: flex;
++  flex-wrap: wrap;
++  gap: 10px;
++  justify-content: space-between;
++  padding: 10px 20px;
++}
++
++.lumen-nav-group {
++  align-items: center;
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++}
++
++.lumen-nav-pill {
++  align-items: center;
++  background: rgba(128, 128, 128, 0.10);
++  border: 1px solid rgba(128, 128, 128, 0.16);
++  border-radius: 999px;
++  color: var(--cr-primary-text-color);
++  cursor: pointer;
++  display: inline-flex;
++  font-family: inherit;
++  font-size: 12.5px;
++  font-weight: 500;
++  gap: 6px;
++  padding: 6px 14px;
++  transition: background 140ms ease, border-color 140ms ease,
++      transform 140ms ease;
++}
++
++.lumen-nav-pill cr-icon {
++  --iron-icon-height: 16px;
++  --iron-icon-width: 16px;
++}
++
++.lumen-nav-pill:hover {
++  background: rgba(128, 128, 128, 0.18);
++  transform: translateY(-1px);
++}
++
++.lumen-nav-pill[active] {
++  background: linear-gradient(90deg, #5b7cfa, #a16ae8);
++  border-color: transparent;
++  color: #fff;
++  font-weight: 600;
++}
++
+ #main-container {
+   anchor-name: --main-container;
+   display: flex;
+diff --git a/chrome/browser/resources/history/app.html.ts b/chrome/browser/resources/history/app.html.ts
+index cf1ce9c450..9770cc2f53 100644
+--- a/chrome/browser/resources/history/app.html.ts
++++ b/chrome/browser/resources/history/app.html.ts
+@@ -28,57 +28,59 @@ export function getHtml(this: HistoryAppElement) {
+     ?spinner-active="${this.shouldShowSpinner_()}"
+     .selectedPage="${this.selectedPage_}">
+ </history-toolbar>
++<div id="lumenTopNav">
++  <div class="lumen-nav-group">
++    <button class="lumen-nav-pill" ?active="${this.isLumenTimelineActive_()}"
++        @click="${this.onLumenTimelineModeClick_}">
++      <cr-icon icon="cr:history"></cr-icon>
++      <span>Timeline</span>
++    </button>
++    <button class="lumen-nav-pill" ?active="${this.isLumenListActive_()}"
++        @click="${this.onLumenListModeClick_}">
++      <cr-icon icon="history20:tab"></cr-icon>
++      <span>List</span>
++    </button>
++    <button class="lumen-nav-pill"
++        ?hidden="${!this.historyClustersEnabled_}"
++        ?active="${this.historyClustersSelected_()}"
++        @click="${this.onLumenClustersClick_}">
++      <cr-icon icon="history20:grid-view"></cr-icon>
++      <span>$i18n{historyClustersTabLabel}</span>
++    </button>
++    <button class="lumen-nav-pill" ?active="${this.syncedTabsSelected_()}"
++        @click="${this.onLumenSyncedTabsClick_}">
++      <cr-icon icon="cr:devices"></cr-icon>
++      <span>$i18n{openTabsMenuItem}</span>
++    </button>
++    ${this.showFilterChips_() && !this.syncedTabsSelected_() ? html`
++      <history-filter-chips id="historyFilterChips"
++          .devices="${this.devices_}" .domain="${this.domain_}"
++          .timePeriodOptions="${this.timePeriodOptions_}"
++          .showActorFilter="${this.showActorFilter_()}"
++          .showDeviceFilter="${this.showDeviceFilter_()}"
++          .showDomainFilter="${this.showDomainFilter_()}"
++          .showTimePeriodFilter="${this.showTimePeriodFilter_()}"
++          .userVisits="${this.includeUserVisits_}"
++          .actorVisits="${this.includeActorVisits_}"
++          .clientIds="${this.clientIds_}" .selectedTimePeriodOptionId="${
++              this.selectedTimePeriodOptionId_}"
++          @filter-changed="${this.onFilterChanged_}">
++      </history-filter-chips>
++    ` : ''}
++  </div>
++  <div class="lumen-nav-group">
++    <button class="lumen-nav-pill lumen-clear-pill"
++        @click="${this.onLumenClearDataClick_}">
++      <cr-icon icon="cr:delete"></cr-icon>
++      <span>$i18n{clearBrowsingData}</span>
++    </button>
++  </div>
++</div>
+ <div id="main-container">
+-  <history-side-bar id="contentSideBar" .selectedPage="${this.selectedPage_}"
+-      @selected-page-changed="${this.onSelectedPageChanged_}"
+-      .selectedTab="${this.selectedTab_}"
+-      @selected-tab-changed="${this.onSelectedTabChanged_}"
+-      .footerInfo="${this.footerInfo}"
+-      ?history-clusters-enabled="${this.historyClustersEnabled_}"
+-      ?history-clusters-visible="${this.historyClustersVisible_}"
+-      @history-clusters-visible-changed="${
+-          this.onHistoryClustersVisibleChanged_}"
+-      ?hidden="${this.hasDrawer_}">
+-  </history-side-bar>
+   <cr-page-selector id="content" attr-for-selected="path"
+       selected="${this.contentPage_}"
+       @iron-select="${this.onContentIronSelect_}">
+     <div id="tabsContainer" path="history">
+-      ${this.showTabs_ ? html`
+-        <div id="tabs">
+-          <cr-tabs .tabNames="${this.tabsNames_}" .tabIcons="${this.tabsIcons_}"
+-              selected="${this.selectedTab_}"
+-              @selected-changed="${this.onTabsSelectedChanged_}">
+-          </cr-tabs>
+-        </div>
+-      ` : ''}
+-      ${this.showFilterChips_() || this.showGroupViewButton_() ? html`
+-        <div id="historyControls">
+-          ${this.showFilterChips_() ? html`
+-            <history-filter-chips id="historyFilterChips"
+-                .devices="${this.devices_}" .domain="${this.domain_}"
+-                .timePeriodOptions="${this.timePeriodOptions_}"
+-                .showActorFilter="${this.showActorFilter_()}"
+-                .showDeviceFilter="${this.showDeviceFilter_()}"
+-                .showDomainFilter="${this.showDomainFilter_()}"
+-                .showTimePeriodFilter="${this.showTimePeriodFilter_()}"
+-                .userVisits="${this.includeUserVisits_}"
+-                .actorVisits="${this.includeActorVisits_}"
+-                .clientIds="${this.clientIds_}" .selectedTimePeriodOptionId="${
+-                    this.selectedTimePeriodOptionId_}"
+-                @filter-changed="${this.onFilterChanged_}">
+-            </history-filter-chips>
+-          ` : ''}
+-          ${this.showGroupViewButton_() ? html`
+-            <cr-chip id="groupViewButton"
+-                ?selected="${this.getShowResultsByGroup_()}"
+-                @click="${this.onGroupViewButtonClick_}">
+-              <cr-icon icon="${this.getGroupViewButtonIcon_()}"></cr-icon>
+-              $i18n{sortByGroupsButtonLabel}
+-            </cr-chip>
+-          ` : ''}
+-        </div>
+-      ` : ''}
+       <div id="tabsScrollContainer" class="cr-scrollable">
+         <div class="cr-scrollable-top-shadow" ?hidden="${this.showTabs_}"></div>
+ <if expr="not is_chromeos">
+@@ -101,6 +103,7 @@ export function getHtml(this: HistoryAppElement) {
+             selected="${this.tabsContentPage_}"
+             @iron-select="${this.onTabsContentIronSelect_}">
+           <history-list id="history" .queryState="${this.queryState_}"
++              .viewMode="${this.historyViewMode_}"
+               ?is-active="${this.getShowHistoryList_()}"
+               searched-term="${this.queryResult_.info?.term}"
+               ?pending-delete="${this.pendingDelete_}"
+diff --git a/chrome/browser/resources/history/app.ts b/chrome/browser/resources/history/app.ts
+index 8f7c606559..b7dde9f68d 100644
+--- a/chrome/browser/resources/history/app.ts
++++ b/chrome/browser/resources/history/app.ts
+@@ -55,7 +55,7 @@ import type {HistoryToolbarElement} from './history_toolbar.js';
+ import {eventToClickModifiers} from './mouse_event_util.js';
+ import {Page, TABBED_PAGES} from './router.js';
+ import type {HistoryRouterElement} from './router.js';
+-import type {FooterInfo, HistorySideBarElement} from './side_bar.js';
++import type {FooterInfo} from './side_bar.js';
+ 
+ // Click/auxclick listeners to intercept any link clicks. If the link points
+ // to a chrome: or file: url, then calls into the browser to do the
+@@ -102,7 +102,6 @@ function onDocumentClick(evt: Event) {
+ export interface HistoryAppElement {
+   $: {
+     content: CrPageSelectorElement,
+-    contentSideBar: HistorySideBarElement,
+     drawer: CrLazyRenderLitElement<CrDrawerElement>,
+     history: HistoryListElement,
+     tabsContainer: HTMLElement,
+@@ -150,6 +149,8 @@ export class HistoryAppElement extends HistoryAppElementBase {
+       hasDrawer_: {type: Boolean},
+       footerInfo: {type: Object},
+       historyClustersVisible_: {type: Boolean},
++
++      historyViewMode_: {type: String},
+       lastSelectedTab_: {type: Number},
+       showHistoryClusters_: {
+         type: Boolean,
+@@ -158,8 +159,6 @@ export class HistoryAppElement extends HistoryAppElementBase {
+       showTabs_: {type: Boolean},
+       // The index of the currently selected tab.
+       selectedTab_: {type: Number},
+-      tabsIcons_: {type: Array},
+-      tabsNames_: {type: Array},
+       scrollTarget_: {type: Object},
+       devices_: {type: Array},
+       domain_: {type: String},
+@@ -213,23 +212,14 @@ export class HistoryAppElement extends HistoryAppElementBase {
+     timePeriodOptionId: TimePeriodOptionId.kAllTime,
+     domain: '',
+   };
++  protected accessor historyViewMode_: 'timeline'|'list' =
++      localStorage.getItem('lumen.history.viewMode') === 'list' ? 'list' :
++                                                                  'timeline';
+   protected accessor selectedPage_: string = Page.HISTORY;
+   protected accessor selectedTab_: number =
+       loadTimeData.getInteger('lastSelectedTab') || 0;
+   protected accessor showTabs_: boolean = false;
+   protected accessor showHistoryClusters_: boolean = false;
+-  protected accessor tabsIcons_: string[] = [
+-    (document.documentElement.hasAttribute('webui-rounded-icons') ?
+-         'images/list.svg' :
+-         'images/list_old.svg'),
+-    (document.documentElement.hasAttribute('webui-rounded-icons') ?
+-         'chrome://resources/images/icon_journeys.svg' :
+-         'chrome://resources/images/icon_journeys_old.svg'),
+-  ];
+-  protected accessor tabsNames_: string[] = [
+-    loadTimeData.getString('historyListTabLabel'),
+-    loadTimeData.getString('historyClustersTabLabel'),
+-  ];
+   protected accessor scrollTarget_: HTMLElement = document.body;
+   protected accessor devices_: Device[] = [];
+   protected accessor domain_: string = '';
+@@ -315,11 +305,7 @@ export class HistoryAppElement extends HistoryAppElementBase {
+       this.timePeriodOptions_ = options;
+     });
+ 
+-    const mediaQuery = window.matchMedia('(max-width: 1023px)');
+-    this.hasDrawer_ = mediaQuery.matches;
+-    this.eventTracker_.add(
+-        mediaQuery, 'change',
+-        (e: MediaQueryListEvent) => this.hasDrawer_ = e.matches);
++    this.hasDrawer_ = false;
+ 
+     this.onHasOtherFormsChangedListenerId_ =
+         this.callbackRouter_.onHasOtherFormsChanged.addListener(
+@@ -463,6 +449,42 @@ export class HistoryAppElement extends HistoryAppElementBase {
+     });
+   }
+ 
++  protected onLumenTimelineModeClick_() {
++    this.historyViewMode_ = 'timeline';
++    localStorage.setItem('lumen.history.viewMode', 'timeline');
++    this.selectedPage_ = Page.HISTORY;
++  }
++
++  protected onLumenListModeClick_() {
++    this.historyViewMode_ = 'list';
++    localStorage.setItem('lumen.history.viewMode', 'list');
++    this.selectedPage_ = Page.HISTORY;
++  }
++
++  protected onLumenClustersClick_() {
++    this.selectedPage_ = Page.HISTORY_CLUSTERS;
++  }
++
++  protected onLumenSyncedTabsClick_() {
++    this.selectedPage_ = Page.SYNCED_TABS;
++  }
++
++  protected onLumenClearDataClick_() {
++    const browserProxy = BrowserProxyImpl.getInstance();
++    browserProxy.recordAction('InitClearBrowsingData');
++    browserProxy.handler.openClearBrowsingDataDialog();
++  }
++
++  protected isLumenTimelineActive_(): boolean {
++    return this.selectedPage_ === Page.HISTORY &&
++        this.historyViewMode_ === 'timeline';
++  }
++
++  protected isLumenListActive_(): boolean {
++    return this.selectedPage_ === Page.HISTORY &&
++        this.historyViewMode_ === 'list';
++  }
++
+   private onCrToolbarMenuClick_() {
+     this.$.drawer.get().toggle();
+   }
+@@ -823,10 +845,6 @@ export class HistoryAppElement extends HistoryAppElementBase {
+     this.pendingDelete_ = e.detail.value;
+   }
+ 
+-  protected onTabsSelectedChanged_(e: CustomEvent<{value: number}>) {
+-    this.onSelectedTabChanged_(e);
+-  }
+-
+   protected onSelectedTabChanged_(e: CustomEvent<{value: number}>) {
+     this.selectedTab_ = e.detail.value;
+   }
+@@ -891,21 +909,6 @@ export class HistoryAppElement extends HistoryAppElementBase {
+         !this.getShowResultsByGroup_();
+   }
+ 
+-  protected showGroupViewButton_(): boolean {
+-    return this.historyPageRefreshEnabled_ && this.showHistoryClusters_;
+-  }
+-
+-  protected getGroupViewButtonIcon_(): string {
+-    return this.getShowResultsByGroup_() ? 'cr:check' : 'history20:grid-view';
+-  }
+-
+-  protected onGroupViewButtonClick_() {
+-    this.selectedTab_ =
+-        this.selectedTab_ === TABBED_PAGES.indexOf(Page.HISTORY_CLUSTERS) ?
+-        TABBED_PAGES.indexOf(Page.HISTORY) :
+-        TABBED_PAGES.indexOf(Page.HISTORY_CLUSTERS);
+-  }
+-
+   // TODO(crub.com/509908129): Add static stylesheet in history.html
+   private addThemedColors_() {
+     assert(document.body.querySelector(COLORS_CSS_SELECTOR) === null);
+diff --git a/chrome/browser/resources/history/history_list.css b/chrome/browser/resources/history/history_list.css
+index 1a4d6466a3..ae6f87b5d8 100644
+--- a/chrome/browser/resources/history/history_list.css
++++ b/chrome/browser/resources/history/history_list.css
+@@ -11,23 +11,447 @@
+ 
+ :host {
+   box-sizing: border-box;
+-  display: block;
++  display: flex;
++  flex-direction: column;
++  height: calc(100vh - 150px);
++  min-height: 480px;
++  width: 100%;
++
++  --tl-accent-0: #f07b4f;
++  --tl-accent-0-soft: rgba(240, 123, 79, 0.14);
++  --tl-accent-1: #23b574;
++  --tl-accent-1-soft: rgba(35, 181, 116, 0.14);
++  --tl-accent-2: #5b7cfa;
++  --tl-accent-2-soft: rgba(91, 124, 250, 0.14);
++  --tl-accent-3: #a16ae8;
++  --tl-accent-3-soft: rgba(161, 106, 232, 0.14);
++  --tl-accent-4: #14b8a6;
++  --tl-accent-4-soft: rgba(20, 184, 166, 0.14);
++  --tl-accent-5: #e5a03b;
++  --tl-accent-5-soft: rgba(229, 160, 59, 0.14);
++
++  --tl-grid-line: rgba(128, 128, 128, 0.09);
++  --tl-card-bg: rgba(255, 255, 255, 0.88);
++  --tl-card-border: rgba(0, 0, 0, 0.08);
++  --tl-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
++  --tl-stem-color: rgba(0, 0, 0, 0.18);
+ }
+ 
+-:host([is-empty]) {
+-  padding-block: 80px;
++@media (prefers-color-scheme: dark) {
++  :host {
++    --tl-grid-line: rgba(255, 255, 255, 0.06);
++    --tl-card-bg: rgba(38, 40, 46, 0.88);
++    --tl-card-border: rgba(255, 255, 255, 0.10);
++    --tl-card-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
++    --tl-stem-color: rgba(255, 255, 255, 0.22);
++  }
++}
++
++:host([view-mode='list']) {
++  height: auto;
++  min-height: 0;
+ }
+ 
+ .history-cards {
+   margin-block-start: var(--first-card-padding-top);
+ }
+ 
+-dialog [slot=body] {
+-  white-space: pre-wrap;
++:host([is-empty]) {
++  padding-block: 80px;
++}
++
++#timelineWrapper {
++  display: flex;
++  flex-direction: column;
++  flex: 1;
++  min-height: 0;
++  overflow: hidden;
++  border-radius: 16px;
++  margin: 4px 16px 16px;
++  border: 1px solid var(--tl-card-border);
++  background-color: var(--md-background-color, transparent);
++  background-image:
++      linear-gradient(to right, var(--tl-grid-line) 1px, transparent 1px),
++      linear-gradient(to bottom, var(--tl-grid-line) 1px, transparent 1px);
++  background-size: 56px 56px;
++}
++
++#timelineRuler {
++  align-items: center;
++  backdrop-filter: blur(10px);
++  border-bottom: 1px solid var(--tl-card-border);
++  display: flex;
++  gap: 8px;
++  justify-content: space-between;
++  padding: 10px 14px;
++  z-index: 2;
++}
++
++#timelineRulerDates {
++  display: flex;
++  flex: 1;
++  gap: 8px;
++  overflow-x: auto;
++  scrollbar-width: none;
++}
++
++#timelineRulerDates::-webkit-scrollbar {
++  display: none;
++}
++
++.ruler-day-pill {
++  align-items: center;
++  background: var(--tl-card-bg);
++  border: 1px solid var(--tl-card-border);
++  border-radius: 999px;
++  color: var(--cr-primary-text-color);
++  cursor: pointer;
++  display: inline-flex;
++  flex-shrink: 0;
++  font-family: inherit;
++  font-size: 12px;
++  font-weight: 500;
++  gap: 7px;
++  padding: 5px 12px;
++  transition: transform 140ms ease, border-color 140ms ease;
++}
++
++.ruler-day-pill:hover {
++  transform: translateY(-1px);
++  border-color: var(--slot-accent, var(--tl-accent-2));
++}
++
++.ruler-day-dot {
++  background: var(--slot-accent, var(--tl-accent-2));
++  border-radius: 50%;
++  height: 8px;
++  width: 8px;
++}
++
++#timelineNavControls {
++  display: flex;
++  flex-shrink: 0;
++  gap: 2px;
++}
++
++#timelineStage {
++  align-items: center;
++  display: flex;
++  flex: 1;
++  overflow-x: auto;
++  overflow-y: hidden;
++  padding: 16px 36px;
++  position: relative;
++  scroll-behavior: smooth;
+ }
+ 
+-/* Chunks are created by cr-infinite-list to improve performance. An
+- * overflow-clip-margin is needed to show the shadows around each card. */
+-.chunk {
+-  overflow-clip-margin: 8px;
++#timelineTrack {
++  align-items: stretch;
++  display: inline-flex;
++  flex: 0 0 auto;
++  height: 100%;
++  min-height: 410px;
++  min-width: 100%;
++  position: relative;
++  width: max-content;
++}
++
++#timelineAxis {
++  background: linear-gradient(
++      90deg,
++      #f07b4f 0%,
++      #e5a03b 18%,
++      #23b574 38%,
++      #14b8a6 58%,
++      #5b7cfa 78%,
++      #a16ae8 100%);
++  border-radius: 999px;
++  height: 5px;
++  left: 0;
++  opacity: 0.9;
++  position: absolute;
++  right: 0;
++  top: 50%;
++  transform: translateY(-50%);
++  z-index: 1;
++}
++
++.timeline-slot,
++[data-accent='0'] {
++  --slot-accent: var(--tl-accent-0);
++  --slot-soft: var(--tl-accent-0-soft);
++}
++
++[data-accent='1'] {
++  --slot-accent: var(--tl-accent-1);
++  --slot-soft: var(--tl-accent-1-soft);
++}
++
++[data-accent='2'] {
++  --slot-accent: var(--tl-accent-2);
++  --slot-soft: var(--tl-accent-2-soft);
++}
++
++[data-accent='3'] {
++  --slot-accent: var(--tl-accent-3);
++  --slot-soft: var(--tl-accent-3-soft);
++}
++
++[data-accent='4'] {
++  --slot-accent: var(--tl-accent-4);
++  --slot-soft: var(--tl-accent-4-soft);
++}
++
++[data-accent='5'] {
++  --slot-accent: var(--tl-accent-5);
++  --slot-soft: var(--tl-accent-5-soft);
++}
++
++.timeline-slot {
++  display: flex;
++  flex-direction: column;
++  flex-shrink: 0;
++  margin-inline-end: 18px;
++  position: relative;
++  width: 244px;
++  z-index: 2;
++}
++
++.timeline-half {
++  display: flex;
++  flex: 1;
++  flex-direction: column;
++  min-height: 0;
++}
++
++.timeline-top-half {
++  justify-content: flex-end;
++  padding-bottom: 10px;
++}
++
++.timeline-bottom-half {
++  justify-content: flex-start;
++  padding-top: 10px;
++}
++
++.timeline-node-row {
++  align-items: center;
++  display: flex;
++  flex-direction: column;
++  height: 28px;
++  justify-content: center;
++  position: relative;
++}
++
++.timeline-node {
++  background: var(--slot-accent);
++  border: 3px solid var(--md-background-color, #fff);
++  border-radius: 50%;
++  box-shadow: 0 0 0 3px var(--slot-soft), 0 3px 10px rgba(0, 0, 0, 0.18);
++  height: 14px;
++  position: relative;
++  transition: transform 150ms ease;
++  width: 14px;
++  z-index: 3;
++}
++
++.timeline-slot:hover .timeline-node {
++  transform: scale(1.22);
++}
++
++.timeline-stem {
++  background: var(--tl-stem-color);
++  height: 16px;
++  left: 50%;
++  position: absolute;
++  transform: translateX(-50%);
++  width: 2px;
++}
++
++.stem-top {
++  bottom: 18px;
++}
++
++.stem-bottom {
++  top: 18px;
++}
++
++.timeline-axis-meta {
++  align-items: center;
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  padding-block: 4px;
++}
++
++.timeline-time-label {
++  color: var(--cr-secondary-text-color);
++  font-size: 11px;
++  font-weight: 500;
++}
++
++.timeline-day-badge {
++  background: var(--slot-soft);
++  border-radius: 999px;
++  color: var(--slot-accent);
++  font-size: 11px;
++  font-weight: 600;
++  padding: 2px 10px;
++}
++
++.timeline-card {
++  backdrop-filter: blur(14px);
++  background: var(--tl-card-bg);
++  border: 1px solid var(--tl-card-border);
++  border-radius: 18px;
++  box-shadow: var(--tl-card-shadow);
++  box-sizing: border-box;
++  cursor: pointer;
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  padding: 14px;
++  transition: transform 160ms ease, box-shadow 160ms ease,
++      border-color 160ms ease;
++  width: 100%;
++}
++
++.timeline-card:hover {
++  border-color: var(--slot-accent);
++  transform: translateY(-2px);
++}
++
++.timeline-slot[selected] .timeline-card {
++  border-color: var(--slot-accent);
++  box-shadow: 0 0 0 2px var(--slot-accent), var(--tl-card-shadow);
++}
++
++.timeline-card-header {
++  align-items: center;
++  display: flex;
++  gap: 8px;
++}
++
++.timeline-favicon {
++  background-position: center;
++  background-repeat: no-repeat;
++  background-size: 18px 18px;
++  border-radius: 6px;
++  flex-shrink: 0;
++  height: 22px;
++  width: 22px;
++}
++
++.timeline-card-title {
++  color: var(--cr-primary-text-color);
++  flex: 1;
++  font-size: 13px;
++  font-weight: 600;
++  line-height: 1.35;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.timeline-card-actions {
++  align-items: center;
++  display: flex;
++  flex-shrink: 0;
++  gap: 2px;
++  opacity: 0;
++  transition: opacity 120ms ease;
++}
++
++.timeline-card:hover .timeline-card-actions,
++.timeline-card:focus-within .timeline-card-actions,
++.timeline-slot[selected] .timeline-card-actions {
++  opacity: 1;
++}
++
++.timeline-more-btn {
++  --cr-icon-button-size: 26px;
++  --cr-icon-button-icon-size: 16px;
++  margin: 0;
++}
++
++.timeline-card-domain {
++  color: var(--cr-secondary-text-color);
++  font-size: 12px;
++  overflow: hidden;
++  padding-inline-start: 30px;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.timeline-card-footer {
++  align-items: center;
++  display: flex;
++  justify-content: space-between;
++  margin-top: 2px;
++}
++
++.timeline-open-pill {
++  align-items: center;
++  background: linear-gradient(90deg, var(--slot-accent), var(--slot-soft));
++  border: none;
++  border-radius: 999px;
++  color: #fff;
++  cursor: pointer;
++  display: inline-flex;
++  flex: 1;
++  font-family: inherit;
++  font-size: 12px;
++  font-weight: 600;
++  justify-content: space-between;
++  padding: 6px 12px;
++  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
++  transition: filter 140ms ease;
++}
++
++.timeline-open-pill:hover {
++  filter: brightness(1.08);
++}
++
++.timeline-end-slot {
++  align-items: center;
++  display: flex;
++  flex-direction: column;
++  flex-shrink: 0;
++  padding-inline: 24px 40px;
++  position: relative;
++  z-index: 2;
++}
++
++.end-node {
++  --slot-accent: var(--tl-accent-3);
++  --slot-soft: var(--tl-accent-3-soft);
++}
++
++.timeline-load-more-btn {
++  align-items: center;
++  background: var(--tl-card-bg);
++  border: 1px solid var(--tl-card-border);
++  border-radius: 999px;
++  color: var(--cr-primary-text-color);
++  cursor: pointer;
++  display: inline-flex;
++  font-family: inherit;
++  font-size: 12px;
++  font-weight: 600;
++  gap: 4px;
++  padding: 6px 14px;
++}
++
++.timeline-load-more-btn:hover {
++  border-color: var(--tl-accent-3);
++}
++
++.timeline-end-label {
++  color: var(--cr-secondary-text-color);
++  font-size: 12px;
++  font-weight: 500;
++}
++
++dialog [slot=body] {
++  white-space: pre-wrap;
+ }
+diff --git a/chrome/browser/resources/history/history_list.html.ts b/chrome/browser/resources/history/history_list.html.ts
+index 8289ab3ef8..3d9bbc7e60 100644
+--- a/chrome/browser/resources/history/history_list.html.ts
++++ b/chrome/browser/resources/history/history_list.html.ts
+@@ -13,6 +13,7 @@ import type {HistoryListElement} from './history_list.js';
+ 
+ export interface TemplatizedDomNodes {
+   infiniteList: CrInfiniteListElement<HistoryEntry>;
++  timelineStage: HTMLElement;
+ }
+ 
+ export function getHtml(this: HistoryListElement) {
+@@ -25,11 +26,177 @@ export function getHtml(this: HistoryListElement) {
+   ${this.noResultsMessage_()}
+ </div>
+ 
++<div id="timelineWrapper"
++    ?hidden="${!this.hasResults_() || !this.isTimelineView_()}">
++  <div id="timelineRuler">
++    <div id="timelineRulerDates">
++      ${this.getTimelineDays_().map(item => html`
++        <button class="ruler-day-pill" data-accent="${item.colorIndex}"
++            data-index="${item.index}"
++            @click="${this.onRulerDayClick_}">
++          <span class="ruler-day-dot"></span>
++          <span class="ruler-day-label">${item.label}</span>
++        </button>
++      `)}
++    </div>
++    <div id="timelineNavControls">
++      <cr-icon-button id="timelinePrevBtn" iron-icon="cr:chevron-left"
++          title="Scroll earlier"
++          @click="${this.onTimelinePrevClick_}">
++      </cr-icon-button>
++      <cr-icon-button id="timelineNextBtn" iron-icon="cr:chevron-right"
++          title="Scroll later"
++          @click="${this.onTimelineNextClick_}">
++      </cr-icon-button>
++    </div>
++  </div>
++
++  <div id="timelineStage"
++      @wheel="${this.onTimelineWheel_}"
++      @scroll="${this.onTimelineScroll_}">
++    <div id="timelineTrack">
++      <div id="timelineAxis" aria-hidden="true"></div>
++      ${this.historyData_.map((item: HistoryEntry, index: number) => html`
++        <div class="timeline-slot" data-index="${index}"
++            data-side="${this.getSlotSide_(index)}"
++            data-accent="${this.getDayColorIndex_(item, index)}"
++            ?selected="${item.selected}">
++          <div class="timeline-half timeline-top-half">
++            <div class="timeline-card"
++                ?hidden="${!this.isSlotTop_(index)}"
++                data-index="${index}"
++                data-accent="${this.getDayColorIndex_(item, index)}"
++                @click="${this.onTimelineCardClick_}">
++              <div class="timeline-card-header">
++                <div class="timeline-favicon"
++                    style="${this.getFaviconStyle_(item.url)}"></div>
++                <history-searched-label class="timeline-card-title"
++                    title="${item.title}"
++                    search-term="${this.searchedTerm}">
++                </history-searched-label>
++                <div class="timeline-card-actions">
++                  ${this.canDeleteHistory_ ? html`
++                    <cr-checkbox .checked="${item.selected}"
++                        class="no-label"
++                        data-index="${index}"
++                        @click="${this.onTimelineCheckboxClick_}"
++                        @change="${this.onTimelineCheckboxChange_}">
++                    </cr-checkbox>
++                  ` : ''}
++                  <cr-icon-button class="timeline-more-btn"
++                      iron-icon="cr:more-vert"
++                      data-index="${index}"
++                      title="$i18n{actionMenuDescription}"
++                      @click="${this.onTimelineMenuClick_}">
++                  </cr-icon-button>
++                </div>
++              </div>
++              <div class="timeline-card-domain">${item.domain}</div>
++              <div class="timeline-card-footer">
++                <button class="timeline-open-pill" type="button"
++                    data-index="${index}"
++                    @click="${this.onTimelinePillClick_}">
++                  <span>${item.readableTimestamp}</span>
++                  <span>›</span>
++                </button>
++              </div>
++            </div>
++            <div class="timeline-axis-meta"
++                ?hidden="${this.isSlotTop_(index)}">
++              ${this.isCardStart_(item, index) ? html`
++                <span class="timeline-day-badge">${item.dateRelativeDay}</span>
++              ` : ''}
++              <span class="timeline-time-label">${item.readableTimestamp}</span>
++            </div>
++          </div>
++
++          <div class="timeline-node-row">
++            <div class="timeline-stem stem-top"
++                ?hidden="${!this.isSlotTop_(index)}"></div>
++            <div class="timeline-node" title="${item.readableTimestamp}"></div>
++            <div class="timeline-stem stem-bottom"
++                ?hidden="${this.isSlotTop_(index)}"></div>
++          </div>
++
++          <div class="timeline-half timeline-bottom-half">
++            <div class="timeline-card"
++                ?hidden="${this.isSlotTop_(index)}"
++                data-index="${index}"
++                data-accent="${this.getDayColorIndex_(item, index)}"
++                @click="${this.onTimelineCardClick_}">
++              <div class="timeline-card-header">
++                <div class="timeline-favicon"
++                    style="${this.getFaviconStyle_(item.url)}"></div>
++                <history-searched-label class="timeline-card-title"
++                    title="${item.title}"
++                    search-term="${this.searchedTerm}">
++                </history-searched-label>
++                <div class="timeline-card-actions">
++                  ${this.canDeleteHistory_ ? html`
++                    <cr-checkbox .checked="${item.selected}"
++                        class="no-label"
++                        data-index="${index}"
++                        @click="${this.onTimelineCheckboxClick_}"
++                        @change="${this.onTimelineCheckboxChange_}">
++                    </cr-checkbox>
++                  ` : ''}
++                  <cr-icon-button class="timeline-more-btn"
++                      iron-icon="cr:more-vert"
++                      data-index="${index}"
++                      title="$i18n{actionMenuDescription}"
++                      @click="${this.onTimelineMenuClick_}">
++                  </cr-icon-button>
++                </div>
++              </div>
++              <div class="timeline-card-domain">${item.domain}</div>
++              <div class="timeline-card-footer">
++                <button class="timeline-open-pill" type="button"
++                    data-index="${index}"
++                    @click="${this.onTimelinePillClick_}">
++                  <span>${item.readableTimestamp}</span>
++                  <span>›</span>
++                </button>
++              </div>
++            </div>
++            <div class="timeline-axis-meta"
++                ?hidden="${!this.isSlotTop_(index)}">
++              ${this.isCardStart_(item, index) ? html`
++                <span class="timeline-day-badge">${item.dateRelativeDay}</span>
++              ` : ''}
++              <span class="timeline-time-label">${item.readableTimestamp}</span>
++            </div>
++          </div>
++        </div>
++      `)}
++      <div class="timeline-end-slot">
++        <div class="timeline-half timeline-top-half"></div>
++        <div class="timeline-node-row">
++          <div class="timeline-node end-node"></div>
++        </div>
++        <div class="timeline-half timeline-bottom-half">
++          <span class="timeline-end-label"
++              ?hidden="${!this.queryState.querying}">Loading…</span>
++          <button class="timeline-load-more-btn"
++              ?hidden="${this.queryState.querying || this.resultLoadingDisabled_}"
++              @click="${this.onTimelineLoadMoreClick_}">
++            Earlier
++            <cr-icon icon="cr:chevron-right"></cr-icon>
++          </button>
++          <span class="timeline-end-label"
++              ?hidden="${this.queryState.querying || !this.resultLoadingDisabled_}">
++            Beginning
++          </span>
++        </div>
++      </div>
++    </div>
++  </div>
++</div>
++
+ <cr-infinite-list id="infiniteList" class="history-cards"
+     .items="${this.historyData_}" item-size="36" chunk-size="50" role="grid"
+-    aria-rowcount="${this.historyData_.length}" ?hidden="${!this.hasResults_()}"
++    aria-rowcount="${this.historyData_.length}"
++    ?hidden="${!this.hasResults_() || this.isTimelineView_()}"
+     .scrollTarget="${this.scrollTarget}" .scrollOffset="${this.scrollOffset}"
+-    @restore-list-focus="${this.onRestoreListFocus_}"
+     @viewport-filled="${this.onViewportFilled_}"
+     .template="${(item: HistoryEntry, index: number, tabindex: number) =>
+     html`
+@@ -37,16 +204,10 @@ export function getHtml(this: HistoryListElement) {
+           ?selected="${item.selected}"
+           ?is-card-start="${this.isCardStart_(item, index)}"
+           ?is-card-end="${this.isCardEnd_(item, index)}"
+-          ?is-card-collapsed="${this.isCardCollapsed_(item)}"
+-          ?has-time-gap="${this.needsTimeGap_(item, index)}"
+           ?is-search="${this.searchedTerm !== ''}"
+           .searchTerm="${this.searchedTerm}"
+           .numberOfItems="${this.historyData_.length}" .index="${index}"
+-          .focusRowIndex="${index}" .listTabIndex="${tabindex}"
+-          .lastFocused="${this.lastFocused_}"
+-          @last-focused-changed="${this.onLastFocusedChanged_}"
+-          .listBlurred="${this.listBlurred_}"
+-          @list-blurred-changed="${this.onListBlurredChanged_}">
++          .focusRowIndex="${index}" .listTabIndex="${tabindex}">
+       </history-item>
+     `}">
+ </cr-infinite-list>
+diff --git a/chrome/browser/resources/history/history_list.ts b/chrome/browser/resources/history/history_list.ts
+index c6813028c4..a9e0f017b2 100644
+--- a/chrome/browser/resources/history/history_list.ts
++++ b/chrome/browser/resources/history/history_list.ts
+@@ -4,11 +4,15 @@
+ 
+ import 'chrome://resources/cr_elements/cr_action_menu/cr_action_menu.js';
+ import 'chrome://resources/cr_elements/cr_button/cr_button.js';
++import 'chrome://resources/cr_elements/cr_checkbox/cr_checkbox.js';
+ import 'chrome://resources/cr_elements/cr_dialog/cr_dialog.js';
++import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
++import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
+ import 'chrome://resources/cr_elements/cr_infinite_list/cr_infinite_list.js';
+ import 'chrome://resources/cr_elements/cr_lazy_render/cr_lazy_render_lit.js';
+ import 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
+ import './history_item.js';
++import './searched_label.js';
+ 
+ import type {HistoryEntry, HistoryQuery, PageCallbackRouter, QueryState} from 'chrome://resources/cr_components/history/history.mojom-webui.js';
+ import {OpenConversationResult, OpenConversationSource, TimePeriodOptionId} from 'chrome://resources/cr_components/history/history.mojom-webui.js';
+@@ -20,13 +24,13 @@ import type {CrLazyRenderLitElement} from 'chrome://resources/cr_elements/cr_laz
+ import type {CrToastElement} from 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {assert} from 'chrome://resources/js/assert.js';
++import {getFaviconForPageURL} from 'chrome://resources/js/icon.js';
+ import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {BrowserProxyImpl} from './browser_proxy.js';
+-import {BROWSING_GAP_TIME, VisitContextMenuAction} from './constants.js';
+-import type {HistoryItemElement} from './history_item.js';
++import {VisitContextMenuAction} from './constants.js';
+ import {getCss} from './history_list.css.js';
+ import {getHtml} from './history_list.html.js';
+ import {eventToClickModifiers} from './mouse_event_util.js';
+@@ -52,6 +56,7 @@ export interface HistoryListElement {
+   $: {
+     errorToast: CrToastElement,
+     infiniteList: CrInfiniteListElement<HistoryEntry>,
++    timelineStage: HTMLElement,
+     dialog: CrLazyRenderLitElement<CrDialogElement>,
+     noResults: HTMLElement,
+     sharedMenu: CrLazyRenderLitElement<CrActionMenuElement>,
+@@ -98,10 +103,6 @@ export class HistoryListElement extends HistoryListElementBase {
+       // An array of history entries in reverse chronological order.
+       historyData_: {type: Array},
+ 
+-      lastFocused_: {type: Object},
+-
+-      listBlurred_: {type: Boolean},
+-
+       lastSelectedIndex: {type: Number},
+ 
+       pendingDelete: {
+@@ -123,6 +124,11 @@ export class HistoryListElement extends HistoryListElementBase {
+         type: Boolean,
+         reflect: true,
+       },
++
++      viewMode: {
++        type: String,
++        reflect: true,
++      },
+     };
+   }
+ 
+@@ -140,17 +146,16 @@ export class HistoryListElement extends HistoryListElementBase {
+       this.onScrollOrResize_();
+     }
+   });
+-  private accessor resultLoadingDisabled_: boolean = false;
++  protected accessor resultLoadingDisabled_: boolean = false;
+   private scrollDebounce_: number = 200;
+   private scrollListener_: EventListener = () => this.onScrollOrResize_();
+   private scrollTimeout_: number|null = null;
+   accessor isActive: boolean = true;
+   accessor isEmpty: boolean = false;
++  accessor viewMode: 'timeline'|'list' = 'timeline';
+   accessor searchedTerm: string = '';
+   accessor selectedItems: Set<number> = new Set();
+   accessor pendingDelete: boolean = false;
+-  protected accessor lastFocused_: HTMLElement|null = null;
+-  protected accessor listBlurred_: boolean = false;
+   accessor lastSelectedIndex: number = -1;
+   accessor queryState: QueryState = {
+     incremental: false,
+@@ -353,7 +358,11 @@ export class HistoryListElement extends HistoryListElementBase {
+   }
+ 
+   fillCurrentViewport() {
+-    this.$.infiniteList.fillCurrentViewport();
++    if (!this.isTimelineView_()) {
++      this.$.infiniteList?.fillCurrentViewport();
++    } else {
++      this.onViewportFilled_();
++    }
+   }
+ 
+   openSelected() {
+@@ -491,38 +500,31 @@ export class HistoryListElement extends HistoryListElementBase {
+    * trigger loading more by scrolling, so request more results directly.
+    */
+   private loadMoreIfListNotScrollable_() {
+-    if (!this.isActive || this.historyData_.length === 0) {
++    if (!this.isActive || this.resultLoadingDisabled_ ||
++        this.historyData_.length === 0) {
+       return;
+     }
+ 
+-    const listRect = this.$.infiniteList.getBoundingClientRect();
+-    if (listRect.height === 0) {
+-      // The list has not been laid out yet (e.g. it is hidden).
++    if (!this.isTimelineView_()) {
++      const listRect = this.$.infiniteList?.getBoundingClientRect();
++      if (!listRect || listRect.height === 0) {
++        return;
++      }
++      const viewportBottom = Math.min(
++          this.scrollTarget.getBoundingClientRect().bottom, window.innerHeight);
++      if (listRect.bottom <= viewportBottom) {
++        this.loadMoreHistory_();
++      }
+       return;
+     }
+ 
+-    // Use on-screen positions, not scrollHeight. `scrollTarget` may be <html>
+-    // or <body>, which never scroll here, so scrollHeight would say the list
+-    // fits even when it doesn't. Limit the result to window.innerHeight so the
+-    // check doesn't rely on CSS sizing <html> to the screen. Without that CSS
+-    // (e.g. in tests), <html> grows with its content and we'd keep loading
+-    // results the user doesn't need.
+-    const viewportBottom = Math.min(
+-        this.scrollTarget.getBoundingClientRect().bottom, window.innerHeight);
+-    let contentBottom = listRect.bottom;
+-    if (this.collapsedDays_.size > 0) {
+-      const visibleItems = this.shadowRoot.querySelectorAll<HTMLElement>(
+-          'history-item:not([is-card-collapsed]), history-item[is-card-start]');
+-      const lastVisible = visibleItems[visibleItems.length - 1];
+-      if (lastVisible) {
+-        contentBottom = lastVisible.getBoundingClientRect().bottom;
+-      }
+-    }
+-    if (contentBottom > viewportBottom) {
++    const stage = this.$.timelineStage;
++    if (!stage || stage.clientWidth === 0) {
+       return;
+     }
+-
+-    this.loadMoreHistory_();
++    if (stage.scrollWidth - stage.scrollLeft - stage.clientWidth < 400) {
++      this.loadMoreHistory_();
++    }
+   }
+ 
+   private onOpenMenu_(e: OpenMenuEvent) {
+@@ -666,11 +668,11 @@ export class HistoryListElement extends HistoryListElementBase {
+       }
+ 
+       if (this.historyData_.length > 0) {
+-        setTimeout(async () => {
+-          const item = await this.$.infiniteList.ensureItemRendered(
+-                           Math.min(this.historyData_.length - 1, index)) as
+-              HistoryItemElement;
+-          item.focusOnMenuButton();
++        setTimeout(() => {
++          const targetIdx = Math.min(this.historyData_.length - 1, index);
++          const btn = this.shadowRoot.querySelector<HTMLElement>(
++              `.timeline-slot[data-index="${targetIdx}"] .timeline-more-btn`);
++          btn?.focus();
+         }, 1);
+       }
+     });
+@@ -732,38 +734,6 @@ export class HistoryListElement extends HistoryListElementBase {
+     return item.dateRelativeDay;
+   }
+ 
+-  protected isCardCollapsed_(item: HistoryEntry): boolean {
+-    if (!item || !this.isCollapsibleDayCardsEnabled_()) {
+-      return false;
+-    }
+-    return this.collapsedDays_.has(this.getCardKey_(item));
+-  }
+-
+-  /**
+-   * Check whether the time difference between the given history item and the
+-   * next one is large enough for a spacer to be required.
+-   */
+-  protected needsTimeGap_(_item: HistoryEntry, index: number): boolean {
+-    const length = this.historyData_.length;
+-    if (index === undefined || index >= length - 1 || length === 0) {
+-      return false;
+-    }
+-
+-    const currentItem = this.historyData_[index]!;
+-    if (this.isCardCollapsed_(currentItem)) {
+-      return false;
+-    }
+-
+-    const nextItem = this.historyData_[index + 1]!;
+-
+-    if (this.searchedTerm) {
+-      return currentItem.dateShort !== nextItem.dateShort;
+-    }
+-
+-    return currentItem.time - nextItem.time > BROWSING_GAP_TIME &&
+-        currentItem.dateRelativeDay === nextItem.dateRelativeDay;
+-  }
+-
+   /**
+    * True if the given item is the beginning of a new card.
+    * @param i Index of |item| within |historyData_|.
+@@ -778,24 +748,20 @@ export class HistoryListElement extends HistoryListElementBase {
+         this.historyData_[i - 1]!.dateRelativeDay;
+   }
+ 
+-  /**
+-   * True if the given item is the end of a card.
+-   * @param i Index of |item| within |historyData_|.
+-   */
+   protected isCardEnd_(_item: HistoryEntry, i: number): boolean {
+     const length = this.historyData_.length;
+     if (length === 0 || i > length - 1) {
+       return false;
+     }
+-    const currentItem = this.historyData_[i]!;
+-    if (this.isCardCollapsed_(currentItem)) {
+-      return this.isCardStart_(currentItem, i);
+-    }
+     return i === length - 1 ||
+         this.historyData_[i]!.dateRelativeDay !==
+         this.historyData_[i + 1]!.dateRelativeDay;
+   }
+ 
++  protected isTimelineView_(): boolean {
++    return this.viewMode !== 'list';
++  }
++
+   protected hasResults_(): boolean {
+     return this.historyData_.length > 0;
+   }
+@@ -911,16 +877,150 @@ export class HistoryListElement extends HistoryListElementBase {
+     this.fire('scroll-timeout-for-test');
+   }
+ 
+-  protected onLastFocusedChanged_(e: CustomEvent<{value: HTMLElement | null}>) {
+-    this.lastFocused_ = e.detail.value;
++  protected getTimelineDays_():
++      Array<{label: string, index: number, colorIndex: number}> {
++    const days: Array<{label: string, index: number, colorIndex: number}> = [];
++    let lastDay = '';
++    for (let i = 0; i < this.historyData_.length; i++) {
++      const day = this.historyData_[i]!.dateRelativeDay;
++      if (day !== lastDay) {
++        days.push({label: day, index: i, colorIndex: days.length % 6});
++        lastDay = day;
++      }
++    }
++    return days;
++  }
++
++  protected getDayColorIndex_(item: HistoryEntry, _index: number): number {
++    let dayIdx = -1;
++    let lastDay = '';
++    for (let i = 0; i < this.historyData_.length; i++) {
++      const day = this.historyData_[i]!.dateRelativeDay;
++      if (day !== lastDay) {
++        dayIdx++;
++        lastDay = day;
++      }
++      if (day === item.dateRelativeDay) {
++        return dayIdx % 6;
++      }
++    }
++    return 0;
++  }
++
++  protected onRulerDayClick_(e: Event) {
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    if (!Number.isNaN(index)) {
++      this.scrollToTimelineIndex_(index);
++    }
++  }
++
++  protected onTimelinePrevClick_() {
++    this.scrollTimelineBy_(-420);
++  }
++
++  protected onTimelineNextClick_() {
++    this.scrollTimelineBy_(420);
++  }
++
++  protected onTimelineLoadMoreClick_() {
++    this.loadMoreHistory_();
++  }
++
++  private scrollToTimelineIndex_(index: number) {
++    const slot = this.shadowRoot.querySelector<HTMLElement>(
++        `.timeline-slot[data-index="${index}"]`);
++    if (slot) {
++      slot.scrollIntoView({behavior: 'smooth', inline: 'center', block: 'nearest'});
++    }
++  }
++
++  private scrollTimelineBy_(delta: number) {
++    this.$.timelineStage?.scrollBy({left: delta, behavior: 'smooth'});
++  }
++
++  protected onTimelineWheel_(e: WheelEvent) {
++    const stage = this.$.timelineStage;
++    if (!stage) {
++      return;
++    }
++    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
++      stage.scrollLeft += e.deltaY;
++      e.preventDefault();
++    }
++  }
++
++  protected onTimelineScroll_() {
++    const stage = this.$.timelineStage;
++    if (!stage || this.resultLoadingDisabled_ || this.queryState.querying) {
++      return;
++    }
++    if (stage.scrollWidth - stage.scrollLeft - stage.clientWidth < 400) {
++      this.loadMoreHistory_();
++    }
++  }
++
++  protected isSlotTop_(index: number): boolean {
++    return index % 2 === 0;
++  }
++
++  protected getSlotSide_(index: number): string {
++    return index % 2 === 0 ? 'top' : 'bottom';
++  }
++
++  protected getFaviconStyle_(url: string): string {
++    return `background-image: ${getFaviconForPageURL(url, false, '', 24)}`;
++  }
++
++  protected onTimelinePillClick_(e: MouseEvent) {
++    e.stopPropagation();
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    const item = this.historyData_[index];
++    if (item) {
++      this.openTimelineItem_(e, item);
++    }
++  }
++
++  private openTimelineItem_(e: MouseEvent, item: HistoryEntry) {
++    const modifiers = eventToClickModifiers(e);
++    if (modifiers.middleButton || modifiers.ctrlKey || modifiers.metaKey) {
++      window.open(item.url, '_blank');
++    } else {
++      window.location.href = item.url;
++    }
++  }
++
++  protected onTimelineCardClick_(e: MouseEvent) {
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    const item = this.historyData_[index];
++    if (!item) {
++      return;
++    }
++    if (this.selectedItems.size > 0 || e.shiftKey) {
++      this.fire('history-checkbox-select', {index, shiftKey: e.shiftKey});
++      return;
++    }
++    this.openTimelineItem_(e, item);
++  }
++
++  protected onTimelineCheckboxClick_(e: MouseEvent) {
++    e.stopPropagation();
+   }
+ 
+-  protected onListBlurredChanged_(e: CustomEvent<{value: boolean}>) {
+-    this.listBlurred_ = e.detail.value;
++  protected onTimelineCheckboxChange_(e: CustomEvent<{value: boolean}>) {
++    const index = Number((e.currentTarget as HTMLElement).dataset['index']);
++    if (!Number.isNaN(index)) {
++      this.fire('history-checkbox-select', {index, shiftKey: false});
++    }
+   }
+ 
+-  protected onRestoreListFocus_() {
+-    this.listBlurred_ = false;
++  protected onTimelineMenuClick_(e: MouseEvent) {
++    e.stopPropagation();
++    const target = e.currentTarget as HTMLElement;
++    const index = Number(target.dataset['index']);
++    const item = this.historyData_[index];
++    if (item) {
++      this.fire('open-menu', {index, item, target});
++    }
+   }
+ 
+   private getSelectedEntries_(): HistoryEntry[] {
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 index 8755288ddf..60756b845f 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
@@ -3410,6 +4969,28 @@ index 0b7edd52cc..71a3919feb 100644
  }
  
  declare global {
+diff --git a/chrome/browser/resources/settings/icons.html.ts b/chrome/browser/resources/settings/icons.html.ts
+index 3793244706..a77a36ec7c 100644
+--- a/chrome/browser/resources/settings/icons.html.ts
++++ b/chrome/browser/resources/settings/icons.html.ts
+@@ -33,7 +33,7 @@ NOTE: Chrome OS icons go in ./chromeos/os_icons.html.
+       <g id="button-auto"><path d="M10 10Zm-6.5 4c-.414 0-.766-.148-1.059-.441A1.443 1.443 0 0 1 2 12.5v-5c0-.414.148-.766.441-1.059A1.443 1.443 0 0 1 3.5 6h6.25c.21 0 .39.07.535.215.145.14.215.32.215.531 0 .211-.07.39-.215.535a.73.73 0 0 1-.535.219H3.5v5h13v-2.25c0-.21.07-.39.215-.535a.713.713 0 0 1 .531-.215c.211 0 .39.07.535.215a.73.73 0 0 1 .219.535v2.25c0 .414-.148.766-.441 1.059A1.443 1.443 0 0 1 16.5 14Zm12-6c-.082 0-.14-.043-.168-.125a4.242 4.242 0 0 0-1.156-2.05 4.325 4.325 0 0 0-2.059-1.165C12.04 4.637 12 4.582 12 4.5c0-.098.043-.152.125-.168a4.242 4.242 0 0 0 2.05-1.156 4.325 4.325 0 0 0 1.165-2.059c.023-.078.078-.117.16-.117.098 0 .152.043.168.125a4.414 4.414 0 0 0 1.168 2.043c.574.574 1.254.96 2.047 1.168.078.012.117.066.117.164 0 .082-.043.14-.125.168a4.242 4.242 0 0 0-2.05 1.156 4.286 4.286 0 0 0-1.16 2.059c-.013.078-.067.117-.165.117Zm0 0"></path></g>
+       <g id="chat-spark"><path d="M5.75 12h5.5c.21 0 .39-.07.54-.21a.71.71 0 0 0 .22-.53c0-.21-.07-.39-.21-.53a.73.73 0 0 0-.53-.22h-5.5c-.21 0-.39.07-.53.22a.71.71 0 0 0-.21.53c0 .21.07.39.22.54A.73.73 0 0 0 5.75 12Zm0-2.75h6.5c.21 0 .39-.07.54-.21A.71.71 0 0 0 13 8.5c0-.21-.07-.39-.21-.53a.73.73 0 0 0-.53-.22h-6.5c-.21 0-.39.07-.53.22A.71.71 0 0 0 5 8.5c0 .21.07.39.22.54a.73.73 0 0 0 .54.22Zm0-2.75h4c.21 0 .39-.07.54-.21a.71.71 0 0 0 .22-.53c0-.21-.07-.39-.21-.53A.73.73 0 0 0 9.75 5h-4c-.21 0-.39.07-.53.22A.71.71 0 0 0 5 5.75c0 .21.07.39.22.54a.73.73 0 0 0 .54.22ZM2.47 16.87a.66.66 0 0 1-.34-.25.72.72 0 0 1-.12-.42V3.5c0-.4.15-.75.44-1.05C2.73 2.15 3.09 2 3.5 2h6.25c.21 0 .39.07.54.22.14.14.22.32.22.53 0 .21-.07.39-.21.54a.73.73 0 0 1-.53.22H3.5v10.88l.88-.87H16.5v-3.25c0-.21.07-.39.22-.53a.71.71 0 0 1 .53-.21c.21 0 .39.07.54.22a.73.73 0 0 1 .22.54v3.25c0 .41-.15.77-.45 1.06A1.45 1.45 0 0 1 16.5 15H5l-1.73 1.73a.66.66 0 0 1-.38.2.77.77 0 0 1-.42-.06ZM15.5 8c-.08 0-.14-.04-.17-.12a4.24 4.24 0 0 0-1.16-2.05 4.33 4.33 0 0 0-2.06-1.16C12.04 4.64 12 4.58 12 4.5c0-.1.04-.15.13-.17a4.24 4.24 0 0 0 2.05-1.16 4.33 4.33 0 0 0 1.17-2.06c.02-.08.08-.12.16-.12.1 0 .15.04.17.13a4.41 4.41 0 0 0 1.17 2.04c.57.57 1.25.96 2.05 1.17.08.01.12.07.12.16 0 .08-.04.14-.12.17a4.24 4.24 0 0 0-2.05 1.16 4.29 4.29 0 0 0-1.16 2.06c-.01.08-.07.12-.16.12Z"></path></g>
+       <g id="checklist"><path d="m4.813 13.375 3.019-3.02a.729.729 0 0 1 1.063 0 .752.752 0 0 1 0 1.082l-3.54 3.543a.7.7 0 0 1-.52.227.72.72 0 0 1-.522-.227L2.52 13.187a.718.718 0 0 1-.227-.519.72.72 0 0 1 .227-.523.73.73 0 0 1 .53-.227c.204 0 .384.078.54.234Zm.019-6.5 3-3a.76.76 0 0 1 .531-.238.688.688 0 0 1 .532.218.752.752 0 0 1 0 1.082L5.355 8.48a.7.7 0 0 1-.52.227.72.72 0 0 1-.522-.227L2.52 6.687a.702.702 0 0 1-.22-.53.773.773 0 0 1 .243-.532.729.729 0 0 1 1.062 0ZM11.75 14c-.21 0-.39-.07-.535-.215a.713.713 0 0 1-.215-.531c0-.211.07-.39.215-.535a.73.73 0 0 1 .535-.219h5.5c.21 0 .39.07.535.215.145.14.215.32.215.531 0 .211-.07.39-.215.535a.73.73 0 0 1-.535.219Zm0-6.5c-.21 0-.39-.07-.535-.215A.713.713 0 0 1 11 6.754c0-.211.07-.39.215-.535A.73.73 0 0 1 11.75 6h5.5c.21 0 .39.07.535.215.145.14.215.32.215.531 0 .211-.07.39-.215.535a.73.73 0 0 1-.535.219Zm0 0"></path></g>
+-      <g id="chrome-product"><path d="M7.875 12.145c.582.585 1.293.875 2.125.875.832 0 1.543-.29 2.125-.875.582-.582.875-1.29.875-2.125 0-.832-.293-1.54-.875-2.125A2.898 2.898 0 0 0 10 7.02c-.832 0-1.543.293-2.125.875A2.904 2.904 0 0 0 7 10.02c0 .835.293 1.543.875 2.125ZM10 14.52c.152 0 .309-.004.469-.008.16-.008.316-.032.469-.075l-2.043 3.5c-2-.222-3.649-1.09-4.946-2.605C2.65 13.82 2 12.047 2 10.02c0-.598.066-1.184.2-1.758a7.92 7.92 0 0 1 .593-1.7l3.332 5.708c.39.71.93 1.261 1.625 1.656a4.446 4.446 0 0 0 2.25.594Zm0-9c-.984 0-1.863.293-2.637.875a4.597 4.597 0 0 0-1.613 2.25l-2.043-3.54a7.443 7.443 0 0 1 2.762-2.28A7.998 7.998 0 0 1 10 2.02c1.32 0 2.563.312 3.73.937a8.133 8.133 0 0 1 2.875 2.563Zm7.418 1.5c.207.488.355.98.445 1.48.09.5.137 1.008.137 1.52 0 2.152-.695 3.964-2.082 5.43-1.39 1.464-3.16 2.316-5.313 2.55l3.27-5.73c.195-.348.348-.707.457-1.082a4.238 4.238 0 0 0-.145-2.77 4.897 4.897 0 0 0-.855-1.398Zm0 0"></path></g>
++      <g id="chrome-product"><path d="M14.77 5.42C12.84 5.42 11.38 6.52 10 8.26C8.62 6.52 7.16 5.42 5.23 5.42C2.76 5.42 0.83 7.43 0.83 10C0.83 12.57 2.76 14.58 5.23 14.58C7.16 14.58 8.62 13.48 10 11.74C11.38 13.48 12.84 14.58 14.77 14.58C17.24 14.58 19.17 12.57 19.17 10C19.17 7.43 17.24 5.42 14.77 5.42ZM5.23 12.38C3.95 12.38 3.03 11.38 3.03 10C3.03 8.62 3.95 7.62 5.23 7.62C6.52 7.62 7.62 8.62 8.72 10C7.62 11.38 6.52 12.38 5.23 12.38ZM14.77 12.38C13.48 12.38 12.38 11.38 11.28 10C12.38 8.62 13.48 7.62 14.77 7.62C16.05 7.62 16.97 8.62 16.97 10C16.97 11.38 16.05 12.38 14.77 12.38Z"></path></g>
+       <g id="credit-card"><path d="M18 5.5v9c0 .402-.148.754-.441 1.05-.293.302-.645.45-1.059.45h-13c-.402 0-.754-.148-1.05-.45-.302-.296-.45-.648-.45-1.05v-9c0-.402.148-.754.45-1.05.296-.302.648-.45 1.05-.45h13c.414 0 .766.148 1.059.45.293.296.441.648.441 1.05ZM3.5 7h13V5.5h-13Zm0 3v4.5h13V10Zm0 4.5v-9Zm0 0"></path></g>
+       <g id="dashboard"><path d="M11 6.25V3.73c0-.207.07-.382.21-.52a.698.698 0 0 1 .52-.21h4.532a.718.718 0 0 1 .738.73v2.52c0 .21-.07.39-.21.535a.687.687 0 0 1-.52.215h-4.532a.707.707 0 0 1-.531-.215A.753.753 0 0 1 11 6.25Zm-8 4.02V3.73c0-.207.07-.382.215-.52A.742.742 0 0 1 3.754 3H8.27c.195 0 .367.07.511.21A.69.69 0 0 1 9 3.73v6.54a.704.704 0 0 1-.219.511.704.704 0 0 1-.511.219H3.754a.733.733 0 0 1-.54-.219A.7.7 0 0 1 3 10.27Zm8 5.98v-6.5c0-.21.07-.39.21-.535A.687.687 0 0 1 11.73 9h4.532c.215 0 .39.07.531.215A.753.753 0 0 1 17 9.75v6.5c0 .21-.07.39-.21.535a.687.687 0 0 1-.52.215h-4.532a.707.707 0 0 1-.531-.215.753.753 0 0 1-.207-.535Zm-8 0v-2.543c0-.207.07-.379.215-.52a.756.756 0 0 1 .539-.207H8.27c.195 0 .367.07.511.207.145.141.219.313.219.52v2.543a.73.73 0 0 1-.219.535.7.7 0 0 1-.511.215H3.754a.73.73 0 0 1-.54-.215A.727.727 0 0 1 3 16.25ZM4.5 9.5h3v-5h-3Zm8 6h3v-5h-3Zm0-9.98h3V4.5h-3Zm-8 9.98h3v-1.02h-3Zm3-6Zm5-3.98Zm0 4.98Zm-5 3.98Zm0 0"></path></g>
+       <g id="bar-chart"><path d="M13.754 16c-.211 0-.39-.07-.535-.215A.73.73 0 0 1 13 15.25v-4.5c0-.21.07-.39.215-.535A.721.721 0 0 1 13.75 10h1.496c.211 0 .39.07.535.215a.73.73 0 0 1 .219.535v4.5c0 .21-.07.39-.215.535a.721.721 0 0 1-.535.215Zm-4.5 0c-.211 0-.39-.07-.535-.215a.73.73 0 0 1-.219-.535V4.758a.73.73 0 0 1 .215-.54A.725.725 0 0 1 9.25 4h1.496c.211 0 .39.07.535.215a.73.73 0 0 1 .219.535v10.492a.73.73 0 0 1-.215.54.725.725 0 0 1-.535.218Zm-4.5 0c-.211 0-.39-.07-.535-.215A.73.73 0 0 1 4 15.25V8.746c0-.207.07-.383.215-.527A.725.725 0 0 1 4.75 8h1.496c.211 0 .39.07.535.215A.73.73 0 0 1 7 8.75v6.504c0 .207-.07.383-.215.527A.725.725 0 0 1 6.25 16Zm0 0"></path></g>
+@@ -238,7 +238,7 @@ NOTE: Chrome OS icons go in ./chromeos/os_icons.html.
+       <g id="button-auto" viewBox="0 -960 960 960"><path d="M480-480ZM160-280q-33 0-56.5-23.5T80-360v-240q0-33 23.5-56.5T160-680h320v80H160v240h640v-120h80v120q0 33-23.5 56.5T800-280H160Zm580-280q-6 0-8-6-16-61-60.5-105.5T566-732q-6-2-6-8 0-7 6-8 61-16 105.5-60.5T732-914q2-6 8-6 7 0 8 6 17 61 61 105.5T914-748q6 1 6 8 0 6-6 8-61 16-105.5 60.5T748-566q-1 6-8 6Z"></path></g>
+       <g id="chat-spark" viewBox="0 -960 960 960"><path d="M700-480q0-92-64-156t-156-64q92 0 156-64t64-156q0 92 64 156t156 64q-92 0-156 64t-64 156ZM80-80v-720q0-33 23.5-56.5T160-880h400v80H160v525l46-45h594v-241h80v241q0 33-23.5 56.5T800-240H240L80-80Zm160-320v-80h400v80H240Zm0-120v-80h360v80H240Zm0-120v-80h200v80H240Z"></path></g>
+       <g id="checklist"><path d="M4.833 15.5 2 12.667l1.062-1.063 1.75 1.771 3.542-3.542 1.084 1.063Zm0-6.5L2 6.167l1.062-1.063 1.771 1.771 3.521-3.542 1.084 1.063ZM11 14v-1.5h7V14Zm0-6.5V6h7v1.5Z"></path></g>
+-      <g id="chrome-product"><path d="M6.875 10.0208C6.875 10.8958 7.17361 11.6389 7.77083 12.25C8.38194 12.8472 9.125 13.1458 10 13.1458C10.875 13.1458 11.6111 12.8472 12.2083 12.25C12.8194 11.6389 13.125 10.8958 13.125 10.0208C13.125 9.14583 12.8194 8.40972 12.2083 7.8125C11.6111 7.20139 10.875 6.89583 10 6.89583C9.125 6.89583 8.38194 7.20139 7.77083 7.8125C7.17361 8.40972 6.875 9.14583 6.875 10.0208ZM10 14.7083C10.1528 14.7083 10.3125 14.7083 10.4792 14.7083C10.6458 14.6944 10.8125 14.6667 10.9792 14.625L8.85417 18.25C6.78472 18.0139 5.06944 17.1111 3.70833 15.5417C2.36111 13.9722 1.6875 12.1319 1.6875 10.0208C1.6875 9.40972 1.75694 8.80556 1.89583 8.20833C2.03472 7.61111 2.24306 7.02083 2.52083 6.4375L5.97917 12.3542C6.38194 13.0903 6.94444 13.6667 7.66667 14.0833C8.38889 14.5 9.16667 14.7083 10 14.7083ZM10 5.33333C8.97222 5.33333 8.05556 5.63889 7.25 6.25C6.44444 6.84722 5.88889 7.625 5.58333 8.58333L3.45833 4.91667C4.22222 3.90278 5.17361 3.11805 6.3125 2.5625C7.46528 1.99305 8.69444 1.70833 10 1.70833C11.375 1.70833 12.6667 2.03472 13.875 2.6875C15.0833 3.32639 16.0694 4.20833 16.8333 5.33333H10ZM17.6875 6.89583C17.9097 7.40972 18.0694 7.93056 18.1667 8.45833C18.2639 8.97222 18.3125 9.49306 18.3125 10.0208C18.3125 12.2569 17.5903 14.1389 16.1458 15.6667C14.7014 17.1806 12.8681 18.0556 10.6458 18.2917L14.0208 12.3542C14.2292 11.9931 14.3889 11.6181 14.5 11.2292C14.625 10.8403 14.6875 10.4375 14.6875 10.0208C14.6875 9.4375 14.5764 8.88194 14.3542 8.35417C14.1458 7.8125 13.8542 7.32639 13.4792 6.89583H17.6875Z"></path></g>
++      <g id="chrome-product"><path d="M14.77 5.42C12.84 5.42 11.38 6.52 10 8.26C8.62 6.52 7.16 5.42 5.23 5.42C2.76 5.42 0.83 7.43 0.83 10C0.83 12.57 2.76 14.58 5.23 14.58C7.16 14.58 8.62 13.48 10 11.74C11.38 13.48 12.84 14.58 14.77 14.58C17.24 14.58 19.17 12.57 19.17 10C19.17 7.43 17.24 5.42 14.77 5.42ZM5.23 12.38C3.95 12.38 3.03 11.38 3.03 10C3.03 8.62 3.95 7.62 5.23 7.62C6.52 7.62 7.62 8.62 8.72 10C7.62 11.38 6.52 12.38 5.23 12.38ZM14.77 12.38C13.48 12.38 12.38 11.38 11.28 10C12.38 8.62 13.48 7.62 14.77 7.62C16.05 7.62 16.97 8.62 16.97 10C16.97 11.38 16.05 12.38 14.77 12.38Z"></path></g>
+       <g id="credit-card"><path d="M16.4,4 L3.6,4 C2.716,4 2.008,4.7271875 2.008,5.625 L2,15.375 C2,16.2728125 2.716,17 3.6,17 L16.4,17 C17.284,17 18,16.2728125 18,15.375 L18,5.625 C18,4.7271875 17.284,4 16.4,4 Z M16.5,15 L3.5,15 L3.5,10 L16.5,10 L16.5,15 Z M16.5,7 L3.5,7 L3.5,5.5 L16.5,5.5 L16.5,7 Z"></path></g>
+       <g id="dashboard"><path d="M3 10.5V4.5C3 4.08333 3.14583 3.72917 3.4375 3.4375C3.74306 3.14583 4.09722 3 4.5 3H9.25V10.5H3ZM10.75 3H15.5C15.9167 3 16.2708 3.14583 16.5625 3.4375C16.8542 3.72917 17 4.08333 17 4.5V8H10.75V3ZM10.75 17V9.5H17V15.5C17 15.9028 16.8542 16.2569 16.5625 16.5625C16.2708 16.8542 15.9167 17 15.5 17H10.75ZM3 12H9.25V17H4.5C4.09722 17 3.74306 16.8542 3.4375 16.5625C3.14583 16.2569 3 15.9028 3 15.5V12ZM4.5 9H7.75V4.5H4.5V9ZM12.25 6.5H15.5V4.5H12.25V6.5ZM12.25 11V15.5H15.5V11H12.25ZM4.5 13.5V15.5H7.75V13.5H4.5Z"></path></g>
+       <g id="bar-chart"><path d="M0 0h20v20H0z" fill="none" fill-rule="evenodd"></path><path d="M6.5 7v9H4V7h2.5zm5-3v12H9V4h2.5zm5 7v5H14v-5h2.5z"></path></g>
 diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
 index 87fca507f2..00c56607b5 100644
 --- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
@@ -6357,7 +7938,7 @@ index 3646599078..64842459c7 100644
    raw_ptr<BrowserView> browser_view_;
    raw_ptr<ToolbarButtonProvider> button_provider_;
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..8dc72d8c70 100644
+index 6c8c3d3fb1..53a44383b8 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -2,7 +2,13 @@
@@ -6477,7 +8058,7 @@ index 6c8c3d3fb1..8dc72d8c70 100644
    if (toolbar_webview_) {
      toolbar_webview_->SetDraggableRegionsEnabled(should_display_vertical_tabs_);
    }
-@@ -1471,8 +1556,233 @@ bool ToolbarView::GetAcceleratorForCommandId(
+@@ -1471,8 +1556,247 @@ bool ToolbarView::GetAcceleratorForCommandId(
  ////////////////////////////////////////////////////////////////////////////////
  // ToolbarView, views::View overrides:
  
@@ -6598,7 +8179,7 @@ index 6c8c3d3fb1..8dc72d8c70 100644
 +      w = 28;
 +    }
 +    w = std::min(w, std::max(0, effective_width - 2 * pad));
-+    int h = std::min(std::max(ps.height(), is_container ? 0 : 28), 28);
++    int h = std::max(ps.height(), is_container ? 0 : 28);
 +    return {v, w, h};
 +  };
 +
@@ -6657,21 +8238,35 @@ index 6c8c3d3fb1..8dc72d8c70 100644
 +  const int avail_w = std::max(0, effective_width - 2 * pad);
 +  const int left_w = sum_width(left_items);
 +  const int right_w = sum_width(right_items);
-+  const int row_h = 28;
++  int row_h = 28;
++  for (const auto& item : left_items) {
++    row_h = std::max(row_h, item.h);
++  }
++  for (const auto& item : right_items) {
++    row_h = std::max(row_h, item.h);
++  }
 +
 +  if (left_w > 0 && right_w > 0 && left_w + 6 + right_w <= avail_w) {
-+    // Both groups fit cleanly on a single row: left-align nav, right-align
-+    // extensions/profile/menu.
++    // Both groups fit cleanly on a single row: distribute all icons evenly
++    // across the available width so spacing is uniform.
 +    if (apply_bounds) {
-+      int lx = pad;
-+      for (const auto& item : left_items) {
-+        item.view->SetBounds(lx, y + (row_h - item.h) / 2, item.w, item.h);
-+        lx += item.w + gap;
++      std::vector<ItemLayout> all_items;
++      all_items.reserve(left_items.size() + right_items.size());
++      all_items.insert(all_items.end(), left_items.begin(), left_items.end());
++      all_items.insert(all_items.end(), right_items.begin(), right_items.end());
++      int items_w = 0;
++      for (const auto& item : all_items) {
++        items_w += item.w;
 +      }
-+      int rx = effective_width - pad - right_w;
-+      for (const auto& item : right_items) {
-+        item.view->SetBounds(rx, y + (row_h - item.h) / 2, item.w, item.h);
-+        rx += item.w + gap;
++      const size_t n = all_items.size();
++      const int total_gap = std::max(0, avail_w - items_w);
++      const int base_gap = n > 1 ? total_gap / static_cast<int>(n - 1) : 0;
++      const int extra = n > 1 ? total_gap % static_cast<int>(n - 1) : 0;
++      int x = pad;
++      for (size_t i = 0; i < n; ++i) {
++        const auto& item = all_items[i];
++        item.view->SetBounds(x, y + (row_h - item.h) / 2, item.w, item.h);
++        x += item.w + base_gap + (static_cast<int>(i) < extra ? 1 : 0);
 +      }
 +    }
 +    y += row_h + 4;
@@ -6711,7 +8306,7 @@ index 6c8c3d3fb1..8dc72d8c70 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1501,6 +1811,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1501,6 +1825,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
  }
  
  gfx::Size ToolbarView::GetMinimumSize() const {
@@ -6721,7 +8316,7 @@ index 6c8c3d3fb1..8dc72d8c70 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1544,6 +1857,11 @@ void ToolbarView::Layout(PassKey) {
+@@ -1544,6 +1871,11 @@ void ToolbarView::Layout(PassKey) {
      return;
    }
  
@@ -6733,7 +8328,7 @@ index 6c8c3d3fb1..8dc72d8c70 100644
    if (display_mode_ == DisplayMode::kCustomTab) {
      custom_tab_bar_->SetBounds(0, 0, width(),
                                 custom_tab_bar_->GetPreferredSize().height());
-@@ -1579,6 +1897,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1579,6 +1911,13 @@ void ToolbarView::Layout(PassKey) {
    LayoutSuperclass<AccessiblePaneView>(this);
  }
  
@@ -6996,6 +8591,276 @@ index 2222edd645..6dde0b97b5 100644
  
  #if BUILDFLAG(IS_IOS)
    // On iOS, the blob: display URLs should be simply the domain name. However,
+diff --git a/components/omnibox/browser/vector_icons/chrome_product.icon b/components/omnibox/browser/vector_icons/chrome_product.icon
+index bf0481342d..1f3075c346 100644
+--- a/components/omnibox/browser/vector_icons/chrome_product.icon
++++ b/components/omnibox/browser/vector_icons/chrome_product.icon
+@@ -1,48 +1,28 @@
+-// Copyright 2026 The Chromium Authors
++// Copyright 2026 Lumen Browser Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+ CANVAS_DIMENSIONS, 24,
+ FILL_RULE_NONZERO,
+-MOVE_TO, 9.18f, 14.9f,
+-R_CUBIC_TO, 0.78f, 0.79f, 1.72f, 1.18f, 2.82f, 1.18f,
+-R_CUBIC_TO, 1.1f, 0, 2.04f, -0.39f, 2.82f, -1.18f,
+-R_CUBIC_TO, 0.79f, -0.78f, 1.18f, -1.72f, 1.18f, -2.82f,
+-R_CUBIC_TO, 0, -1.1f, -0.39f, -2.04f, -1.18f, -2.82f,
+-R_CUBIC_TO, -0.78f, -0.78f, -1.72f, -1.18f, -2.82f, -1.18f,
+-R_CUBIC_TO, -1.1f, 0, -2.04f, 0.39f, -2.82f, 1.18f,
+-CUBIC_TO, 8.39f, 10.04f, 8, 10.98f, 8, 12.07f,
+-R_CUBIC_TO, 0, 1.1f, 0.39f, 2.04f, 1.18f, 2.82f,
++MOVE_TO, 17.72f, 6.5f,
++CUBIC_TO, 15.41f, 6.5f, 13.65f, 7.82f, 12.0f, 9.91f,
++CUBIC_TO, 10.35f, 7.82f, 8.59f, 6.5f, 6.28f, 6.5f,
++CUBIC_TO, 3.31f, 6.5f, 1.0f, 8.92f, 1.0f, 12.0f,
++CUBIC_TO, 1.0f, 15.08f, 3.31f, 17.5f, 6.28f, 17.5f,
++CUBIC_TO, 8.59f, 17.5f, 10.35f, 16.18f, 12.0f, 14.09f,
++CUBIC_TO, 13.65f, 16.18f, 15.41f, 17.5f, 17.72f, 17.5f,
++CUBIC_TO, 20.69f, 17.5f, 23.0f, 15.08f, 23.0f, 12.0f,
++CUBIC_TO, 23.0f, 8.92f, 20.69f, 6.5f, 17.72f, 6.5f,
+ CLOSE,
+-MOVE_TO, 12, 18.07f,
+-R_CUBIC_TO, 0.22f, 0, 0.43f, -0.01f, 0.63f, -0.02f,
+-R_CUBIC_TO, 0.2f, -0.02f, 0.4f, -0.05f, 0.6f, -0.1f,
+-LINE_TO, 10.88f, 22,
+-R_CUBIC_TO, -2.52f, -0.28f, -4.62f, -1.36f, -6.32f, -3.24f,
+-CUBIC_TO, 2.85f, 16.89f, 2, 14.66f, 2, 12.07f,
+-R_CUBIC_TO, 0, -0.7f, 0.07f, -1.38f, 0.2f, -2.03f,
+-R_CUBIC_TO, 0.13f, -0.66f, 0.34f, -1.29f, 0.6f, -1.89f,
+-R_LINE_TO, 4, 6.93f,
+-R_ARC_TO, 5.97f, 5.97f, 0, 0, 0, 2.15f, 2.18f,
+-R_CUBIC_TO, 0.92f, 0.55f, 1.93f, 0.82f, 3.05f, 0.82f,
++MOVE_TO, 6.28f, 14.86f,
++CUBIC_TO, 4.74f, 14.86f, 3.64f, 13.65f, 3.64f, 12.0f,
++CUBIC_TO, 3.64f, 10.35f, 4.74f, 9.14f, 6.28f, 9.14f,
++CUBIC_TO, 7.82f, 9.14f, 9.14f, 10.35f, 10.46f, 12.0f,
++CUBIC_TO, 9.14f, 13.65f, 7.82f, 14.86f, 6.28f, 14.86f,
+ CLOSE,
+-R_MOVE_TO, 0, -12,
+-R_CUBIC_TO, -1.33f, 0, -2.52f, 0.39f, -3.55f, 1.16f,
+-CUBIC_TO, 7.42f, 8.01f, 6.7f, 9, 6.3f, 10.2f,
+-LINE_TO, 3.95f, 6.15f,
+-R_ARC_TO, 10.3f, 10.3f, 0, 0, 1, 3.46f, -2.96f,
+-R_CUBIC_TO, 1.39f, -0.74f, 2.92f, -1.11f, 4.59f, -1.11f,
+-R_CUBIC_TO, 1.65f, 0, 3.17f, 0.36f, 4.55f, 1.09f,
+-ARC_TO, 10.17f, 10.17f, 0, 0, 1, 20, 6.07f,
+-CLOSE,
+-R_MOVE_TO, 9.15f, 2,
+-R_CUBIC_TO, 0.29f, 0.62f, 0.5f, 1.26f, 0.64f, 1.93f,
+-R_CUBIC_TO, 0.14f, 0.67f, 0.21f, 1.36f, 0.21f, 2.07f,
+-R_CUBIC_TO, 0, 2.59f, -0.85f, 4.81f, -2.54f, 6.68f,
+-R_CUBIC_TO, -1.69f, 1.87f, -3.78f, 2.95f, -6.26f, 3.25f,
+-R_LINE_TO, 4, -6.93f,
+-R_CUBIC_TO, 0.25f, -0.43f, 0.45f, -0.9f, 0.59f, -1.41f,
+-R_CUBIC_TO, 0.14f, -0.51f, 0.21f, -1.04f, 0.21f, -1.59f,
+-R_CUBIC_TO, 0, -0.78f, -0.14f, -1.51f, -0.41f, -2.19f,
+-R_ARC_TO, 6.07f, 6.07f, 0, 0, 0, -1.14f, -1.81f,
++MOVE_TO, 17.72f, 14.86f,
++CUBIC_TO, 16.18f, 14.86f, 14.86f, 13.65f, 13.54f, 12.0f,
++CUBIC_TO, 14.86f, 10.35f, 16.18f, 9.14f, 17.72f, 9.14f,
++CUBIC_TO, 19.26f, 9.14f, 20.36f, 10.35f, 20.36f, 12.0f,
++CUBIC_TO, 20.36f, 13.65f, 19.26f, 14.86f, 17.72f, 14.86f,
+ CLOSE
+diff --git a/components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon b/components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon
+index 5c35bda0d7..8bb7f5cbf7 100644
+--- a/components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon
++++ b/components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon
+@@ -1,51 +1,28 @@
+-// Copyright 2023 The Chromium Authors
++// Copyright 2026 Lumen Browser Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+ CANVAS_DIMENSIONS, 15,
+-MOVE_TO, 4.92, 7.5,
+-R_CUBIC_TO, 0, 0.71, 0.25, 1.31, 0.76, 1.82,
+-R_CUBIC_TO, 0.51, 0.51, 1.12, 0.76, 1.82, 0.76,
+-R_CUBIC_TO, 0.7, 0, 1.31, -0.25, 1.82, -0.76,
+-R_CUBIC_TO, 0.51, -0.51, 0.76, -1.12, 0.76, -1.82,
+-R_CUBIC_TO, 0, -0.7, -0.25, -1.31, -0.76, -1.82,
+-R_ARC_TO, 2.49, 2.49, 0, 0, 0, -1.82, -0.76,
+-R_CUBIC_TO, -0.7, 0, -1.31, 0.25, -1.82, 0.76,
+-R_ARC_TO, 2.49, 2.49, 0, 0, 0, -0.76, 1.82,
++FILL_RULE_NONZERO,
++MOVE_TO, 10.75f, 4.38f,
++CUBIC_TO, 9.44f, 4.38f, 8.44f, 5.13f, 7.5f, 6.31f,
++CUBIC_TO, 6.56f, 5.13f, 5.56f, 4.38f, 4.25f, 4.38f,
++CUBIC_TO, 2.56f, 4.38f, 1.25f, 5.75f, 1.25f, 7.5f,
++CUBIC_TO, 1.25f, 9.25f, 2.56f, 10.63f, 4.25f, 10.63f,
++CUBIC_TO, 5.56f, 10.63f, 6.56f, 9.88f, 7.5f, 8.69f,
++CUBIC_TO, 8.44f, 9.88f, 9.44f, 10.63f, 10.75f, 10.63f,
++CUBIC_TO, 12.44f, 10.63f, 13.75f, 9.25f, 13.75f, 7.5f,
++CUBIC_TO, 13.75f, 5.75f, 12.44f, 4.38f, 10.75f, 4.38f,
+ CLOSE,
+-MOVE_TO, 7.5, 11.48,
+-R_CUBIC_TO, 0.14, 0, 0.28, 0, 0.41, -0.02,
+-R_CUBIC_TO, 0.13, -0.01, 0.26, -0.04, 0.39, -0.07,
+-LINE_TO, 6.77, 14.06,
+-R_CUBIC_TO, -1.65, -0.19, -3.04, -0.89, -4.15, -2.12,
+-CUBIC_TO, 1.5, 10.71, 0.94, 9.24, 0.94, 7.55,
+-R_CUBIC_TO, 0, -0.46, 0.05, -0.9, 0.13, -1.33,
+-R_CUBIC_TO, 0.08, -0.44, 0.22, -0.85, 0.39, -1.25,
+-R_LINE_TO, 2.63, 4.55,
+-R_CUBIC_TO, 0.34, 0.59, 0.81, 1.07, 1.41, 1.43,
+-R_CUBIC_TO, 0.6, 0.36, 1.26, 0.54, 2.01, 0.54,
++MOVE_TO, 4.25f, 9.13f,
++CUBIC_TO, 3.38f, 9.13f, 2.75f, 8.44f, 2.75f, 7.5f,
++CUBIC_TO, 2.75f, 6.56f, 3.38f, 5.88f, 4.25f, 5.88f,
++CUBIC_TO, 5.13f, 5.88f, 5.88f, 6.56f, 6.63f, 7.5f,
++CUBIC_TO, 5.88f, 8.44f, 5.13f, 9.13f, 4.25f, 9.13f,
+ CLOSE,
+-R_MOVE_TO, 0, -7.87,
+-R_CUBIC_TO, -0.87, 0, -1.65, 0.25, -2.33, 0.77,
+-R_ARC_TO, 3.95, 3.95, 0, 0, 0, -1.42, 1.94,
+-LINE_TO, 2.21, 3.66,
+-R_ARC_TO, 6.79, 6.79, 0, 0, 1, 2.27, -1.94,
+-CUBIC_TO, 5.4, 1.22, 6.4, 0.98, 7.5, 0.98,
+-R_CUBIC_TO, 1.1, 0, 2.08, 0.24, 2.99, 0.72,
+-ARC_TO, 6.66, 6.66, 0, 0, 1, 12.76, 3.6,
+-H_LINE_TO, 7.51,
+-R_LINE_TO, -0.01, 0.01,
+-CLOSE,
+-R_MOVE_TO, 6.01, 1.31,
+-R_CUBIC_TO, 0.19, 0.4, 0.32, 0.83, 0.41, 1.27,
+-R_CUBIC_TO, 0.09, 0.44, 0.15, 0.89, 0.15, 1.36,
+-R_CUBIC_TO, 0, 1.7, -0.55, 3.16, -1.68, 4.38,
+-R_CUBIC_TO, -1.11, 1.23, -2.47, 1.93, -4.1, 2.13,
+-R_LINE_TO, 2.63, -4.55,
+-R_CUBIC_TO, 0.17, -0.28, 0.29, -0.59, 0.38, -0.92,
+-R_CUBIC_TO, 0.09, -0.34, 0.15, -0.69, 0.15, -1.05,
+-R_CUBIC_TO, 0, -0.52, -0.09, -0.99, -0.28, -1.42,
+-R_ARC_TO, 3.96, 3.96, 0, 0, 0, -0.74, -1.2,
+-R_H_LINE_TO, 3.08,
+-R_V_LINE_TO, 0.01,
++MOVE_TO, 10.75f, 9.13f,
++CUBIC_TO, 9.88f, 9.13f, 9.13f, 8.44f, 8.38f, 7.5f,
++CUBIC_TO, 9.13f, 6.56f, 9.88f, 5.88f, 10.75f, 5.88f,
++CUBIC_TO, 11.63f, 5.88f, 12.25f, 6.56f, 12.25f, 7.5f,
++CUBIC_TO, 12.25f, 8.44f, 11.63f, 9.13f, 10.75f, 9.13f,
+ CLOSE
+diff --git a/components/omnibox/browser/vector_icons/product_old.icon b/components/omnibox/browser/vector_icons/product_old.icon
+index 89336fe434..56402bbbdf 100644
+--- a/components/omnibox/browser/vector_icons/product_old.icon
++++ b/components/omnibox/browser/vector_icons/product_old.icon
+@@ -1,91 +1,28 @@
+-// Copyright 2017 The Chromium Authors
++// Copyright 2026 Lumen Browser Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+-CANVAS_DIMENSIONS, 32,
+-MOVE_TO, 8.82, 14.1,
+-CUBIC_TO, 9.25, 12.52, 10.18, 11.12, 11.48, 10.13,
+-CUBIC_TO, 12.77, 9.13, 14.36, 8.59, 16, 8.59,
+-H_LINE_TO, 27.85,
+-CUBIC_TO, 26.65, 6.68, 25.02, 5.09, 23.08, 3.95,
+-CUBIC_TO, 21.14, 2.81, 18.96, 2.16, 16.71, 2.04,
+-CUBIC_TO, 14.47, 1.93, 12.23, 2.36, 10.18, 3.3,
+-CUBIC_TO, 8.14, 4.23, 6.35, 5.65, 4.97, 7.43,
+-LINE_TO, 8.82, 14.1,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 17.92, 23.2,
+-CUBIC_TO, 16.34, 23.63, 14.66, 23.53, 13.15, 22.9,
+-CUBIC_TO, 11.64, 22.28, 10.38, 21.16, 9.56, 19.74,
+-LINE_TO, 9.56, 19.75,
+-LINE_TO, 3.63, 9.48,
+-CUBIC_TO, 2.58, 11.47, 2.02, 13.68, 2, 15.93,
+-CUBIC_TO, 1.98, 18.18, 2.51, 20.4, 3.54, 22.4,
+-CUBIC_TO, 4.56, 24.4, 6.05, 26.13, 7.89, 27.43,
+-CUBIC_TO, 9.72, 28.73, 11.84, 29.57, 14.07, 29.88,
+-LINE_TO, 17.92, 23.2,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 21.27, 10.78,
+-CUBIC_TO, 22.42, 11.93, 23.16, 13.44, 23.38, 15.06,
+-CUBIC_TO, 23.59, 16.68, 23.26, 18.33, 22.44, 19.74,
+-LINE_TO, 22.44, 19.75,
+-LINE_TO, 16.52, 30,
+-CUBIC_TO, 18.77, 29.92, 20.97, 29.3, 22.92, 28.19,
+-CUBIC_TO, 24.88, 27.08, 26.53, 25.52, 27.76, 23.63,
+-CUBIC_TO, 28.98, 21.74, 29.73, 19.59, 29.94, 17.35,
+-CUBIC_TO, 30.15, 15.11, 29.82, 12.86, 28.97, 10.78,
+-H_LINE_TO, 21.27,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 16, 21.28,
+-CUBIC_TO, 18.9, 21.28, 21.25, 18.93, 21.25, 16.03,
+-CUBIC_TO, 21.25, 13.13, 18.9, 10.78, 16, 10.78,
+-CUBIC_TO, 13.1, 10.78, 10.75, 13.13, 10.75, 16.03,
+-CUBIC_TO, 10.75, 18.93, 13.1, 21.28, 16, 21.28,
+-CLOSE,
+-NEW_PATH
+-
+ CANVAS_DIMENSIONS, 16,
+-MOVE_TO, 10.93, 5.38,
+-CUBIC_TO, 11.49, 5.99, 11.83, 6.77, 11.92, 7.59,
+-CUBIC_TO, 12, 8.42, 11.82, 9.25, 11.41, 9.97,
+-H_LINE_TO, 11.41,
+-LINE_TO, 8.52, 14.98,
+-CUBIC_TO, 9.62, 14.9, 10.68, 14.56, 11.62, 13.99,
+-CUBIC_TO, 12.57, 13.42, 13.36, 12.63, 13.94, 11.7,
+-CUBIC_TO, 14.53, 10.76, 14.88, 9.7, 14.97, 8.6,
+-CUBIC_TO, 15.07, 7.5, 14.9, 6.4, 14.49, 5.38,
+-H_LINE_TO, 10.93,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 4.26, 6.77,
+-CUBIC_TO, 4.52, 5.98, 5.02, 5.3, 5.69, 4.81,
+-CUBIC_TO, 6.36, 4.32, 7.17, 4.06, 8, 4.06,
+-H_LINE_TO, 13.79,
+-CUBIC_TO, 13.17, 3.15, 12.34, 2.4, 11.37, 1.87,
+-CUBIC_TO, 10.41, 1.34, 9.33, 1.04, 8.23, 1,
+-CUBIC_TO, 7.13, 0.97, 6.03, 1.19, 5.03, 1.66,
+-CUBIC_TO, 4.04, 2.13, 3.16, 2.82, 2.48, 3.69,
+-LINE_TO, 4.26, 6.77,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 8.81, 11.85,
+-CUBIC_TO, 7.99, 12.02, 7.15, 11.93, 6.39, 11.59,
+-CUBIC_TO, 5.64, 11.26, 5.01, 10.69, 4.59, 9.97,
+-V_LINE_TO, 9.97,
+-LINE_TO, 1.7, 4.96,
+-CUBIC_TO, 1.22, 5.95, 0.98, 7.04, 1, 8.14,
+-CUBIC_TO, 1.02, 9.25, 1.31, 10.33, 1.83, 11.3,
+-CUBIC_TO, 2.35, 12.27, 3.09, 13.11, 3.99, 13.74,
+-CUBIC_TO, 4.9, 14.37, 5.94, 14.78, 7.03, 14.93,
+-LINE_TO, 8.81, 11.85,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 8, 10.63,
+-CUBIC_TO, 9.45, 10.63, 10.63, 9.45, 10.63, 8,
+-CUBIC_TO, 10.63, 6.55, 9.45, 5.38, 8, 5.38,
+-CUBIC_TO, 6.55, 5.38, 5.38, 6.55, 5.38, 8,
+-CUBIC_TO, 5.38, 9.45, 6.55, 10.63, 8, 10.63,
+-CLOSE,
+-NEW_PATH
++FILL_RULE_NONZERO,
++MOVE_TO, 11.47f, 4.67f,
++CUBIC_TO, 10.07f, 4.67f, 9.0f, 5.47f, 8.0f, 6.73f,
++CUBIC_TO, 7.0f, 5.47f, 5.93f, 4.67f, 4.53f, 4.67f,
++CUBIC_TO, 2.73f, 4.67f, 1.33f, 6.13f, 1.33f, 8.0f,
++CUBIC_TO, 1.33f, 9.87f, 2.73f, 11.33f, 4.53f, 11.33f,
++CUBIC_TO, 5.93f, 11.33f, 7.0f, 10.53f, 8.0f, 9.27f,
++CUBIC_TO, 9.0f, 10.53f, 10.07f, 11.33f, 11.47f, 11.33f,
++CUBIC_TO, 13.27f, 11.33f, 14.67f, 9.87f, 14.67f, 8.0f,
++CUBIC_TO, 14.67f, 6.13f, 13.27f, 4.67f, 11.47f, 4.67f,
++CLOSE,
++MOVE_TO, 4.53f, 9.73f,
++CUBIC_TO, 3.6f, 9.73f, 2.93f, 9.0f, 2.93f, 8.0f,
++CUBIC_TO, 2.93f, 7.0f, 3.6f, 6.27f, 4.53f, 6.27f,
++CUBIC_TO, 5.47f, 6.27f, 6.27f, 7.0f, 7.07f, 8.0f,
++CUBIC_TO, 6.27f, 9.0f, 5.47f, 9.73f, 4.53f, 9.73f,
++CLOSE,
++MOVE_TO, 11.47f, 9.73f,
++CUBIC_TO, 10.53f, 9.73f, 9.73f, 9.0f, 8.93f, 8.0f,
++CUBIC_TO, 9.73f, 7.0f, 10.53f, 6.27f, 11.47f, 6.27f,
++CUBIC_TO, 12.4f, 6.27f, 13.07f, 7.0f, 13.07f, 8.0f,
++CUBIC_TO, 13.07f, 9.0f, 12.4f, 9.73f, 11.47f, 9.73f,
++CLOSE
 diff --git a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm b/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
 index ae93fe9bd9..6ec38c24aa 100644
 --- a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
@@ -7329,3 +9194,33 @@ index 64d2ec90da..52a45ab655 100644
    void OnThemeChanged() override;
    void OnMouseEntered(const ui::MouseEvent& event) override;
    void OnMouseExited(const ui::MouseEvent& event) override;
+diff --git a/ui/webui/resources/cr_elements/icons.html.ts b/ui/webui/resources/cr_elements/icons.html.ts
+index e9d68653d5..3f721e6213 100644
+--- a/ui/webui/resources/cr_elements/icons.html.ts
++++ b/ui/webui/resources/cr_elements/icons.html.ts
+@@ -92,7 +92,7 @@ if (document.documentElement.hasAttribute('webui-rounded-icons')) {
+         <path d="m13.05 12-4.1-4.102a.87.87 0 0 1-.274-.636.87.87 0 0 1 .273-.637.879.879 0 0 1 1.277 0l4.75 4.75a.84.84 0 0 1 .188.29c.04.105.063.218.063.335 0 .117-.024.23-.063.336a.84.84 0 0 1-.187.289l-4.75 4.75a.822.822 0 0 1-.625.262.902.902 0 0 1-.625-.285.883.883 0 0 1-.278-.641.88.88 0 0 1 .278-.637Zm0 0"></path>
+       </g>
+       <g id="chrome-product">
+-        <path d="M9.45 14.574c.698.7 1.55 1.051 2.55 1.051 1 0 1.852-.352 2.55-1.05.7-.7 1.052-1.552 1.052-2.552s-.352-1.847-1.051-2.546C13.85 8.773 13 8.426 12 8.426c-1 0-1.852.347-2.55 1.05-.7.7-1.052 1.547-1.052 2.547 0 1 .352 1.852 1.051 2.551ZM12 17.426c.184 0 .371-.004.563-.012.19-.012.378-.039.562-.09l-2.45 4.2c-2.402-.266-4.378-1.31-5.937-3.126-1.558-1.816-2.34-3.941-2.34-6.375 0-.714.082-1.418.239-2.109.16-.691.398-1.371.715-2.039l4 6.852A4.988 4.988 0 0 0 9.3 16.71a5.346 5.346 0 0 0 2.699.715Zm0-10.801a5.114 5.114 0 0 0-3.164 1.05 5.499 5.499 0 0 0-1.938 2.7L4.45 6.125a8.93 8.93 0 0 1 3.313-2.738A9.61 9.61 0 0 1 12 2.426c1.582 0 3.074.375 4.477 1.125a9.739 9.739 0 0 1 3.449 3.074Zm8.898 1.8c.25.583.43 1.177.54 1.774.109.602.164 1.211.164 1.824 0 2.586-.836 4.754-2.5 6.516-1.668 1.758-3.793 2.777-6.375 3.063l3.921-6.875c.235-.418.418-.852.551-1.301a5.058 5.058 0 0 0-.176-3.324A5.943 5.943 0 0 0 16 8.426Zm0 0"></path>
++        <path d="M17.72 6.5C15.41 6.5 13.65 7.82 12 9.91C10.35 7.82 8.59 6.5 6.28 6.5C3.31 6.5 1 8.92 1 12C1 15.08 3.31 17.5 6.28 17.5C8.59 17.5 10.35 16.18 12 14.09C13.65 16.18 15.41 17.5 17.72 17.5C20.69 17.5 23 15.08 23 12C23 8.92 20.69 6.5 17.72 6.5ZM6.28 14.86C4.74 14.86 3.64 13.65 3.64 12C3.64 10.35 4.74 9.14 6.28 9.14C7.82 9.14 9.14 10.35 10.46 12C9.14 13.65 7.82 14.86 6.28 14.86ZM17.72 14.86C16.18 14.86 14.86 13.65 13.54 12C14.86 10.35 16.18 9.14 17.72 9.14C19.26 9.14 20.36 10.35 20.36 12C20.36 13.65 19.26 14.86 17.72 14.86Z"></path>
+       </g>
+       <g id="close">
+         <path d="m12 13.273-4.102 4.102a.816.816 0 0 1-.625.262.91.91 0 0 1-.625-.285.879.879 0 0 1 0-1.278L10.727 12 6.625 7.898a.83.83 0 0 1-.262-.636.914.914 0 0 1 .285-.637.879.879 0 0 1 1.278 0L12 10.727l4.102-4.102a.87.87 0 0 1 .636-.273.87.87 0 0 1 .637.273.87.87 0 0 1 .273.637.87.87 0 0 1-.273.636L13.273 12l4.102 4.102c.184.183.273.39.273.625 0 .23-.09.441-.273.625a.87.87 0 0 1-.637.273.87.87 0 0 1-.636-.273Zm0 0"></path>
+@@ -310,7 +310,7 @@ if (document.documentElement.hasAttribute('webui-rounded-icons')) {
+         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path>
+       </g>
+       <g id="chrome-product" viewBox="0 -960 960 960">
+-        <path d="M336-479q0 60 42 102t102 42q60 0 102-42t42-102q0-60-42-102t-102-42q-60 0-102 42t-42 102Zm144 216q11 0 22.5-.5T525-267L427-99q-144-16-237.5-125T96-479q0-43 9.5-84.5T134-645l160 274q28 51 78 79.5T480-263Zm0-432q-71 0-126.5 42T276-545l-98-170q53-71 132.5-109.5T480-863q95 0 179 45t138 123H480Zm356 72q15 35 21.5 71t6.5 73q0 155-100 260.5T509-96l157-275q14-25 22-52t8-56q0-40-15-77t-41-67h196Z">
++        <path d="M708.8-700C616.4-700 546-647.2 480-563.6C414-647.2 343.6-700 251.2-700C132.4-700 40-603.2 40-480C40-356.8 132.4-260 251.2-260C343.6-260 414-312.8 480-396.4C546-312.8 616.4-260 708.8-260C827.6-260 920-356.8 920-480C920-603.2 827.6-700 708.8-700ZM251.2-365.6C189.6-365.6 145.6-414 145.6-480C145.6-546 189.6-594.4 251.2-594.4C312.8-594.4 365.6-546 418.4-480C365.6-414 312.8-365.6 251.2-365.6ZM708.8-365.6C647.2-365.6 594.4-414 541.6-480C594.4-546 647.2-594.4 708.8-594.4C770.4-594.4 814.4-546 814.4-480C814.4-414 770.4-365.6 708.8-365.6Z">
+         </path>
+       </g>
+       <g id="close">
+diff --git a/ui/webui/resources/images/chrome_logo_dark.svg b/ui/webui/resources/images/chrome_logo_dark.svg
+index 19ba047be4..fd07cb649d 100644
+--- a/ui/webui/resources/images/chrome_logo_dark.svg
++++ b/ui/webui/resources/images/chrome_logo_dark.svg
+@@ -1 +1 @@
+-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#a)" fill="#fff"><path d="M5.225 10.265A6.996 6.996 0 0 1 12 5h9.733a11.976 11.976 0 0 0-19.512.061l3.004 5.204zM22.898 7h-6.003a6.979 6.979 0 0 1 1.162 8.498l.008.004-4.872 8.438A11.98 11.98 0 0 0 22.898 7zm-9.009 11.735A6.964 6.964 0 0 1 5.944 15.5l-.004.002-4.87-8.435a11.98 11.98 0 0 0 9.812 16.877l3.007-5.21z"/><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h24v24H0z"/></clipPath></defs></svg>
+\ No newline at end of file
++<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M17.72 6.5C15.41 6.5 13.65 7.82 12 9.91C10.35 7.82 8.59 6.5 6.28 6.5C3.31 6.5 1 8.92 1 12C1 15.08 3.31 17.5 6.28 17.5C8.59 17.5 10.35 16.18 12 14.09C13.65 16.18 15.41 17.5 17.72 17.5C20.69 17.5 23 15.08 23 12C23 8.92 20.69 6.5 17.72 6.5ZM6.28 14.86C4.74 14.86 3.64 13.65 3.64 12C3.64 10.35 4.74 9.14 6.28 9.14C7.82 9.14 9.14 10.35 10.46 12C9.14 13.65 7.82 14.86 6.28 14.86ZM17.72 14.86C16.18 14.86 14.86 13.65 13.54 12C14.86 10.35 16.18 9.14 17.72 9.14C19.26 9.14 20.36 10.35 20.36 12C20.36 13.65 19.26 14.86 17.72 14.86Z"/></svg>
