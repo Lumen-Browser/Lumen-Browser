@@ -84301,7 +84301,7 @@ index 3646599078..64842459c7 100644
    raw_ptr<BrowserView> browser_view_;
    raw_ptr<ToolbarButtonProvider> button_provider_;
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..53a44383b8 100644
+index 6c8c3d3fb1..52a5ab37e8 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -2,7 +2,13 @@
@@ -84421,7 +84421,7 @@ index 6c8c3d3fb1..53a44383b8 100644
    if (toolbar_webview_) {
      toolbar_webview_->SetDraggableRegionsEnabled(should_display_vertical_tabs_);
    }
-@@ -1471,8 +1556,247 @@ bool ToolbarView::GetAcceleratorForCommandId(
+@@ -1471,8 +1556,270 @@ bool ToolbarView::GetAcceleratorForCommandId(
  ////////////////////////////////////////////////////////////////////////////////
  // ToolbarView, views::View overrides:
  
@@ -84575,10 +84575,20 @@ index 6c8c3d3fb1..53a44383b8 100644
 +    }
 +  }
 +
++  const bool has_pinned_extensions =
++      extensions_container_ && extensions_container_->parent() == this &&
++      extensions_container_->GetVisible() &&
++      std::ranges::any_of(
++          extensions_container_->children(), [&](const views::View* child) {
++            return child != extensions_container_->GetExtensionsButton() &&
++                   child->GetVisible();
++          });
++
 +  std::vector<ItemLayout> right_items;
 +  for (views::View* v : std::array<views::View*, 4>{
-+           pinned_toolbar_actions_container_, extensions_container_, avatar_,
-+           app_menu_button_}) {
++           pinned_toolbar_actions_container_,
++           has_pinned_extensions ? nullptr : extensions_container_.get(),
++           avatar_, app_menu_button_}) {
 +    if (!v || v->parent() != this || !v->GetVisible()) {
 +      continue;
 +    }
@@ -84656,6 +84666,19 @@ index 6c8c3d3fb1..53a44383b8 100644
 +    }
 +  }
 +
++  if (has_pinned_extensions) {
++    ItemLayout ext_item = measure(extensions_container_, /*is_container=*/true);
++    if (ext_item.w > 0 && ext_item.h > 0) {
++      const int ext_row_h = std::max(28, ext_item.h);
++      if (apply_bounds) {
++        extensions_container_->SetBounds(
++            pad, y + (ext_row_h - ext_item.h) / 2,
++            std::min(ext_item.w, avail_w), ext_item.h);
++      }
++      y += ext_row_h + 4;
++    }
++  }
++
 +  return y + 2;
 +}
 +
@@ -84669,7 +84692,7 @@ index 6c8c3d3fb1..53a44383b8 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1501,6 +1825,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1501,6 +1848,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
  }
  
  gfx::Size ToolbarView::GetMinimumSize() const {
@@ -84679,7 +84702,7 @@ index 6c8c3d3fb1..53a44383b8 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1544,6 +1871,11 @@ void ToolbarView::Layout(PassKey) {
+@@ -1544,6 +1894,11 @@ void ToolbarView::Layout(PassKey) {
      return;
    }
  
@@ -84691,7 +84714,7 @@ index 6c8c3d3fb1..53a44383b8 100644
    if (display_mode_ == DisplayMode::kCustomTab) {
      custom_tab_bar_->SetBounds(0, 0, width(),
                                 custom_tab_bar_->GetPreferredSize().height());
-@@ -1579,6 +1911,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1579,6 +1934,13 @@ void ToolbarView::Layout(PassKey) {
    LayoutSuperclass<AccessiblePaneView>(this);
  }
  
