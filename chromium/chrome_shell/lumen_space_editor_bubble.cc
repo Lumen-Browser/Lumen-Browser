@@ -68,8 +68,8 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
         editing_space_id_(std::move(editing_space_id)) {
     SetShowTitle(false);
     SetButtons(static_cast<int>(ui::mojom::DialogButton::kNone));
-    set_margins(gfx::Insets(16));
-    set_fixed_width(320);
+    set_margins(gfx::Insets(12));
+    set_fixed_width(300);
 
     if (editing_space_id_.has_value() && coordinator_ &&
         coordinator_->service()) {
@@ -93,26 +93,17 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
   void BuildContents() {
     auto root = std::make_unique<views::View>();
     root->SetLayoutManager(std::make_unique<views::BoxLayout>(
-        views::BoxLayout::Orientation::kVertical, gfx::Insets(), 10));
+        views::BoxLayout::Orientation::kVertical, gfx::Insets(), 6));
 
-    // Header (pinned at top).
+    // Header.
     auto* header = root->AddChildView(std::make_unique<views::Label>(
         editing_space_id_.has_value() ? u"Edit Space" : u"New Space"));
     header->SetHorizontalAlignment(gfx::ALIGN_LEFT);
     header->SetFontList(
-        header->font_list().DeriveWithSizeDelta(2).DeriveWithWeight(
+        header->font_list().DeriveWithSizeDelta(1).DeriveWithWeight(
             gfx::Font::Weight::SEMIBOLD));
 
-    // Scrollable body so all theme/settings options fit on smaller screens.
-    auto* scroll_view =
-        root->AddChildView(std::make_unique<views::ScrollView>());
-    scroll_view->ClipHeightTo(0, 340);
-    scroll_view->SetDrawOverflowIndicator(false);
-    auto body_ptr = std::make_unique<views::View>();
-    body_ptr->SetLayoutManager(std::make_unique<views::BoxLayout>(
-        views::BoxLayout::Orientation::kVertical, gfx::Insets::TLBR(0, 0, 0, 4),
-        8));
-    views::View* body = scroll_view->SetContents(std::move(body_ptr));
+    views::View* body = root.get();
 
     // Name textfield.
     name_field_ = body->AddChildView(std::make_unique<views::Textfield>());
@@ -120,11 +111,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
     name_field_->GetViewAccessibility().SetName(u"Space name");
     name_field_->SetText(initial_name_);
 
-    // Emoji picker (2 rows of 6).
-    auto* emoji_label =
-        body->AddChildView(std::make_unique<views::Label>(u"Icon"));
-    emoji_label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
-
+    // Emoji picker (2 compact rows of 6).
     for (size_t row = 0; row < 2; ++row) {
       auto* row_view =
           body->AddChildView(std::make_unique<views::FlexLayoutView>());
@@ -135,20 +122,14 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
             base::BindRepeating(&LumenSpaceEditorBubbleView::SelectEmoji,
                                 base::Unretained(this), emoji),
             emoji);
-        btn->SetMinSize(gfx::Size(38, 28));
+        btn->SetMinSize(gfx::Size(36, 24));
         btn->SetHorizontalAlignment(gfx::ALIGN_CENTER);
         btn->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 0, 0, 4));
         emoji_buttons_.push_back({emoji, row_view->AddChildView(std::move(btn))});
       }
     }
 
-    body->AddChildView(std::make_unique<views::Separator>());
-
     // Theme color swatches.
-    auto* theme_label =
-        body->AddChildView(std::make_unique<views::Label>(u"Theme"));
-    theme_label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
-
     auto* swatch_row =
         body->AddChildView(std::make_unique<views::FlexLayoutView>());
     swatch_row->SetOrientation(views::LayoutOrientation::kHorizontal);
@@ -156,7 +137,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenSpaceEditorBubbleView::SelectSeedColor,
                             base::Unretained(this), std::nullopt),
         u"Auto");
-    default_color_btn->SetMinSize(gfx::Size(44, 24));
+    default_color_btn->SetMinSize(gfx::Size(40, 20));
     default_color_btn->SetProperty(views::kMarginsKey,
                                    gfx::Insets::TLBR(0, 0, 0, 4));
     color_buttons_.push_back(
@@ -169,10 +150,10 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
                               base::Unretained(this),
                               std::optional<SkColor>(color)),
           u"");
-      btn->SetMinSize(gfx::Size(22, 22));
+      btn->SetMinSize(gfx::Size(20, 20));
       btn->SetAccessibleName(u"Theme color " +
                              base::NumberToString16(i + 1));
-      btn->SetBackground(views::CreateRoundedRectBackground(color, 11));
+      btn->SetBackground(views::CreateRoundedRectBackground(color, 10));
       btn->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 0, 0, 4));
       color_buttons_.push_back(
           {color, swatch_row->AddChildView(std::move(btn))});
@@ -196,6 +177,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
           base::BindRepeating(&LumenSpaceEditorBubbleView::SelectColorScheme,
                               base::Unretained(this), opt.scheme),
           opt.label);
+      btn->SetMinSize(gfx::Size(0, 26));
       btn->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 0, 0, 6));
       scheme_buttons_.push_back(
           {opt.scheme, scheme_row->AddChildView(std::move(btn))});
@@ -212,13 +194,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenSpaceEditorBubbleView::OnToggleNoise,
                             base::Unretained(this)));
 
-    body->AddChildView(std::make_unique<views::Separator>());
-
     // Per-space Settings.
-    auto* settings_label =
-        body->AddChildView(std::make_unique<views::Label>(u"Space Settings"));
-    settings_label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
-
     shields_toggle_ = AddToggleRow(
         body, u"Shields (Ad & Tracker Blocker)",
         draft_settings_.shields_enabled,
@@ -245,18 +221,18 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenSpaceEditorBubbleView::AdjustZoom,
                             base::Unretained(this), -0.5),
         u"-"));
-    zoom_minus->SetMinSize(gfx::Size(28, 24));
+    zoom_minus->SetMinSize(gfx::Size(26, 22));
     zoom_label_ = zoom_row->AddChildView(std::make_unique<views::Label>(u"100%"));
-    zoom_label_->SetProperty(views::kMarginsKey, gfx::Insets::VH(0, 6));
+    zoom_label_->SetProperty(views::kMarginsKey, gfx::Insets::VH(0, 4));
     auto* zoom_plus = zoom_row->AddChildView(std::make_unique<views::MdTextButton>(
         base::BindRepeating(&LumenSpaceEditorBubbleView::AdjustZoom,
                             base::Unretained(this), 0.5),
         u"+"));
-    zoom_plus->SetMinSize(gfx::Size(28, 24));
+    zoom_plus->SetMinSize(gfx::Size(26, 22));
 
     root->AddChildView(std::make_unique<views::Separator>());
 
-    // Action buttons (pinned at bottom).
+    // Action buttons.
     auto* footer =
         root->AddChildView(std::make_unique<views::FlexLayoutView>());
     footer->SetOrientation(views::LayoutOrientation::kHorizontal);
