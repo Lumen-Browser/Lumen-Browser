@@ -80759,6 +80759,92 @@ index 5e507eb268..a98e63e35d 100644
                Item(IDS_EDIT_FIND_SUBMENU_MAC)
                    .tag(IDC_FIND_MENU)
                    .submenu({
+diff --git a/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc b/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc
+index 43f8772589..c0c28d3dad 100644
+--- a/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc
++++ b/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc
+@@ -182,80 +182,7 @@ void AiModePageActionController::NotifyOmniboxTriggeredFeatureService(
+ bool AiModePageActionController::ShouldShowPageAction(
+     Profile* profile,
+     LocationBar& location_bar) {
+-  if (!profile->GetPrefs()->GetBoolean(omnibox::kShowAiModeOmniboxButton)) {
+-    return false;
+-  }
+-
+-  const auto* aim_eligibility_service =
+-      AimEligibilityServiceFactory::GetForProfile(profile);
+-  auto* ai_mode_button_service =
+-      AiModeButtonServiceFactory::GetForProfile(profile);
+-  const auto* template_url_service =
+-      TemplateURLServiceFactory::GetForProfile(profile);
+-  if (!OmniboxFieldTrial::IsAimOmniboxEntrypointEnabled(aim_eligibility_service,
+-                                                        ai_mode_button_service,
+-                                                        template_url_service)) {
+-    return false;
+-  }
+-
+-  auto* omnibox_controller = location_bar.GetOmniboxController();
+-  if (!omnibox_controller) {
+-    return false;
+-  }
+-
+-  const OmniboxEditModel* edit_model = omnibox_controller->edit_model();
+-
+-  // If the user is currently in keyword mode, then suppress the AIM entrypoint.
+-  if (edit_model->is_keyword_selected()) {
+-    return false;
+-  }
+-
+-  if (omnibox::kShowRhsAimHint.Get()) {
+-    return false;
+-  }
+-
+-  // Don't show the AIM entrypoint if the current selected match or typed input
+-  // is a URL suggestion.
+-  const AutocompleteResult& result =
+-      omnibox_controller->autocomplete_controller()->result();
+-  const OmniboxPopupSelection selection = edit_model->GetPopupSelection();
+-  if (selection.line != OmniboxPopupSelection::kNoMatch &&
+-      selection.line < result.size()) {
+-    if (!AutocompleteMatch::IsSearchType(
+-            result.match_at(selection.line).type)) {
+-      return false;
+-    }
+-  } else if (edit_model->user_input_in_progress() &&
+-             !AutocompleteMatch::IsSearchType(
+-                 edit_model->CurrentMatch().type)) {
+-    return false;
+-  }
+-
+-  // Otherwise, we should show the AIM view if the focus is within any view in
+-  // the location bar, including the omnibox, this view, or any other page
+-  // action icon views.
+-  const bool has_focus = location_bar.IsFocusWithin();
+-
+-  // TODO(crbug.com/448234135): Remove this logic from the migrated path when
+-  // Page Action framework supports suggestion chip queueing.
+-  //
+-  // Handle the edge case in non-NTP page context with omnibox focus and closed
+-  // popup. In this case, we suppress the AIM page action in order to ensure
+-  // that it doesn't get visually "sandwiched" in between the other page actions
+-  // that show up in this state.
+-  //
+-  // The classic popup is only open when there are results, but the Full WebUI
+-  // popup hosts the omnibox input row itself and stays open whenever the
+-  // omnibox is focused, so also check for results.
+-  const bool suggestions_visible =
+-      omnibox_controller->IsPopupOpen() && !result.empty();
+-  const auto page_classification = edit_model->GetPageClassification();
+-  if (has_focus && !edit_model->user_input_in_progress() &&
+-      !suggestions_visible && !omnibox::IsNTPPage(page_classification)) {
+-    return false;
+-  }
+-
+-  return has_focus;
++  return false;
+ }
+ 
+ void AiModePageActionController::OnPageActionIconShown(
 diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
 index 738867a0e4..76db370458 100644
 --- a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
@@ -81497,6 +81583,199 @@ index 47a569a3f0..d04f0d278b 100644
  
    // The OverlayView for the widget, which is used to host `top_container_`
    // during immersive reveal.
+diff --git a/chrome/browser/ui/views/frame/contents_container_view.cc b/chrome/browser/ui/views/frame/contents_container_view.cc
+index f5d16db042..0d3c080071 100644
+--- a/chrome/browser/ui/views/frame/contents_container_view.cc
++++ b/chrome/browser/ui/views/frame/contents_container_view.cc
+@@ -4,6 +4,22 @@
+ 
+ #include "chrome/browser/ui/views/frame/contents_container_view.h"
+ 
++#include <algorithm>
++
++#include "cc/paint/paint_flags.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
++#include "chrome/common/pref_names.h"
++#include "components/prefs/pref_change_registrar.h"
++#include "components/prefs/pref_service.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_contents_observer.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_provider.h"
++#include "ui/compositor/layer.h"
++#include "ui/gfx/canvas.h"
++
+ #include <memory>
+ #include <optional>
+ #include <utility>
+@@ -57,6 +73,128 @@ namespace {
+ constexpr int kSplitViewContentPadding = 4;
+ constexpr int kNewTabFooterSeparatorHeight = 1;
+ constexpr int kNewTabFooterHeight = 56;
++constexpr int kLumenLoadingBarHeight = 3;
++
++class LumenTopLoadingBar : public views::View,
++                           public TabStripModelObserver,
++                           public content::WebContentsObserver {
++  METADATA_HEADER(LumenTopLoadingBar, views::View)
++
++ public:
++  LumenTopLoadingBar(BrowserView* browser_view, ContentsWebView* contents_view)
++      : browser_view_(browser_view), contents_view_(contents_view) {
++    SetPaintToLayer();
++    layer()->SetFillsBoundsOpaquely(false);
++    SetCanProcessEventsWithinSubtree(false);
++    SetVisible(false);
++
++    if (browser_view_ && browser_view_->browser() &&
++        browser_view_->browser()->GetTabStripModel()) {
++      browser_view_->browser()->GetTabStripModel()->AddObserver(this);
++    }
++    if (browser_view_ && browser_view_->GetProfile() &&
++        browser_view_->GetProfile()->GetPrefs()) {
++      pref_registrar_.Init(browser_view_->GetProfile()->GetPrefs());
++      pref_registrar_.Add(
++          prefs::kLumenHideSidebar,
++          base::BindRepeating(&LumenTopLoadingBar::UpdateVisibility,
++                              base::Unretained(this)));
++    }
++    AttachToContents();
++  }
++
++  ~LumenTopLoadingBar() override {
++    if (browser_view_ && browser_view_->browser() &&
++        browser_view_->browser()->GetTabStripModel()) {
++      browser_view_->browser()->GetTabStripModel()->RemoveObserver(this);
++    }
++  }
++
++  // TabStripModelObserver:
++  void OnTabStripModelChanged(
++      TabStripModel* tab_strip_model,
++      const TabStripModelChange& change,
++      const TabStripSelectionChange& selection) override {
++    AttachToContents();
++  }
++
++  // content::WebContentsObserver:
++  void DidStartLoading() override {
++    progress_ = 0.08;
++    UpdateVisibility();
++    SchedulePaint();
++  }
++
++  void LoadProgressChanged(double progress) override {
++    progress_ = std::max(0.08, std::clamp(progress, 0.0, 1.0));
++    UpdateVisibility();
++    SchedulePaint();
++  }
++
++  void DidStopLoading() override {
++    progress_ = 0.0;
++    UpdateVisibility();
++  }
++
++  // views::View:
++  void OnPaint(gfx::Canvas* canvas) override {
++    if (bounds().IsEmpty() || progress_ <= 0.0) {
++      return;
++    }
++    cc::PaintFlags track_flags;
++    track_flags.setAntiAlias(true);
++    track_flags.setColor(SkColorSetA(SK_ColorWHITE, 28));
++    canvas->DrawRect(gfx::RectF(GetLocalBounds()), track_flags);
++
++    SkColor accent = SkColorSetRGB(0x3B, 0x82, 0xF6);
++    if (const ui::ColorProvider* cp = GetColorProvider()) {
++      accent = cp->GetColor(ui::kColorButtonBackgroundProminent);
++    }
++    cc::PaintFlags fill_flags;
++    fill_flags.setAntiAlias(true);
++    fill_flags.setColor(accent);
++    const float fill_w =
++        std::max(8.0f, static_cast<float>(width() * progress_));
++    canvas->DrawRect(gfx::RectF(0.0f, 0.0f, fill_w, static_cast<float>(height())),
++                     fill_flags);
++  }
++
++ private:
++  void AttachToContents() {
++    content::WebContents* wc =
++        contents_view_ ? contents_view_->web_contents() : nullptr;
++    if (wc != web_contents()) {
++      Observe(wc);
++    }
++    if (wc && wc->IsLoading()) {
++      progress_ = std::max(0.08, wc->GetLoadProgress());
++    } else {
++      progress_ = 0.0;
++    }
++    UpdateVisibility();
++    SchedulePaint();
++  }
++
++  void UpdateVisibility() {
++    bool hide_sidebar = false;
++    if (browser_view_ && browser_view_->GetProfile() &&
++        browser_view_->GetProfile()->GetPrefs()) {
++      hide_sidebar = browser_view_->ShouldDrawVerticalTabStrip() &&
++                     browser_view_->GetProfile()->GetPrefs()->GetBoolean(
++                         prefs::kLumenHideSidebar);
++    }
++    const bool loading = web_contents() && web_contents()->IsLoading();
++    SetVisible(hide_sidebar && loading);
++  }
++
++  raw_ptr<BrowserView> browser_view_ = nullptr;
++  raw_ptr<ContentsWebView> contents_view_ = nullptr;
++  PrefChangeRegistrar pref_registrar_;
++  double progress_ = 0.0;
++};
++
++BEGIN_METADATA(LumenTopLoadingBar)
++END_METADATA
+ }  // namespace
+ 
+ ContentsContainerView::ContentsContainerView(BrowserView* browser_view)
+@@ -162,6 +300,9 @@ ContentsContainerView::ContentsContainerView(BrowserView* browser_view)
+   container_outline_ =
+       AddChildView(std::make_unique<ContentsContainerOutline>(mini_toolbar_));
+ 
++  lumen_loading_bar_ = AddChildView(
++      std::make_unique<LumenTopLoadingBar>(browser_view, contents_view_));
++
+   capture_contents_border_view_ =
+       AddChildView(std::make_unique<ContentsCaptureBorderView>(mini_toolbar_));
+ 
+@@ -526,6 +667,13 @@ views::ProposedLayout ContentsContainerView::CalculateProposedLayout(
+   layouts.child_layouts.emplace_back(
+       contents_view_.get(), contents_view_->GetVisible(), contents_rect);
+ 
++  if (lumen_loading_bar_) {
++    layouts.child_layouts.emplace_back(
++        lumen_loading_bar_.get(), lumen_loading_bar_->GetVisible(),
++        gfx::Rect(contents_rect.x(), contents_rect.y(), contents_rect.width(),
++                  kLumenLoadingBarHeight));
++  }
++
+   layouts.child_layouts.emplace_back(
+       toast_anchor_view_.get(), toast_anchor_view_->GetVisible(),
+       gfx::BoundingRect(contents_rect.origin(), contents_rect.top_right()));
+diff --git a/chrome/browser/ui/views/frame/contents_container_view.h b/chrome/browser/ui/views/frame/contents_container_view.h
+index e3ae9d104d..f8d5ea4cfb 100644
+--- a/chrome/browser/ui/views/frame/contents_container_view.h
++++ b/chrome/browser/ui/views/frame/contents_container_view.h
+@@ -225,6 +225,8 @@ class ContentsContainerView : public views::View,
+ 
+   raw_ptr<ContentsCaptureBorderView> capture_contents_border_view_ = nullptr;
+ 
++  raw_ptr<views::View> lumen_loading_bar_ = nullptr;
++
+   // Toolbar for chrome/browser/indigo/, which determines where in the content
+   // area it wants to float.
+   raw_ptr<views::View> indigo_overlay_view_ = nullptr;
 diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
 index 7cf075810b..a60b7e3f85 100644
 --- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
@@ -83958,7 +84237,7 @@ index b3cd296d90..b0ace90edb 100644
  
    virtual GlowHoverController* GetHoverControllerForTesting() = 0;
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f80cf..2dcd4845a7 100644
+index 64150f80cf..faeba3dc98 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 @@ -3,6 +3,14 @@
@@ -84009,6 +84288,19 @@ index 64150f80cf..2dcd4845a7 100644
 +                               views::MinimumFlexSizeRule::kScaleToZero,
 +                               views::MaximumFlexSizeRule::kUnbounded));
 +
++  if (lumen::LumenSpacesCoordinator::From(browser_)) {
++    lumen_spaces_bar_ =
++        AddChildView(std::make_unique<lumen::LumenSpacesBarView>(browser_));
++    lumen_spaces_bar_->SetProperty(views::kCrossAxisAlignmentKey,
++                                   views::LayoutAlignment::kCenter);
++    lumen_spaces_bar_->SetProperty(
++        views::kFlexBehaviorKey,
++        views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
++                                 views::MaximumFlexSizeRule::kPreferred));
++    lumen_spaces_bar_->SetProperty(views::kMarginsKey,
++                                   gfx::Insets::TLBR(4, 0, 4, 0));
++  }
++
 +  lumen_pinned_tray_ = AddChildView(std::make_unique<views::View>());
 +  lumen_pinned_tray_->SetUseDefaultFillLayout(true);
 +  lumen_pinned_tray_->SetBackground(
@@ -84022,19 +84314,6 @@ index 64150f80cf..2dcd4845a7 100644
 +  lumen_pinned_tray_->SetProperty(views::kMarginsKey,
 +                                  gfx::Insets::TLBR(4, 0, 8, 0));
 +  lumen_pinned_tray_->SetVisible(false);
-+
-+  if (lumen::LumenSpacesCoordinator::From(browser_)) {
-+    lumen_spaces_bar_ =
-+        AddChildView(std::make_unique<lumen::LumenSpacesBarView>(browser_));
-+    lumen_spaces_bar_->SetProperty(views::kCrossAxisAlignmentKey,
-+                                   views::LayoutAlignment::kCenter);
-+    lumen_spaces_bar_->SetProperty(
-+        views::kFlexBehaviorKey,
-+        views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
-+                                 views::MaximumFlexSizeRule::kPreferred));
-+    lumen_spaces_bar_->SetProperty(views::kMarginsKey,
-+                                   gfx::Insets::TLBR(2, 0, 6, 0));
-+  }
 +
    OnCollapseStateChanged(state_controller->GetCollapseState());
    collapsed_state_change_subscription_ =

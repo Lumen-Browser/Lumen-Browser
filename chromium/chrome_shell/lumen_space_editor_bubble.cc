@@ -150,7 +150,10 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenSpaceEditorBubbleView::SelectSeedColor,
                             base::Unretained(this), std::nullopt),
         u"Auto");
-    default_color_btn->SetMinSize(gfx::Size(40, 20));
+    default_color_btn->SetMinSize(gfx::Size(46, 22));
+    default_color_btn->SetHorizontalAlignment(gfx::ALIGN_CENTER);
+    default_color_btn->SetBackground(views::CreateRoundedRectBackground(
+        SkColorSetA(SK_ColorGRAY, 48), 11));
     default_color_btn->SetProperty(views::kMarginsKey,
                                    gfx::Insets::TLBR(0, 0, 0, 4));
     color_buttons_.push_back(
@@ -351,7 +354,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
     for (const auto& [color, btn] : color_buttons_) {
       if (color == draft_theme_.seed_color) {
         btn->SetBorder(views::CreateRoundedRectBorder(
-            2, color.has_value() ? 12 : 6, SK_ColorWHITE));
+            2, color.has_value() ? 10 : 11, SK_ColorWHITE));
       } else {
         btn->SetBorder(nullptr);
       }
