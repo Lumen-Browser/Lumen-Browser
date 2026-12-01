@@ -18,6 +18,8 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_types.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/gfx/geometry/insets.h"
@@ -71,6 +73,15 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
     set_margins(gfx::Insets(12));
     set_fixed_width(300);
 
+    if (anchor_view && anchor_view->GetWidget()) {
+      if (BrowserView* bv = BrowserView::GetBrowserViewForNativeWindow(
+              anchor_view->GetWidget()->GetNativeWindow());
+          bv && bv->tab_strip_view()) {
+        expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
+            ExpandOnHoverLockType::kKeepCurrentState);
+      }
+    }
+
     if (editing_space_id_.has_value() && coordinator_ &&
         coordinator_->service()) {
       if (const LumenSpace* existing =
@@ -86,6 +97,8 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
   }
 
   ~LumenSpaceEditorBubbleView() override = default;
+
+  void WindowClosing() override { expand_on_hover_lock_.reset(); }
 
   views::View* GetInitiallyFocusedView() override { return name_field_; }
 
@@ -397,6 +410,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
   }
 
   raw_ptr<LumenSpacesCoordinator> coordinator_;
+  std::unique_ptr<ExpandOnHoverLock> expand_on_hover_lock_;
   std::optional<std::string> editing_space_id_;
   std::u16string initial_name_;
   std::u16string selected_emoji_ = u"🚀";

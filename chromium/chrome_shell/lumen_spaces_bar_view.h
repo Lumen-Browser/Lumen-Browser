@@ -17,6 +17,7 @@
 #include "ui/views/layout/flex_layout_view.h"
 
 class BrowserWindowInterface;
+class ExpandOnHoverLock;
 
 namespace ui {
 class SimpleMenuModel;
@@ -61,6 +62,7 @@ class LumenSpacesBarView : public views::FlexLayoutView,
 
   std::unique_ptr<ui::SimpleMenuModel> context_menu_model_;
   std::unique_ptr<views::MenuRunner> context_menu_runner_;
+  std::unique_ptr<ExpandOnHoverLock> context_menu_hover_lock_;
 
   base::ScopedObservation<LumenSpacesCoordinator,
                           LumenSpacesCoordinator::Observer>

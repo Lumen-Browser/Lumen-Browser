@@ -13,6 +13,8 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_space_editor_bubble.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_types.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
@@ -319,9 +321,21 @@ void LumenSpacesBarView::ShowSpaceContextMenu(
   if (raw_delegate->IsCommandIdEnabled(kMenuCmdDeleteSpace)) {
     model->AddItem(kMenuCmdDeleteSpace, u"Delete Space");
   }
+  if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
+      bv && bv->tab_strip_view()) {
+    context_menu_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
+        ExpandOnHoverLockType::kKeepCurrentState);
+  }
   context_menu_model_ = std::move(model);
   context_menu_runner_ = std::make_unique<views::MenuRunner>(
-      context_menu_model_.get(), views::MenuRunner::CONTEXT_MENU);
+      context_menu_model_.get(), views::MenuRunner::CONTEXT_MENU,
+      base::BindRepeating(
+          [](LumenSpacesBarView* bar) {
+            if (bar) {
+              bar->context_menu_hover_lock_.reset();
+            }
+          },
+          base::Unretained(this)));
   context_menu_runner_->RunMenuAt(
       source->GetWidget(), nullptr, gfx::Rect(point, gfx::Size()),
       views::MenuAnchorPosition::kTopLeft, source_type);

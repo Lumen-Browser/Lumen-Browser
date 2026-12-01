@@ -19,6 +19,8 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_color_picker_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "chrome/browser/ui/views/eye_dropper/eye_dropper.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/base/ui_base_types.h"
@@ -64,6 +66,14 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
     SetTitle(u"Color Picker");
     set_fixed_width(340);
     set_margins(gfx::Insets::TLBR(8, 16, 16, 16));
+
+    if (browser_) {
+      if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
+          bv && bv->tab_strip_view()) {
+        expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
+            ExpandOnHoverLockType::kKeepCurrentState);
+      }
+    }
 
     std::vector<SkColor> recent = LumenColorPickerService::GetRecentColors(
         browser_ ? browser_->GetProfile() : nullptr);
@@ -159,6 +169,8 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
   }
 
   ~LumenColorPickerBubble() override = default;
+
+  void WindowClosing() override { expand_on_hover_lock_.reset(); }
 
  private:
   views::Label* AddFormatRow(views::View* parent,
@@ -289,6 +301,7 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
   }
 
   raw_ptr<BrowserWindowInterface> browser_ = nullptr;
+  std::unique_ptr<ExpandOnHoverLock> expand_on_hover_lock_;
   raw_ptr<LumenColorPickerController> controller_ = nullptr;
   raw_ptr<views::View> anchor_view_ = nullptr;
   views::MenuAnchorPosition anchor_position_;

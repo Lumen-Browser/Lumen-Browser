@@ -17,6 +17,8 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_adblock_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_adblock_tab_helper.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "components/blocked_content/popup_blocker_tab_helper.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
@@ -48,6 +50,14 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
     SetTitle(u"Lumen Shields");
     set_fixed_width(340);
     set_margins(gfx::Insets::TLBR(8, 16, 16, 16));
+
+    if (browser_) {
+      if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
+          bv && bv->tab_strip_view()) {
+        expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
+            ExpandOnHoverLockType::kKeepCurrentState);
+      }
+    }
 
     content::WebContents* wc =
         browser_ ? browser_->GetTabStripModel()->GetActiveWebContents()
@@ -216,6 +226,8 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
   // LumenAdblockTabHelper::Observer:
   void OnAdblockStatsChanged() override { RefreshContent(); }
 
+  void WindowClosing() override { expand_on_hover_lock_.reset(); }
+
  private:
   void OnShieldsToggled() {
     if (!browser_ || !page_url_.is_valid()) {
@@ -359,6 +371,7 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
   }
 
   raw_ptr<BrowserWindowInterface> browser_ = nullptr;
+  std::unique_ptr<ExpandOnHoverLock> expand_on_hover_lock_;
   raw_ptr<LumenAdblockTabHelper> tab_helper_ = nullptr;
   GURL page_url_;
 

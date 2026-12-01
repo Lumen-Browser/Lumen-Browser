@@ -16,6 +16,8 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_private_space_service.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/base/ui_base_types.h"
@@ -67,6 +69,14 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
     SetTitle(u"Private Space");
     set_fixed_width(370);
     set_margins(gfx::Insets::TLBR(8, 16, 16, 16));
+
+    if (browser_) {
+      if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
+          bv && bv->tab_strip_view()) {
+        expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
+            ExpandOnHoverLockType::kKeepCurrentState);
+      }
+    }
 
     auto contents = std::make_unique<views::View>();
     auto* layout = contents->SetLayoutManager(std::make_unique<views::BoxLayout>(
@@ -144,6 +154,8 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
       std::move(on_destroyed_).Run();
     }
   }
+
+  void WindowClosing() override { expand_on_hover_lock_.reset(); }
 
  private:
   void RefreshStorageUsage() {
@@ -363,6 +375,7 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
   }
 
   raw_ptr<BrowserWindowInterface> browser_ = nullptr;
+  std::unique_ptr<ExpandOnHoverLock> expand_on_hover_lock_;
   base::OnceClosure on_destroyed_;
   raw_ptr<views::Label> storage_label_ = nullptr;
   raw_ptr<views::View> current_site_container_ = nullptr;
