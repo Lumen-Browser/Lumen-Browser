@@ -79905,6 +79905,52 @@ index 591b25cc23..61ebb10a07 100644
  </if>
  }
  
+diff --git a/chrome/browser/resources/new_tab_page/logo.css b/chrome/browser/resources/new_tab_page/logo.css
+index 08742d57aa..ed45cb290f 100644
+--- a/chrome/browser/resources/new_tab_page/logo.css
++++ b/chrome/browser/resources/new_tab_page/logo.css
+@@ -30,31 +30,27 @@
+ }
+ 
+ #logo {
+-  --ntp-logo-image:
+-      url(chrome://resources/cr_components/searchbox/icons/google_logo.svg);
++  --ntp-logo-image: url(chrome://resources/images/lumen_logo.svg);
+   forced-color-adjust: none;
+   height: 92px;
+-  width: 272px;
++  width: 196px;
++  -webkit-mask-image: var(--ntp-logo-image);
++  -webkit-mask-position: center;
++  -webkit-mask-repeat: no-repeat;
++  -webkit-mask-size: contain;
+ }
+ 
+ :host([use-google-logo26_]) #logo {
+-  --ntp-logo-image:
+-      url(chrome://resources/cr_components/searchbox/icons/google_logo_26/google_logo.svg);
+-  height: 82px;
+-  width: 270px;
++  height: 92px;
++  width: 196px;
+ }
+ 
+ :host([single-colored]) #logo {
+-  -webkit-mask-image: var(--ntp-logo-image);
+-  -webkit-mask-repeat: no-repeat;
+-  -webkit-mask-size: 100%;
+-  background-color: var(--ntp-logo-color);
++  background: var(--ntp-logo-color);
+ }
+ 
+ :host(:not([single-colored])) #logo {
+-  background-image: var(--ntp-logo-image);
+-  background-repeat: no-repeat;
+-  background-size: 100%;
++  background: linear-gradient(135deg, #d8b4fe 0%, #8b5cf6 50%, #5b21b6 100%);
+ }
+ 
+ :host([doodle-boxed_]:not([show-tight-doodle-boxing_])) #imageDoodle {
 diff --git a/chrome/browser/resources/settings/about_page/about_page.css b/chrome/browser/resources/settings/about_page/about_page.css
 index 36b3ca2648..31c31a41de 100644
 --- a/chrome/browser/resources/settings/about_page/about_page.css
@@ -81255,6 +81301,19 @@ index 52d26ae7db..200ed47a15 100644
  
  }  // namespace
  
+diff --git a/chrome/browser/ui/tabs/vertical_tab_strip_state.h b/chrome/browser/ui/tabs/vertical_tab_strip_state.h
+index 1cc98a4df8..b6f2f7299f 100644
+--- a/chrome/browser/ui/tabs/vertical_tab_strip_state.h
++++ b/chrome/browser/ui/tabs/vertical_tab_strip_state.h
+@@ -10,7 +10,7 @@ namespace tabs {
+ inline constexpr int kVerticalTabStripDefaultUncollapsedWidth = 240;
+ // TODO(crbug.com/465833741): Replace constant with derived value based on
+ // caption buttons.
+-inline constexpr int kVerticalTabStripUncollapsedMinWidth = 126;
++inline constexpr int kVerticalTabStripUncollapsedMinWidth = 240;
+ // TODO(crbug.com/465832180): Replace constant based width final max width for
+ // view.
+ inline constexpr int kVerticalTabStripUncollapsedMaxWidth = 400;
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
 index aaa4eb7779..a909482b30 100644
 --- a/chrome/browser/ui/toolbar/app_menu_model.cc
@@ -81582,6 +81641,129 @@ index c7b42e3a22..323e2757a8 100644
  #elif BUILDFLAG(IS_WIN)
      details.typeface = "Consolas";
  #else
+diff --git a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
+index 462ab5bd50..86889428e6 100644
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
+@@ -307,6 +307,9 @@ void ExtensionsToolbarDesktop::UpdateExtensionsButton(
+   ExtensionsToolbarViewModel::ExtensionsToolbarButtonState state =
+       toolbar_view_model_->GetButtonState(web_contents);
+   extensions_button_->UpdateState(state);
++  if (sidebar_extensions_button_) {
++    sidebar_extensions_button_->UpdateState(state);
++  }
+ }
+ 
+ void ExtensionsToolbarDesktop::UpdateRequestAccessButton(
+@@ -1340,9 +1343,80 @@ views::BubbleAnchor ExtensionsToolbarDesktop::GetReferenceButtonForPopup(
+ }
+ 
+ views::BubbleAnchor ExtensionsToolbarDesktop::GetExtensionsButtonAnchor() {
++  if (sidebar_mode_ && sidebar_extensions_button_ &&
++      sidebar_extensions_button_->GetVisible()) {
++    return views::BubbleAnchor(sidebar_extensions_button_);
++  }
+   return views::BubbleAnchor(GetExtensionsButton());
+ }
+ 
++void ExtensionsToolbarDesktop::Layout(PassKey) {
++  if (sidebar_mode_) {
++    int x = 0;
++    constexpr int kGap = 4;
++    const gfx::Size default_size = GetToolbarActionSize();
++    const bool can_show =
++        ToolbarActionsModel::CanShowActionsInToolbar(*browser_);
++    for (views::View* child : children()) {
++      if (auto* icon = views::AsViewClass<ToolbarActionView>(child)) {
++        const bool visible =
++            can_show && IsActionVisibleOnToolbar(icon->view_model()->GetId());
++        icon->SetVisible(visible);
++        if (visible) {
++          const gfx::Size ps = icon->GetPreferredSize();
++          const int w = ps.width() > 0 ? ps.width() : default_size.width();
++          const int h = ps.height() > 0 ? ps.height() : default_size.height();
++          icon->SetBounds(x, std::max(0, (height() - h) / 2), w, h);
++          x += w + kGap;
++        }
++      }
++    }
++    if (extensions_button_) {
++      extensions_button_->SetVisible(false);
++    }
++    if (request_access_button_) {
++      request_access_button_->SetVisible(false);
++    }
++    if (close_side_panel_button_) {
++      close_side_panel_button_->SetVisible(false);
++    }
++    return;
++  }
++  LayoutSuperclass<ToolbarIconContainerView>(this);
++}
++
++void ExtensionsToolbarDesktop::SetSidebarMode(bool sidebar_mode) {
++  if (sidebar_mode_ == sidebar_mode) {
++    return;
++  }
++  sidebar_mode_ = sidebar_mode;
++  extensions_button_->SetVisible(!sidebar_mode_);
++  if (GetAnimatingLayoutManager()) {
++    GetAnimatingLayoutManager()->ResetLayout();
++  }
++  InvalidateLayout();
++}
++
++bool ExtensionsToolbarDesktop::HasVisibleActionIcons() const {
++  if (!ToolbarActionsModel::CanShowActionsInToolbar(*browser_)) {
++    return false;
++  }
++  return std::ranges::any_of(icons_, [this](const auto& pair) {
++    return IsActionVisibleOnToolbar(pair.first);
++  });
++}
++
++std::unique_ptr<ExtensionsToolbarButton>
++ExtensionsToolbarDesktop::CreateSidebarExtensionsButton() {
++  return std::make_unique<ExtensionsToolbarButton>(
++      browser_, this, extensions_menu_coordinator_.get());
++}
++
++void ExtensionsToolbarDesktop::SetSidebarExtensionsButton(
++    ExtensionsToolbarButton* button) {
++  sidebar_extensions_button_ = button;
++}
++
+ views::BubbleBorder::Arrow ExtensionsToolbarDesktop::GetPopupArrow() const {
+   return views::BubbleBorder::TOP_RIGHT;
+ }
+diff --git a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
+index b6de9f344d..1c69106fbe 100644
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
+@@ -130,6 +130,14 @@ class ExtensionsToolbarDesktop : public ToolbarIconContainerView,
+     return extensions_button_;
+   }
+ 
++  void SetSidebarMode(bool sidebar_mode);
++  bool HasVisibleActionIcons() const;
++  std::unique_ptr<ExtensionsToolbarButton> CreateSidebarExtensionsButton();
++  void SetSidebarExtensionsButton(ExtensionsToolbarButton* button);
++
++  // ToolbarIconContainerView:
++  void Layout(PassKey) override;
++
+   // Get the request access button for the toolbar.
+   ExtensionsRequestAccessButton* GetRequestAccessButton() const {
+     return request_access_button_;
+@@ -366,6 +374,8 @@ class ExtensionsToolbarDesktop : public ToolbarIconContainerView,
+ 
+   const raw_ptr<ExtensionsToolbarButton, AcrossTasksDanglingUntriaged>
+       extensions_button_;
++  raw_ptr<ExtensionsToolbarButton> sidebar_extensions_button_ = nullptr;
++  bool sidebar_mode_ = false;
+   raw_ptr<ExtensionsRequestAccessButton, DanglingUntriaged>
+       request_access_button_ = nullptr;
+ 
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 index 276eae235e..3c83389831 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
@@ -82454,7 +82636,7 @@ index c36e71e08f..88f9a78829 100644
  
  void TopContainerView::ChildPreferredSizeChanged(views::View* child) {
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..04e7df3b26 100644
+index 26693c7a06..cc0e1d149d 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 @@ -4,6 +4,10 @@
@@ -82468,7 +82650,18 @@ index 26693c7a06..04e7df3b26 100644
  #include <algorithm>
  #include <optional>
  #include <utility>
-@@ -74,6 +78,7 @@
+@@ -38,8 +42,10 @@
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/animations/tab_strip_animations.h"
++#include "chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h"
+ #include "chrome/browser/ui/views/frame/base_tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "chrome/browser/ui/views/frame/custom_corners_background.h"
+ #include "chrome/browser/ui/views/frame/frame_separator.h"
+ #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
+@@ -74,6 +80,7 @@
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/focus_ring.h"
  #include "ui/views/controls/resize_area.h"
@@ -82476,7 +82669,7 @@ index 26693c7a06..04e7df3b26 100644
  #include "ui/views/focus/focus_manager.h"
  #include "ui/views/focus/focus_search.h"
  #include "ui/views/interaction/element_tracker_views.h"
-@@ -240,6 +245,28 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -240,6 +247,28 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    const int region_horizontal_padding =
        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
  
@@ -82505,7 +82698,7 @@ index 26693c7a06..04e7df3b26 100644
    auto* const top_button_separator =
        content_area_view_->AddChildView(std::make_unique<FrameSeparator>());
    // The TopContainer handles the padding distance to the separator so that we
-@@ -398,6 +425,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+@@ -398,6 +427,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
      return top_button_container_->IsPositionInWindowCaption(point_in_child);
    }
  
@@ -82523,7 +82716,7 @@ index 26693c7a06..04e7df3b26 100644
    if (content_area_view_->GetVisible() &&
        IsHitInView(bottom_button_container_, point)) {
      gfx::Point point_in_child = point;
-@@ -484,9 +522,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
+@@ -484,9 +524,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
    if (GetFocusManager()) {
      GetFocusManager()->AddFocusChangeListener(&focus_listener_);
    }
@@ -82536,7 +82729,7 @@ index 26693c7a06..04e7df3b26 100644
    paint_as_active_timer_.Stop();
    paint_as_active_subscription_ = {};
    if (GetFocusManager()) {
-@@ -507,12 +548,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -507,12 +550,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    const bool blending_with_organizer_tray =
        !organizer_panel_view_ && organizer_panel_show_percent_ > 0.0;
@@ -82561,7 +82754,7 @@ index 26693c7a06..04e7df3b26 100644
      button_available_size.set_width(blend_target_width -
                                      2 * horizontal_padding);
    } else if (button_available_size.width().is_bounded()) {
-@@ -548,7 +597,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -548,7 +599,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
         .visible = true,
         .bounds = gfx::Rect(
             horizontal_padding, 0,
@@ -82570,7 +82763,7 @@ index 26693c7a06..04e7df3b26 100644
                 ? button_size.width()
                 : std::max(0, available.width() - 2 * horizontal_padding),
             button_size.height())});
-@@ -559,7 +608,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -559,7 +610,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    // Lay out the contents and organizer panels (if present) in the remaining
    // space. A region that is entirely slid out of the visible area is hidden.
@@ -82579,15 +82772,11 @@ index 26693c7a06..04e7df3b26 100644
      available.set_width(blend_target_width);
    }
    layout.child_layouts.push_back(
-@@ -862,13 +911,20 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
+@@ -862,13 +913,16 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
      state_controller_->SetIsResizing(false);
    }
  
-+  const int min_uncollapsed_width =
-+      hide_sidebar_pref_
-+          ? base::ClampRound(tabs::kVerticalTabStripDefaultUncollapsedWidth *
-+                             0.90)
-+          : tabs::kVerticalTabStripUncollapsedMinWidth;
++  const int min_uncollapsed_width = tabs::kVerticalTabStripUncollapsedMinWidth;
 +
    tabs::VerticalTabStripState new_state;
    new_state.collapsed =
@@ -82601,7 +82790,7 @@ index 26693c7a06..04e7df3b26 100644
                     tabs::kVerticalTabStripUncollapsedMaxWidth);
      if (std::abs(new_state.uncollapsed_width -
                   tabs::kVerticalTabStripDefaultUncollapsedWidth) <
-@@ -924,6 +980,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +978,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -82634,7 +82823,7 @@ index 26693c7a06..04e7df3b26 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -1027,12 +1109,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
+@@ -1027,12 +1107,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
    return BaseTabStripRegionView::RemoveTabStripView(view);
  }
  
@@ -82692,7 +82881,7 @@ index 26693c7a06..04e7df3b26 100644
    resize_area_->SetVisible(ShouldShowResizeArea());
  
    resize_area_width_ = collapsed ? kCollapsedResizeAreaWidth : kResizeAreaWidth;
-@@ -1114,15 +1241,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
+@@ -1114,15 +1239,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
    }
  
    paint_as_active_timer_.Stop();
@@ -82712,7 +82901,19 @@ index 26693c7a06..04e7df3b26 100644
      ResetExpandOnHoverTimers();
      is_expanded_on_hover_ = false;
      return;
-@@ -1167,10 +1295,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1146,8 +1272,9 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+     return;
+   }
+ 
+-  // If the keep expanded lock is held, expand the tab strip.
+-  if (keep_expanded_lock_count_ > 0) {
++  // If the keep expanded lock is held (or an extensions dialog is open),
++  // keep the tab strip expanded.
++  if (keep_expanded_lock_count_ > 0 || IsExtensionsDialogOpen()) {
+     if (!is_expanded_on_hover_) {
+       AnimateExpandOnHover(/*expand=*/true);
+     }
+@@ -1167,10 +1294,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -82729,7 +82930,7 @@ index 26693c7a06..04e7df3b26 100644
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
    if (!should_expand) {
-@@ -1197,7 +1329,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1197,7 +1328,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
  
  void VerticalTabStripRegionView::OnMouseVelocityHeuristicInterval() {
    const bool should_expand =
@@ -82738,7 +82939,7 @@ index 26693c7a06..04e7df3b26 100644
        (IsMouseHovered() ||
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
-@@ -1274,6 +1406,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
+@@ -1274,6 +1405,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
  
  void VerticalTabStripRegionView::AnimateExpandOnHover(bool expand) {
    is_expanded_on_hover_ = expand;
@@ -82760,7 +82961,7 @@ index 26693c7a06..04e7df3b26 100644
    ResetExpandOnHoverTimers();
  
    if (expand) {
-@@ -1353,8 +1500,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+@@ -1353,8 +1499,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {
@@ -82772,7 +82973,7 @@ index 26693c7a06..04e7df3b26 100644
        UpdateExpandOnHoverState();
      }
    } else {
-@@ -1377,5 +1525,221 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+@@ -1377,5 +1524,228 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
    }
  }
  
@@ -82786,11 +82987,8 @@ index 26693c7a06..04e7df3b26 100644
 +}
 +
 +int VerticalTabStripRegionView::GetHideSidebarTargetWidth() const {
-+  const int min_hide_width =
-+      base::ClampRound(tabs::kVerticalTabStripDefaultUncollapsedWidth * 0.90);
-+  return uncollapsed_width() > tabs::kVerticalTabStripDefaultUncollapsedWidth
-+             ? uncollapsed_width()
-+             : min_hide_width;
++  return std::max(tabs::kVerticalTabStripUncollapsedMinWidth,
++                  uncollapsed_width());
 +}
 +
 +void VerticalTabStripRegionView::SetHideSidebarEnabled(bool enabled) {
@@ -82888,6 +83086,7 @@ index 26693c7a06..04e7df3b26 100644
 +        GetFocusManager() && Contains(GetFocusManager()->GetFocusedView());
 +    if (is_expanded_on_hover_ && keep_current_state_lock_count_ == 0 &&
 +        keep_expanded_lock_count_ == 0 && !has_focus &&
++        !IsExtensionsDialogOpen() &&
 +        !GetBoundsInScreen().Contains(cursor)) {
 +      AnimateExpandOnHover(/*expand=*/false);
 +    } else if (!is_expanded_on_hover_ && !suppress_expand_on_hover_ &&
@@ -82929,6 +83128,15 @@ index 26693c7a06..04e7df3b26 100644
 +  PollHideSidebarCursor();
 +}
 +
++bool VerticalTabStripRegionView::IsExtensionsDialogOpen() const {
++  if (!browser_view() || !browser_view()->toolbar()) {
++    return false;
++  }
++  auto* ext = browser_view()->toolbar()->extensions_container();
++  return ext && (ext->IsExtensionsMenuShowing() ||
++                 ext->GetPoppedOutActionId().has_value());
++}
++
 +void VerticalTabStripRegionView::PollHideSidebarCursor() {
 +  if (!hide_sidebar_ || !GetWidget() ||
 +      !state_controller_->ShouldDisplayVerticalTabs()) {
@@ -82966,7 +83174,7 @@ index 26693c7a06..04e7df3b26 100644
 +  const bool has_focus =
 +      GetFocusManager() && Contains(GetFocusManager()->GetFocusedView());
 +  if (keep_current_state_lock_count_ > 0 || keep_expanded_lock_count_ > 0 ||
-+      has_focus) {
++      has_focus || IsExtensionsDialogOpen()) {
 +    return;
 +  }
 +  const bool is_animating =
@@ -82995,7 +83203,7 @@ index 26693c7a06..04e7df3b26 100644
 +  gfx::PaintLumenSubtleNoise(canvas, GetLocalBounds());
 +}
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-index b59c975477..2dc75a0a82 100644
+index b59c975477..ff02a71900 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 @@ -28,6 +28,7 @@
@@ -83045,7 +83253,15 @@ index b59c975477..2dc75a0a82 100644
    ShadowFrameView* shadow_frame() { return shadow_frame_; }
    int uncollapsed_width() const {
      return target_collapse_state_.uncollapsed_width;
-@@ -236,6 +252,9 @@ class VerticalTabStripRegionView final
+@@ -189,6 +205,7 @@ class VerticalTabStripRegionView final
+   bool ShouldTrapFocusForOrganizerPanel() const;
+ 
+   void HandleMouseExited();
++  bool IsExtensionsDialogOpen() const;
+ 
+   void AddTabStripView(std::unique_ptr<views::View> view) override;
+   std::unique_ptr<views::View> RemoveTabStripView(views::View* view) override;
+@@ -236,6 +253,9 @@ class VerticalTabStripRegionView final
    double organizer_panel_show_percent_ = 0.0;
  
    raw_ptr<views::View> content_area_view_ = nullptr;
@@ -83055,7 +83271,7 @@ index b59c975477..2dc75a0a82 100644
    raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
    raw_ptr<views::Separator> top_button_separator_ = nullptr;
    raw_ptr<VerticalTabStripBottomContainer> bottom_button_container_ = nullptr;
-@@ -269,7 +288,26 @@ class VerticalTabStripRegionView final
+@@ -269,7 +289,26 @@ class VerticalTabStripRegionView final
    base::RepeatingCallback<void(bool)>
        update_state_controller_collapsed_callback_;
  
@@ -85245,7 +85461,7 @@ index 3646599078..64842459c7 100644
    raw_ptr<BrowserView> browser_view_;
    raw_ptr<ToolbarButtonProvider> button_provider_;
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..7db0bc30a7 100644
+index 6c8c3d3fb1..39403a0eaa 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -2,7 +2,16 @@
@@ -85391,7 +85607,17 @@ index 6c8c3d3fb1..7db0bc30a7 100644
    if (toolbar_webview_) {
      toolbar_webview_->SetDraggableRegionsEnabled(should_display_vertical_tabs_);
    }
-@@ -1471,8 +1582,270 @@ bool ToolbarView::GetAcceleratorForCommandId(
+@@ -733,6 +844,9 @@ void ToolbarView::OnVerticalTabStripModeChanged(
+   // Invalidate the layout cache so responsive buttons (forward, home, split,
+   // etc) re-evaluate their visibility against the final toolbar width, clearing
+   // out any zeroed out state from intermediate layout passes.
++  if (extensions_container_) {
++    extensions_container_->InvalidateLayout();
++  }
+   InvalidateLayout();
+ }
+ 
+@@ -1471,8 +1585,321 @@ bool ToolbarView::GetAcceleratorForCommandId(
  ////////////////////////////////////////////////////////////////////////////////
  // ToolbarView, views::View overrides:
  
@@ -85427,6 +85653,37 @@ index 6c8c3d3fb1..7db0bc30a7 100644
 +    if (app_menu_button_) {
 +      app_menu_button_->SetVisible(true);
 +    }
++    if (toolbar_divider_) {
++      toolbar_divider_->SetVisible(false);
++    }
++    if (extensions_container_) {
++      if (!sidebar_extensions_button_) {
++        sidebar_extensions_button_ =
++            AddChildView(extensions_container_->CreateSidebarExtensionsButton());
++        sidebar_extensions_button_->SetProperty(views::kViewIgnoredByLayoutKey,
++                                                true);
++        extensions_container_->SetSidebarExtensionsButton(
++            sidebar_extensions_button_);
++      }
++      extensions_container_->SetSidebarMode(true);
++      sidebar_extensions_button_->SetVisible(
++          extensions_container_->GetVisible());
++    }
++  } else {
++    if (extensions_container_) {
++      extensions_container_->SetSidebarMode(false);
++    }
++    if (sidebar_extensions_button_) {
++      sidebar_extensions_button_->SetVisible(false);
++    }
++    if (toolbar_divider_ && layout_manager_ && extensions_container_) {
++      views::ManualLayoutUtil(layout_manager_)
++          .SetViewHidden(toolbar_divider_,
++                         !extensions_container_->GetVisible());
++    }
++  }
++  if (extensions_container_) {
++    extensions_container_->InvalidateLayout();
 +  }
 +  InvalidateLayout();
 +}
@@ -85454,6 +85711,9 @@ index 6c8c3d3fb1..7db0bc30a7 100644
 +  pinned_toolbar_actions_container_ =
 +      AddChildViewAt(std::move(container), insert_idx);
 +  pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
++  if (extensions_container_) {
++    extensions_container_->InvalidateLayout();
++  }
 +  InvalidateLayout();
 +}
 +
@@ -85545,25 +85805,30 @@ index 6c8c3d3fb1..7db0bc30a7 100644
 +    }
 +  }
 +
++  const bool has_extensions = extensions_container_ &&
++                              extensions_container_->parent() == this &&
++                              extensions_container_->GetVisible();
++  if (apply_bounds && sidebar_extensions_button_ &&
++      sidebar_extensions_button_->GetVisible() != has_extensions) {
++    sidebar_extensions_button_->SetVisible(has_extensions);
++  }
 +  const bool has_pinned_extensions =
-+      extensions_container_ && extensions_container_->parent() == this &&
-+      extensions_container_->GetVisible() &&
-+      std::ranges::any_of(
-+          extensions_container_->children(), [&](const views::View* child) {
-+            return child != extensions_container_->GetExtensionsButton() &&
-+                   child->GetVisible();
-+          });
++      has_extensions && extensions_container_->HasVisibleActionIcons();
 +
 +  std::vector<ItemLayout> right_items;
 +  for (views::View* v : std::array<views::View*, 4>{
 +           pinned_toolbar_actions_container_,
-+           has_pinned_extensions ? nullptr : extensions_container_.get(),
++           has_extensions ? static_cast<views::View*>(
++                                sidebar_extensions_button_.get())
++                          : nullptr,
 +           avatar_, app_menu_button_}) {
-+    if (!v || v->parent() != this || !v->GetVisible()) {
++    if (!v || v->parent() != this) {
 +      continue;
 +    }
-+    const bool is_container =
-+        (v == extensions_container_ || v == pinned_toolbar_actions_container_);
++    if (v != sidebar_extensions_button_ && !v->GetVisible()) {
++      continue;
++    }
++    const bool is_container = (v == pinned_toolbar_actions_container_);
 +    ItemLayout item = measure(v, is_container);
 +    if (item.w > 0 && item.h > 0) {
 +      right_items.push_back(item);
@@ -85637,15 +85902,27 @@ index 6c8c3d3fb1..7db0bc30a7 100644
 +  }
 +
 +  if (has_pinned_extensions) {
-+    ItemLayout ext_item = measure(extensions_container_, /*is_container=*/true);
-+    if (ext_item.w > 0 && ext_item.h > 0) {
-+      const int ext_row_h = std::max(28, ext_item.h);
-+      if (apply_bounds) {
-+        extensions_container_->SetBounds(
-+            pad, y + (ext_row_h - ext_item.h) / 2,
-+            std::min(ext_item.w, avail_w), ext_item.h);
++    y += 2;
++    int target_h = extensions_container_->GetPreferredSize().height();
++    if (auto* tlm = extensions_container_->GetTargetLayoutManager()) {
++      target_h = std::max(
++          target_h, tlm->GetPreferredSize(extensions_container_).height());
++    }
++    const int ext_h = std::max(28, target_h);
++    if (apply_bounds) {
++      const gfx::Rect target_bounds(pad, y, avail_w, ext_h);
++      if (extensions_container_->bounds() != target_bounds) {
++        extensions_container_->SetBoundsRect(target_bounds);
++        if (auto* alm = extensions_container_->GetAnimatingLayoutManager()) {
++          alm->ResetLayout();
++        }
 +      }
-+      y += ext_row_h + 4;
++    }
++    y += ext_h + 4;
++  } else if (apply_bounds && extensions_container_ &&
++             extensions_container_->parent() == this) {
++    if (!extensions_container_->bounds().IsEmpty()) {
++      extensions_container_->SetBounds(0, 0, 0, 0);
 +    }
 +  }
 +
@@ -85662,7 +85939,7 @@ index 6c8c3d3fb1..7db0bc30a7 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1501,6 +1874,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1501,6 +1928,9 @@ gfx::Size ToolbarView::CalculatePreferredSize(
  }
  
  gfx::Size ToolbarView::GetMinimumSize() const {
@@ -85672,7 +85949,7 @@ index 6c8c3d3fb1..7db0bc30a7 100644
    gfx::Size size;
    switch (display_mode_) {
      case DisplayMode::kCustomTab:
-@@ -1544,6 +1920,11 @@ void ToolbarView::Layout(PassKey) {
+@@ -1544,6 +1974,11 @@ void ToolbarView::Layout(PassKey) {
      return;
    }
  
@@ -85684,7 +85961,7 @@ index 6c8c3d3fb1..7db0bc30a7 100644
    if (display_mode_ == DisplayMode::kCustomTab) {
      custom_tab_bar_->SetBounds(0, 0, width(),
                                 custom_tab_bar_->GetPreferredSize().height());
-@@ -1579,6 +1960,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1579,6 +2014,13 @@ void ToolbarView::Layout(PassKey) {
    LayoutSuperclass<AccessiblePaneView>(this);
  }
  
@@ -85698,11 +85975,39 @@ index 6c8c3d3fb1..7db0bc30a7 100644
  void ToolbarView::OnThemeChanged() {
    views::AccessiblePaneView::OnThemeChanged();
    if (!initialized_) {
+@@ -1601,6 +2043,9 @@ bool ToolbarView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+ }
+ 
+ void ToolbarView::ChildPreferredSizeChanged(views::View* child) {
++  if (extensions_container_) {
++    extensions_container_->InvalidateLayout();
++  }
+   InvalidateLayout();
+   if (size() != GetPreferredSize()) {
+     PreferredSizeChanged();
+@@ -2122,6 +2567,9 @@ void ToolbarView::LoadImages() {
+ 
+ void ToolbarView::OnShowForwardButtonChanged() {
+   SetForwardButtonVisibility(show_forward_button_.GetValue());
++  if (extensions_container_) {
++    extensions_container_->InvalidateLayout();
++  }
+   InvalidateLayout();
+ }
+ 
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..e020e37383 100644
+index 53351cbd5d..ac0080ce9c 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -75,6 +75,12 @@ class FlexLayout;
+@@ -56,6 +56,7 @@ class BatterySaverButton;
+ class BrowserAppMenuButton;
+ class BrowserWindowInterface;
+ class ExtensionsToolbarButton;
++class ExtensionsToolbarButton;
+ class ExtensionsToolbarDesktop;
+ class HomeButton;
+ class ExtensionsToolbarCoordinator;
+@@ -75,6 +76,12 @@ class FlexLayout;
  class LabelButton;
  }  // namespace views
  
@@ -85715,7 +86020,7 @@ index 53351cbd5d..e020e37383 100644
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -167,6 +173,26 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -167,6 +174,26 @@ class ToolbarView : public views::AccessiblePaneView,
        const std::optional<url::Origin>& initiating_origin,
        IntentPickerResponse callback);
  
@@ -85742,7 +86047,17 @@ index 53351cbd5d..e020e37383 100644
    // Shows a bookmark bubble and anchors it appropriately.
    void ShowBookmarkBubble(const GURL& url, bool already_bookmarked);
  
-@@ -254,6 +280,7 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -186,6 +213,9 @@ class ToolbarView : public views::AccessiblePaneView,
+   // Accessors.
+   BrowserWindowInterface* browser() const { return browser_; }
+   views::Button* GetChromeLabsButton() const;
++  ExtensionsToolbarDesktop* extensions_container() const {
++    return extensions_container_;
++  }
+   ExtensionsToolbarDesktop* extensions_container_for_testing() const {
+     return extensions_container_;
+   }
+@@ -254,6 +284,7 @@ class ToolbarView : public views::AccessiblePaneView,
        const views::SizeBounds& available_size) const override;
    gfx::Size GetMinimumSize() const override;
    void Layout(PassKey) override;
@@ -85750,7 +86065,15 @@ index 53351cbd5d..e020e37383 100644
    void OnThemeChanged() override;
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
-@@ -421,6 +448,11 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -410,6 +441,7 @@ class ToolbarView : public views::AccessiblePaneView,
+   // An alias for `location_bar_view_` or `toolbar_webview_->GetLocationBar()`.
+   raw_ptr<LocationBar> location_bar_ = nullptr;
+   raw_ptr<ExtensionsToolbarDesktop> extensions_container_ = nullptr;
++  raw_ptr<ExtensionsToolbarButton> sidebar_extensions_button_ = nullptr;
+   raw_ptr<ToolbarDivider> toolbar_divider_ = nullptr;
+   raw_ptr<BatterySaverButton> battery_saver_button_ = nullptr;
+   raw_ptr<PerformanceInterventionButton> performance_intervention_button_ =
+@@ -421,6 +453,11 @@ class ToolbarView : public views::AccessiblePaneView,
    // `toolbar_webview_->GetPinnedActionsContainer()`.
    raw_ptr<PinnedToolbarActions> pinned_toolbar_actions_ = nullptr;
    raw_ptr<AvatarToolbarButton> avatar_ = nullptr;
@@ -85762,7 +86085,7 @@ index 53351cbd5d..e020e37383 100644
    raw_ptr<MediaToolbarButton> media_button_ = nullptr;
    raw_ptr<BrowserAppMenuButton> app_menu_button_ = nullptr;
  
-@@ -484,6 +516,8 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -484,6 +521,8 @@ class ToolbarView : public views::AccessiblePaneView,
  
    // Whether this toolbar has been initialized.
    bool initialized_ = false;
@@ -87021,6 +87344,18 @@ index 0228e24c83..f9a6e1d263 100644
  <if expr="is_linux">
  @import url(//resources/css/roboto.css);
  </if>
+diff --git a/ui/webui/resources/images/BUILD.gn b/ui/webui/resources/images/BUILD.gn
+index 3bb8b5d1df..6441e042c7 100644
+--- a/ui/webui/resources/images/BUILD.gn
++++ b/ui/webui/resources/images/BUILD.gn
+@@ -61,6 +61,7 @@ generate_grd("build_grdp") {
+     "arrow_right.svg",
+     "arrow_right_old.svg",
+     "chrome_logo_dark.svg",
++    "lumen_logo.svg",
+     "dark/arrow_down.svg",
+     "icon_arrow_back.svg",
+     "icon_arrow_back_old.svg",
 diff --git a/ui/webui/resources/images/chrome_logo_dark.svg b/ui/webui/resources/images/chrome_logo_dark.svg
 index 19ba047be4..fd07cb649d 100644
 --- a/ui/webui/resources/images/chrome_logo_dark.svg
@@ -87029,6 +87364,14 @@ index 19ba047be4..fd07cb649d 100644
 -<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#a)" fill="#fff"><path d="M5.225 10.265A6.996 6.996 0 0 1 12 5h9.733a11.976 11.976 0 0 0-19.512.061l3.004 5.204zM22.898 7h-6.003a6.979 6.979 0 0 1 1.162 8.498l.008.004-4.872 8.438A11.98 11.98 0 0 0 22.898 7zm-9.009 11.735A6.964 6.964 0 0 1 5.944 15.5l-.004.002-4.87-8.435a11.98 11.98 0 0 0 9.812 16.877l3.007-5.21z"/><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h24v24H0z"/></clipPath></defs></svg>
 \ No newline at end of file
 +<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M17.72 6.5C15.41 6.5 13.65 7.82 12 9.91C10.35 7.82 8.59 6.5 6.28 6.5C3.31 6.5 1 8.92 1 12C1 15.08 3.31 17.5 6.28 17.5C8.59 17.5 10.35 16.18 12 14.09C13.65 16.18 15.41 17.5 17.72 17.5C20.69 17.5 23 15.08 23 12C23 8.92 20.69 6.5 17.72 6.5ZM6.28 14.86C4.74 14.86 3.64 13.65 3.64 12C3.64 10.35 4.74 9.14 6.28 9.14C7.82 9.14 9.14 10.35 10.46 12C9.14 13.65 7.82 14.86 6.28 14.86ZM17.72 14.86C16.18 14.86 14.86 13.65 13.54 12C14.86 10.35 16.18 9.14 17.72 9.14C19.26 9.14 20.36 10.35 20.36 12C20.36 13.65 19.26 14.86 17.72 14.86Z"/></svg>
+diff --git a/ui/webui/resources/images/lumen_logo.svg b/ui/webui/resources/images/lumen_logo.svg
+new file mode 100644
+index 0000000000..3225a52a92
+--- /dev/null
++++ b/ui/webui/resources/images/lumen_logo.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 924 433"><path fill="#000" fill-rule="evenodd" d="M221.4,4.0C232.2,3.6 248.4,3.3 262.0,4.7C275.6,6.2 290.2,9.2 303.0,12.7C315.8,16.2 326.7,20.2 339.0,25.7C351.3,31.2 364.7,38.3 377.0,45.8C389.3,53.3 399.2,60.1 413.0,70.9C426.8,81.7 441.8,94.3 460.0,110.7C478.2,127.1 498.3,146.4 522.0,169.6C545.7,192.7 582.6,230.8 602.0,249.6C621.4,268.3 628.8,274.0 638.6,282.0C648.5,290.0 653.4,292.9 661.0,297.5C668.6,302.0 676.2,306.1 684.0,309.4C691.8,312.7 700.3,315.4 708.0,317.3C715.7,319.1 720.7,320.3 730.0,320.5C739.3,320.7 753.3,320.5 764.0,318.5C774.7,316.5 786.8,311.4 794.0,308.3C801.2,305.1 803.3,302.7 807.0,299.8C810.7,297.0 813.7,293.8 816.3,291.0C818.9,288.2 820.0,287.5 822.7,283.0C825.3,278.5 829.7,270.8 832.4,264.0C835.0,257.2 837.2,248.7 838.5,242.0C839.8,235.3 840.5,232.5 840.1,224.0C839.7,215.5 839.0,201.5 836.3,191.0C833.6,180.5 828.0,168.7 824.0,161.0C820.1,153.3 816.7,150.0 812.4,145.0C808.2,140.0 804.9,136.0 798.5,131.0C792.1,126.0 782.9,119.3 774.0,114.7C765.1,110.2 755.2,106.4 745.0,103.9C734.8,101.4 724.5,100.0 713.0,99.8C701.5,99.6 686.8,101.0 676.0,102.8C665.2,104.7 658.3,106.7 648.0,110.8C637.7,115.0 623.7,122.0 614.0,127.7C604.3,133.4 599.0,137.4 589.6,145.0C580.3,152.6 558.0,173.5 558.0,173.5C558.0,173.5 507.4,125.1 497.2,115.0C487.1,104.9 491.5,118.7 497.0,113.0C502.5,107.3 518.7,90.8 530.0,80.9C541.3,70.9 552.3,61.8 565.0,53.3C577.7,44.7 592.2,36.1 606.0,29.6C619.8,23.1 634.0,17.9 648.0,14.1C662.0,10.3 676.5,7.9 690.0,6.8C703.5,5.8 715.8,6.2 729.0,7.8C742.2,9.4 756.3,12.5 769.0,16.5C781.7,20.4 796.0,27.3 805.0,31.5C814.0,35.8 816.4,37.6 823.0,42.0C829.6,46.4 835.9,50.0 844.6,58.0C853.4,66.0 868.2,81.7 875.5,90.0C882.7,98.3 884.1,101.3 888.2,108.0C892.3,114.7 896.7,123.0 900.1,130.0C903.5,137.0 906.0,143.0 908.4,150.0C910.8,157.0 912.6,161.0 914.5,172.0C916.4,183.0 919.0,204.7 919.6,216.0C920.3,227.3 919.4,232.0 918.6,240.0C917.7,248.0 917.8,253.0 914.7,264.0C911.6,275.0 906.7,292.5 900.2,306.0C893.8,319.5 883.2,335.1 876.0,345.1C868.8,355.1 865.2,358.6 857.3,366.0C849.5,373.4 838.4,382.7 829.0,389.4C819.6,396.1 809.7,401.7 801.0,406.2C792.3,410.7 785.5,413.4 777.0,416.4C768.5,419.4 760.0,422.1 750.0,424.1C740.0,426.1 727.0,427.7 717.0,428.3C707.0,429.0 700.4,429.2 690.0,428.1C679.6,427.0 654.3,422.0 654.3,422.0C654.3,422.0 676.9,421.1 686.0,420.0C695.1,419.0 700.5,418.1 709.0,415.6C717.5,413.1 728.3,409.2 737.0,405.0C745.7,400.9 753.8,395.9 761.0,390.8C768.2,385.6 773.7,381.0 780.0,374.3C786.3,367.5 793.9,357.9 799.0,350.2C804.1,342.5 807.1,336.2 810.4,328.0C813.6,319.8 818.5,301.0 818.5,301.0C818.5,301.0 808.2,320.0 802.4,328.0C796.7,336.0 790.9,342.2 784.0,348.9C777.1,355.6 770.3,361.7 761.0,368.1C751.7,374.5 739.0,382.0 728.0,387.2C717.0,392.4 706.2,396.3 695.0,399.3C683.8,402.3 671.2,404.2 661.0,405.2C650.8,406.2 643.3,406.1 634.0,405.1C624.7,404.1 611.9,401.1 605.0,399.2C598.1,397.4 598.8,397.5 592.6,394.0C586.5,390.5 577.6,385.7 568.0,378.5C558.4,371.3 561.2,377.3 534.7,351.0C508.2,324.7 438.0,250.2 409.0,220.7C380.0,191.2 374.0,186.2 361.0,174.2C348.0,162.2 340.3,156.1 331.0,148.9C321.7,141.8 314.0,136.7 305.0,131.4C296.0,126.2 286.3,121.3 277.0,117.6C267.7,113.8 258.5,111.1 249.0,109.1C239.5,107.0 231.3,105.6 220.0,105.5C208.7,105.3 194.2,105.8 181.0,108.2C167.8,110.6 153.2,114.9 141.0,119.8C128.8,124.8 118.5,130.5 108.0,137.7C97.5,145.0 87.2,153.5 78.0,163.2C68.8,172.9 59.9,184.4 52.9,196.0C45.8,207.6 39.3,223.7 35.5,233.0C31.7,242.3 31.4,245.7 29.9,252.0C28.5,258.3 27.2,261.4 26.9,271.0C26.5,280.6 28.0,309.5 28.0,309.5C28.0,309.5 19.6,292.3 16.7,285.0C13.8,277.7 12.4,273.0 10.6,266.0C8.7,259.0 6.8,251.8 5.7,243.0C4.6,234.2 3.8,222.3 4.0,213.0C4.2,203.7 5.4,195.3 6.8,187.0C8.3,178.7 10.0,171.3 12.7,163.0C15.4,154.7 19.1,145.3 22.9,137.0C26.8,128.7 31.2,120.5 35.9,113.0C40.5,105.5 44.9,99.2 50.8,92.0C56.6,84.8 64.4,76.4 70.9,70.0C77.5,63.6 82.8,59.0 90.0,53.6C97.2,48.2 105.5,42.5 114.0,37.5C122.5,32.6 132.3,27.6 141.0,23.8C149.7,20.0 156.7,17.3 166.0,14.5C175.3,11.7 187.8,8.6 197.0,6.9C206.2,5.1 210.6,4.4 221.4,4.0ZM108.2,175.0C113.2,170.7 109.8,175.0 109.8,175.0C109.8,175.0 104.1,193.8 103.0,201.0C101.8,208.2 102.1,211.5 103.0,218.0C104.0,224.5 105.8,232.7 108.6,240.0C111.5,247.3 115.4,254.8 120.0,262.0C124.6,269.2 130.8,277.0 136.5,283.0C142.1,289.0 147.1,293.4 154.0,298.2C160.9,303.1 170.3,308.6 178.0,312.2C185.7,315.7 193.3,317.8 200.0,319.4C206.7,321.0 211.2,321.5 218.0,321.8C224.8,322.1 233.8,322.0 241.0,321.2C248.2,320.4 253.8,319.5 261.0,317.3C268.2,315.1 276.4,312.0 284.4,308.0C292.4,304.0 301.6,298.3 309.0,293.2C316.4,288.1 317.0,288.3 329.0,277.4C341.0,266.4 381.0,227.3 381.0,227.3C381.0,227.3 455.7,301.0 455.7,301.0C455.7,301.0 423.8,331.1 409.0,343.3C394.2,355.5 380.8,365.1 367.0,374.1C353.2,383.1 339.0,391.0 326.0,397.4C313.0,403.8 301.5,408.4 289.0,412.5C276.5,416.7 263.0,420.1 251.0,422.2C239.0,424.3 229.5,425.4 217.0,425.4C204.5,425.4 189.2,424.6 176.0,422.2C162.8,419.9 149.0,415.4 138.0,411.4C127.0,407.3 119.7,403.6 110.0,397.8C100.3,392.0 88.0,383.3 80.0,376.5C72.0,369.7 66.2,362.7 61.7,357.0C57.2,351.3 55.4,347.2 52.9,342.0C50.4,336.8 48.4,334.0 46.6,326.0C44.9,318.0 42.2,304.7 42.2,294.0C42.3,283.3 43.6,273.0 46.7,262.0C49.8,251.0 55.3,238.2 60.8,228.0C66.3,217.8 71.8,209.8 79.7,201.0C87.6,192.2 103.2,179.3 108.2,175.0Z"/></svg>
+\ No newline at end of file
 diff --git a/ui/webui/resources/mona_sans/mona_sans-italic-vf.woff2 b/ui/webui/resources/mona_sans/mona_sans-italic-vf.woff2
 new file mode 100644
 index 0000000000000000000000000000000000000000..076770eb0d140524909c32b3935b533526581146
