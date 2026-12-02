@@ -78775,10 +78775,10 @@ index 8f7c606559..b7dde9f68d 100644
    private addThemedColors_() {
      assert(document.body.querySelector(COLORS_CSS_SELECTOR) === null);
 diff --git a/chrome/browser/resources/history/history_list.css b/chrome/browser/resources/history/history_list.css
-index 1a4d6466a3..ae6f87b5d8 100644
+index 1a4d6466a3..7968cf507c 100644
 --- a/chrome/browser/resources/history/history_list.css
 +++ b/chrome/browser/resources/history/history_list.css
-@@ -11,23 +11,447 @@
+@@ -11,23 +11,496 @@
  
  :host {
    box-sizing: border-box;
@@ -78919,12 +78919,8 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +  padding: 16px 36px;
 +  position: relative;
 +  scroll-behavior: smooth;
- }
- 
--/* Chunks are created by cr-infinite-list to improve performance. An
-- * overflow-clip-margin is needed to show the shadows around each card. */
--.chunk {
--  overflow-clip-margin: 8px;
++}
++
 +#timelineTrack {
 +  align-items: stretch;
 +  display: inline-flex;
@@ -78934,8 +78930,12 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +  min-width: 100%;
 +  position: relative;
 +  width: max-content;
-+}
-+
+ }
+ 
+-/* Chunks are created by cr-infinite-list to improve performance. An
+- * overflow-clip-margin is needed to show the shadows around each card. */
+-.chunk {
+-  overflow-clip-margin: 8px;
 +#timelineAxis {
 +  background: linear-gradient(
 +      90deg,
@@ -78991,13 +78991,20 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +  display: flex;
 +  flex-direction: column;
 +  flex-shrink: 0;
-+  margin-inline-end: 18px;
++  margin-inline-end: 6px;
 +  position: relative;
-+  width: 244px;
++  width: 152px;
 +  z-index: 2;
 +}
 +
++.timeline-slot:hover,
++.timeline-slot:focus-within,
++.timeline-slot[selected] {
++  z-index: 20;
++}
++
 +.timeline-half {
++  align-items: center;
 +  display: flex;
 +  flex: 1;
 +  flex-direction: column;
@@ -79083,27 +79090,37 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +  backdrop-filter: blur(14px);
 +  background: var(--tl-card-bg);
 +  border: 1px solid var(--tl-card-border);
-+  border-radius: 18px;
++  border-radius: 14px;
 +  box-shadow: var(--tl-card-shadow);
 +  box-sizing: border-box;
 +  cursor: pointer;
 +  display: flex;
 +  flex-direction: column;
-+  gap: 8px;
-+  padding: 14px;
-+  transition: transform 160ms ease, box-shadow 160ms ease,
++  gap: 0;
++  padding: 9px 11px;
++  transition: width 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
++      padding 180ms ease,
++      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
++      box-shadow 180ms ease,
 +      border-color 160ms ease;
 +  width: 100%;
 +}
 +
-+.timeline-card:hover {
++.timeline-slot:hover .timeline-card,
++.timeline-card:hover,
++.timeline-card:focus-within,
++.timeline-slot[selected] .timeline-card {
 +  border-color: var(--slot-accent);
-+  transform: translateY(-2px);
++  border-radius: 18px;
++  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
++  gap: 8px;
++  padding: 13px 14px;
++  transform: translateY(-4px) scale(1.03);
++  width: 248px;
 +}
 +
 +.timeline-slot[selected] .timeline-card {
-+  border-color: var(--slot-accent);
-+  box-shadow: 0 0 0 2px var(--slot-accent), var(--tl-card-shadow);
++  box-shadow: 0 0 0 2px var(--slot-accent), 0 12px 28px rgba(0, 0, 0, 0.36);
 +}
 +
 +.timeline-card-header {
@@ -79125,12 +79142,22 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +.timeline-card-title {
 +  color: var(--cr-primary-text-color);
 +  flex: 1;
-+  font-size: 13px;
++  font-size: 12.5px;
 +  font-weight: 600;
 +  line-height: 1.35;
 +  overflow: hidden;
 +  text-overflow: ellipsis;
 +  white-space: nowrap;
++}
++
++.timeline-slot:hover .timeline-card-title,
++.timeline-card:focus-within .timeline-card-title,
++.timeline-slot[selected] .timeline-card-title {
++  display: -webkit-box;
++  font-size: 13px;
++  white-space: normal;
++  -webkit-box-orient: vertical;
++  -webkit-line-clamp: 2;
 +}
 +
 +.timeline-card-actions {
@@ -79157,9 +79184,12 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +.timeline-card-domain {
 +  color: var(--cr-secondary-text-color);
 +  font-size: 12px;
++  max-height: 0;
++  opacity: 0;
 +  overflow: hidden;
 +  padding-inline-start: 30px;
 +  text-overflow: ellipsis;
++  transition: max-height 180ms ease, opacity 160ms ease;
 +  white-space: nowrap;
 +}
 +
@@ -79167,7 +79197,26 @@ index 1a4d6466a3..ae6f87b5d8 100644
 +  align-items: center;
 +  display: flex;
 +  justify-content: space-between;
++  margin-top: 0;
++  max-height: 0;
++  opacity: 0;
++  overflow: hidden;
++  transition: max-height 180ms ease, opacity 160ms ease, margin-top 180ms ease;
++}
++
++.timeline-slot:hover .timeline-card-domain,
++.timeline-card:focus-within .timeline-card-domain,
++.timeline-slot[selected] .timeline-card-domain {
++  max-height: 22px;
++  opacity: 1;
++}
++
++.timeline-slot:hover .timeline-card-footer,
++.timeline-card:focus-within .timeline-card-footer,
++.timeline-slot[selected] .timeline-card-footer {
 +  margin-top: 2px;
++  max-height: 40px;
++  opacity: 1;
 +}
 +
 +.timeline-open-pill {
@@ -80739,7 +80788,7 @@ index 1168a108e2..e7f126b7b4 100644
        "//chrome/browser/ui/performance_controls",
        "//chrome/browser/ui/send_tab_to_self",
 diff --git a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
-index a2c0889f70..aaae832c09 100644
+index a2c0889f70..7fef1461fd 100644
 --- a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
 +++ b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
 @@ -5,6 +5,9 @@
@@ -80774,7 +80823,7 @@ index a2c0889f70..aaae832c09 100644
  }
  
  void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
-@@ -35,5 +45,12 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
+@@ -35,5 +45,11 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
  }
  
  void EmbedderBrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
@@ -80785,7 +80834,6 @@ index a2c0889f70..aaae832c09 100644
 +  }
 +  if (lumen_spaces_coordinator_) {
 +    lumen_spaces_coordinator_->Shutdown();
-+    lumen_spaces_coordinator_.reset();
 +  }
  }
 diff --git a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
@@ -81299,10 +81347,24 @@ index 022afcfd2e..b894b9258b 100644
  
  namespace toolbar {
 diff --git a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
-index 515e31ba90..90d51aab92 100644
+index 515e31ba90..e80c06860a 100644
 --- a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
 +++ b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.cc
-@@ -723,7 +723,8 @@ void BookmarkBarView::Layout(PassKey) {
+@@ -653,6 +653,13 @@ std::u16string BookmarkBarView::CreateToolTipForURLAndTitle(
+ 
+ gfx::Size BookmarkBarView::CalculatePreferredSize(
+     const views::SizeBounds& available_size) const {
++  if (browser_view_ && browser_view_->ShouldDrawVerticalTabStrip() &&
++      bookmark_buttons_.empty() &&
++      (!managed_bookmarks_button_ || !managed_bookmarks_button_->GetVisible()) &&
++      (!all_bookmarks_button_ || !all_bookmarks_button_->GetVisible()) &&
++      (!apps_page_shortcut_ || !apps_page_shortcut_->GetVisible())) {
++    return gfx::Size();
++  }
+   gfx::Size prefsize;
+   int preferred_height = GetLayoutConstant(LayoutConstant::kBookmarkBarHeight);
+   prefsize.set_height(
+@@ -723,7 +730,8 @@ void BookmarkBarView::Layout(PassKey) {
    // bottom margin of the toolbar into the button position.
    int toolbar_bottom_margin = 0;
    // Note: |browser_view_| may be null during tests.
@@ -81311,6 +81373,201 @@ index 515e31ba90..90d51aab92 100644
 +      !(browser_view_->toolbar() && browser_view_->toolbar()->sidebar_mode())) {
      toolbar_bottom_margin = browser_view_->toolbar()->height() -
                              browser_view_->GetLocationBar()->Bounds().bottom();
+   }
+@@ -782,6 +790,14 @@ void BookmarkBarView::Layout(PassKey) {
+           : 0u;
+ 
+   int saved_tab_group_bar_width = 0;
++  const bool in_vertical_tabs =
++      browser_view_ && browser_view_->ShouldDrawVerticalTabStrip();
++  const bool show_saved_tab_groups =
++      saved_tab_group_bar_ && saved_tab_groups_allowed_ && !in_vertical_tabs;
++  if (saved_tab_group_bar_ &&
++      saved_tab_group_bar_->GetVisible() != show_saved_tab_groups) {
++    saved_tab_group_bar_->SetVisible(show_saved_tab_groups);
++  }
+   if (saved_tab_group_bar_ && saved_tab_group_bar_->GetVisible()) {
+     // Manually set the overflow(Everything) button's preferred width to be
+     // the `button_height` which will be used to calculate the preferred width
+@@ -2214,11 +2230,26 @@ void BookmarkBarView::SetSavedTabGroupsVisibility(bool visible) {
+     return;
+   }
+ 
++  saved_tab_groups_allowed_ = visible;
++  UpdateSavedTabGroupsVisibilityForVerticalTabs();
++}
++
++void BookmarkBarView::UpdateSavedTabGroupsVisibilityForVerticalTabs() {
++  if (!saved_tab_group_bar_) {
++    return;
++  }
++
++  const bool effective_visible =
++      saved_tab_groups_allowed_ &&
++      !(browser_view_ && browser_view_->ShouldDrawVerticalTabStrip());
++
+   // Only perform layout if required.
+-  if (saved_tab_group_bar_->GetVisible() == visible) {
++  if (saved_tab_group_bar_->GetVisible() == effective_visible) {
++    InvalidateLayout();
+     return;
+   }
+-  saved_tab_group_bar_->SetVisible(visible);
++  saved_tab_group_bar_->SetVisible(effective_visible);
++  UpdateBookmarksSeparatorVisibility();
+   LayoutAndPaint();
+ }
+ 
+diff --git a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.h b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.h
+index 8f00550c7d..abb999fd55 100644
+--- a/chrome/browser/ui/views/bookmarks/bookmark_bar_view.h
++++ b/chrome/browser/ui/views/bookmarks/bookmark_bar_view.h
+@@ -182,6 +182,8 @@ class BookmarkBarView
+       const GURL& url,
+       std::u16string_view title);
+ 
++  void UpdateSavedTabGroupsVisibilityForVerticalTabs();
++
+   // views::View:
+   gfx::Size CalculatePreferredSize(
+       const views::SizeBounds& available_size) const override;
+@@ -526,6 +528,7 @@ class BookmarkBarView
+ 
+   // True if the owning browser is showing an infobar.
+   bool infobar_visible_ = false;
++  bool saved_tab_groups_allowed_ = true;
+ 
+   // Animation controlling showing and hiding of the bar.
+   gfx::SlideAnimation size_animation_{this};
+diff --git a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc
+index daf3ec9364..d70594bccf 100644
+--- a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc
++++ b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc
+@@ -308,6 +308,26 @@ void SavedTabGroupBar::OnWidgetDestroying(views::Widget* widget) {
+   bubble_delegate_ = nullptr;
+ }
+ 
++void SavedTabGroupBar::SetSidebarScrollMode(bool enabled) {
++  if (sidebar_scroll_mode_ == enabled) {
++    return;
++  }
++  sidebar_scroll_mode_ = enabled;
++  for (SavedTabGroupButton* button : GetSavedTabGroupButtons()) {
++    button->SetDisableSubpixelRendering(enabled);
++  }
++  InvalidateLayout();
++}
++
++gfx::Size SavedTabGroupBar::CalculatePreferredSize(
++    const views::SizeBounds& available_size) const {
++  if (sidebar_scroll_mode_) {
++    const int w = CalculatePreferredWidthRestrictedBy(INT_MAX);
++    return gfx::Size(w, w > 0 ? 28 : 0);
++  }
++  return AccessiblePaneView::CalculatePreferredSize(available_size);
++}
++
+ void SavedTabGroupBar::Layout(PassKey) {
+   LayoutSuperclass<views::View>(this);
+   // If the everything_menu_button_ doesnt exist yet, then there's nothing to
+@@ -316,6 +336,14 @@ void SavedTabGroupBar::Layout(PassKey) {
+     return;
+   }
+ 
++  if (sidebar_scroll_mode_) {
++    const int num_groups = GetNumberOfVisibleGroups();
++    UpdateButtonVisibilities(/*show_overflow=*/false, num_groups - 1);
++    everything_menu_button_->SetVisible(false);
++    UpdateButtonFocusBehaviors();
++    return;
++  }
++
+   const int stg_bar_width = width();
+   bool should_show_overflow = ShouldShowOverflowButtonForWidth(stg_bar_width);
+   const int everything_menu_button_width =
+@@ -380,7 +408,7 @@ void SavedTabGroupBar::AddTabGroupButton(const SavedTabGroup& group,
+   int num_buttons = static_cast<int>(children().size());
+   int clamped_index =
+       index < num_buttons ? index : std::max(0, num_buttons - 1);
+-  views::View* view = AddChildViewAt(
++  auto* button = AddChildViewAt(
+       std::make_unique<SavedTabGroupButton>(
+           group,
+           base::BindRepeating(&SavedTabGroupBar::OnTabGroupButtonPressed,
+@@ -388,9 +416,12 @@ void SavedTabGroupBar::AddTabGroupButton(const SavedTabGroup& group,
+                               group.saved_guid()),
+           browser_, animations_enabled_),
+       clamped_index);
+-  view->SetProperty(views::kMarginsKey, gfx::Insets::VH(kButtonPadding, 0));
++  if (sidebar_scroll_mode_) {
++    button->SetDisableSubpixelRendering(true);
++  }
++  button->SetProperty(views::kMarginsKey, gfx::Insets::VH(kButtonPadding, 0));
+   if (group.saved_tabs().size() == 0) {
+-    view->SetVisible(false);
++    button->SetVisible(false);
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h
+index 441f4257be..97603fa539 100644
+--- a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h
++++ b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h
+@@ -57,6 +57,9 @@ class SavedTabGroupBar : public views::AccessiblePaneView,
+ 
+   views::View* everything_menu_button() { return everything_menu_button_; }
+ 
++  void SetSidebarScrollMode(bool enabled);
++  bool sidebar_scroll_mode() const { return sidebar_scroll_mode_; }
++
+   // views::View
+   bool GetDropFormats(int* formats,
+                       std::set<ui::ClipboardFormatType>* format_types) override;
+@@ -69,6 +72,8 @@ class SavedTabGroupBar : public views::AccessiblePaneView,
+       const ui::DropTargetEvent& event) override;
+   void OnPaint(gfx::Canvas* canvas) override;
+   void Layout(PassKey) override;
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override;
+ 
+   // TabGroupSyncService::Observer
+   void OnInitialized() override;
+@@ -218,6 +223,7 @@ class SavedTabGroupBar : public views::AccessiblePaneView,
+ 
+   // See SetAreaKeyboardNavigationEnabled().
+   bool area_keyboard_navigation_enabled_ = false;
++  bool sidebar_scroll_mode_ = false;
+ 
+   // The button that opens the "Everything" menu for saved tab groups.
+   raw_ptr<views::MenuButton> everything_menu_button_;
+diff --git a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.cc b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.cc
+index bf486a6e98..e2ec723aaf 100644
+--- a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.cc
++++ b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.cc
+@@ -226,6 +226,11 @@ void SavedTabGroupButton::SetText(std::u16string_view text) {
+   UpdateCachedTooltipText();
+ }
+ 
++void SavedTabGroupButton::SetDisableSubpixelRendering(bool disable) {
++  label()->SetSkipSubpixelRenderingOpacityCheck(disable);
++  label()->SetSubpixelRenderingEnabled(!disable);
++}
++
+ void SavedTabGroupButton::SetTextProperties(const SavedTabGroup& group) {
+   GetViewAccessibility().SetName(GetAccessibleNameForButton());
+   SetTooltipText(group.title());
+diff --git a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.h b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.h
+index b4b2eb8e86..72c3ac5d9a 100644
+--- a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.h
++++ b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_button.h
+@@ -87,6 +87,8 @@ class SavedTabGroupButton : public views::MenuButton,
+   // displayed in the context menu.
+   void UpdateButtonData(const SavedTabGroup& group);
+ 
++  void SetDisableSubpixelRendering(bool disable);
++
+   tab_groups::TabGroupColorId tab_group_color_id() const {
+     return tab_group_color_id_;
    }
 diff --git a/chrome/browser/ui/views/chrome_typography_provider.cc b/chrome/browser/ui/views/chrome_typography_provider.cc
 index c7b42e3a22..323e2757a8 100644
@@ -81326,7 +81583,7 @@ index c7b42e3a22..323e2757a8 100644
      details.typeface = "Consolas";
  #else
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index 276eae235e..5fd7e1b2bd 100644
+index 276eae235e..3c83389831 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -497,6 +497,7 @@ source_set("horizontal_tab_strip_region_view") {
@@ -81361,7 +81618,15 @@ index 276eae235e..5fd7e1b2bd 100644
      ":browser_frame_view",
      ":browser_view_layout",
      ":browser_widget",
-@@ -3350,6 +3354,7 @@ source_set("top_container_view_impl") {
+@@ -3128,6 +3132,7 @@ source_set("browser_view_tabbed_layout_impl") {
+     "//chrome/browser/ui/tabs",
+     "//chrome/browser/ui/views/animations",
+     "//chrome/browser/ui/views/bookmarks",
++    "//chrome/browser/ui/views/bookmarks/saved_tab_groups",
+     "//chrome/browser/ui/views/infobars",
+     "//chrome/browser/ui/views/side_panel",
+     "//chrome/browser/ui/views/tabs/organizer",
+@@ -3350,6 +3355,7 @@ source_set("top_container_view_impl") {
    sources = [ "top_container_view.cc" ]
    public_deps = [ ":top_container_view" ]
    deps = [
@@ -81369,7 +81634,7 @@ index 276eae235e..5fd7e1b2bd 100644
      ":browser_frame_view",
      ":browser_view_header",
      ":browser_widget",
-@@ -3382,6 +3387,7 @@ source_set("browser_widget_impl") {
+@@ -3382,6 +3388,7 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [
@@ -81528,7 +81793,7 @@ index bb9776e4a8..5bf24c9788 100644
  
    chrome::ExecuteCommandWithDisposition(browser, command,
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index a8872b22e7..4a0e1d6b67 100644
+index a8872b22e7..efaac14655 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -3,6 +3,7 @@
@@ -81587,11 +81852,14 @@ index a8872b22e7..4a0e1d6b67 100644
    toolbar_ = nullptr;
    top_container_separator_ = nullptr;
    find_bar_host_view_ = nullptr;
-@@ -1401,10 +1415,63 @@ void BrowserView::OnVerticalTabStripModeChanged(
+@@ -1401,10 +1415,66 @@ void BrowserView::OnVerticalTabStripModeChanged(
  
    GetFrameView()->OnTabStripStateChanged();
  
 +  UpdateSidebarToolbarPlacement();
++  if (bookmark_bar_view_) {
++    bookmark_bar_view_->UpdateSavedTabGroupsVisibilityForVerticalTabs();
++  }
    UpdateTabSearchBubbleHost();
    InvalidateLayout();
  }
@@ -81651,7 +81919,7 @@ index a8872b22e7..4a0e1d6b67 100644
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, BrowserWindow implementation:
  
-@@ -2986,6 +3053,12 @@ void BrowserView::ShowIntentPickerBubble(
+@@ -2986,6 +3056,12 @@ void BrowserView::ShowIntentPickerBubble(
                                     initiating_origin, std::move(callback));
  }
  
@@ -81664,7 +81932,7 @@ index a8872b22e7..4a0e1d6b67 100644
  void BrowserView::ShowBookmarkBubble(const GURL& url, bool already_bookmarked) {
    toolbar_->ShowBookmarkBubble(url, already_bookmarked);
  }
-@@ -5066,6 +5139,8 @@ void BrowserView::AddedToWidget() {
+@@ -5066,6 +5142,8 @@ void BrowserView::AddedToWidget() {
      }
    }
  
@@ -82186,22 +82454,67 @@ index c36e71e08f..88f9a78829 100644
  
  void TopContainerView::ChildPreferredSizeChanged(views::View* child) {
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..1ced29aabd 100644
+index 26693c7a06..04e7df3b26 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -3,6 +3,8 @@
- // found in the LICENSE file.
+@@ -4,6 +4,10 @@
  
  #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+ 
++#include "chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h"
 +#include "ui/gfx/paint_throbber.h"
 +#include "ui/views/event_monitor.h"
- 
++
  #include <algorithm>
  #include <optional>
-@@ -398,6 +400,11 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+ #include <utility>
+@@ -74,6 +78,7 @@
+ #include "ui/views/controls/button/label_button.h"
+ #include "ui/views/controls/focus_ring.h"
+ #include "ui/views/controls/resize_area.h"
++#include "ui/views/controls/scroll_view.h"
+ #include "ui/views/focus/focus_manager.h"
+ #include "ui/views/focus/focus_search.h"
+ #include "ui/views/interaction/element_tracker_views.h"
+@@ -240,6 +245,28 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+   const int region_horizontal_padding =
+       GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
+ 
++  auto stg_scroll = std::make_unique<views::ScrollView>();
++  stg_scroll->SetUseContentsPreferredSize(true);
++  stg_scroll->SetHorizontalScrollBarMode(
++      views::ScrollView::ScrollBarMode::kHiddenButEnabled);
++  stg_scroll->SetVerticalScrollBarMode(
++      views::ScrollView::ScrollBarMode::kDisabled);
++  stg_scroll->SetTreatAllScrollEventsAsHorizontal(true);
++  stg_scroll->SetDrawOverflowIndicator(false);
++  stg_scroll->SetBackgroundColor(std::nullopt);
++  stg_scroll->SetProperty(views::kMarginsKey,
++                          gfx::Insets::VH(2, region_horizontal_padding));
++  stg_scroll->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
++                               views::MaximumFlexSizeRule::kPreferred));
++  auto stg_bar = std::make_unique<tab_groups::SavedTabGroupBar>(
++      browser_view->browser(), /*animations_enabled=*/true);
++  stg_bar->SetSidebarScrollMode(true);
++  sidebar_saved_tab_groups_bar_ = stg_scroll->SetContents(std::move(stg_bar));
++  sidebar_saved_tab_groups_scroll_ =
++      content_area_view_->AddChildView(std::move(stg_scroll));
++
+   auto* const top_button_separator =
+       content_area_view_->AddChildView(std::make_unique<FrameSeparator>());
+   // The TopContainer handles the padding distance to the separator so that we
+@@ -398,6 +425,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
      return top_button_container_->IsPositionInWindowCaption(point_in_child);
    }
  
++  if (sidebar_saved_tab_groups_scroll_ &&
++      sidebar_saved_tab_groups_scroll_->GetVisible() &&
++      IsHitInView(sidebar_saved_tab_groups_scroll_, point)) {
++    return false;
++  }
++
 +  if (sidebar_toolbar_ && sidebar_toolbar_->GetVisible() &&
 +      IsHitInView(sidebar_toolbar_, point)) {
 +    return false;
@@ -82210,7 +82523,7 @@ index 26693c7a06..1ced29aabd 100644
    if (content_area_view_->GetVisible() &&
        IsHitInView(bottom_button_container_, point)) {
      gfx::Point point_in_child = point;
-@@ -484,9 +491,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
+@@ -484,9 +522,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
    if (GetFocusManager()) {
      GetFocusManager()->AddFocusChangeListener(&focus_listener_);
    }
@@ -82223,7 +82536,7 @@ index 26693c7a06..1ced29aabd 100644
    paint_as_active_timer_.Stop();
    paint_as_active_subscription_ = {};
    if (GetFocusManager()) {
-@@ -507,12 +517,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -507,12 +548,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    const bool blending_with_organizer_tray =
        !organizer_panel_view_ && organizer_panel_show_percent_ > 0.0;
@@ -82248,7 +82561,7 @@ index 26693c7a06..1ced29aabd 100644
      button_available_size.set_width(blend_target_width -
                                      2 * horizontal_padding);
    } else if (button_available_size.width().is_bounded()) {
-@@ -548,7 +566,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -548,7 +597,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
         .visible = true,
         .bounds = gfx::Rect(
             horizontal_padding, 0,
@@ -82257,7 +82570,7 @@ index 26693c7a06..1ced29aabd 100644
                 ? button_size.width()
                 : std::max(0, available.width() - 2 * horizontal_padding),
             button_size.height())});
-@@ -559,7 +577,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -559,7 +608,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    // Lay out the contents and organizer panels (if present) in the remaining
    // space. A region that is entirely slid out of the visible area is hidden.
@@ -82266,7 +82579,7 @@ index 26693c7a06..1ced29aabd 100644
      available.set_width(blend_target_width);
    }
    layout.child_layouts.push_back(
-@@ -862,13 +880,20 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
+@@ -862,13 +911,20 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
      state_controller_->SetIsResizing(false);
    }
  
@@ -82288,7 +82601,7 @@ index 26693c7a06..1ced29aabd 100644
                     tabs::kVerticalTabStripUncollapsedMaxWidth);
      if (std::abs(new_state.uncollapsed_width -
                   tabs::kVerticalTabStripDefaultUncollapsedWidth) <
-@@ -924,6 +949,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +980,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -82321,7 +82634,7 @@ index 26693c7a06..1ced29aabd 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -1027,12 +1078,48 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
+@@ -1027,12 +1109,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
    return BaseTabStripRegionView::RemoveTabStripView(view);
  }
  
@@ -82330,13 +82643,21 @@ index 26693c7a06..1ced29aabd 100644
 +  if (!toolbar || !content_area_view_) {
 +    return;
 +  }
++  size_t insert_index = 0;
++  if (sidebar_saved_tab_groups_scroll_) {
++    if (auto idx =
++            content_area_view_->GetIndexOf(sidebar_saved_tab_groups_scroll_)) {
++      insert_index = *idx + 1;
++    }
++  }
 +  sidebar_toolbar_ =
-+      content_area_view_->AddChildViewAt(std::move(toolbar), 0);
++      content_area_view_->AddChildViewAt(std::move(toolbar), insert_index);
 +  const bool collapsed =
 +      state_controller_->GetCollapseState() !=
 +      tabs::VerticalTabStripCollapseState::kExpanded;
 +  sidebar_toolbar_->SetVisible((!collapsed && !hide_sidebar_) ||
 +                               is_expanded_on_hover_);
++  UpdateSidebarSavedTabGroupsVisibility();
 +  InvalidateLayout();
 +}
 +
@@ -82359,6 +82680,7 @@ index 26693c7a06..1ced29aabd 100644
 +    sidebar_toolbar_->SetVisible((!collapsed && !hide_sidebar_) ||
 +                                 is_expanded_on_hover_);
 +  }
++  UpdateSidebarSavedTabGroupsVisibility();
 +  if (auto* w = GetWidget()) {
 +    if (auto* ncv = w->non_client_view()) {
 +      if (auto* fv = ncv->frame_view()) {
@@ -82370,7 +82692,7 @@ index 26693c7a06..1ced29aabd 100644
    resize_area_->SetVisible(ShouldShowResizeArea());
  
    resize_area_width_ = collapsed ? kCollapsedResizeAreaWidth : kResizeAreaWidth;
-@@ -1114,15 +1201,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
+@@ -1114,15 +1241,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
    }
  
    paint_as_active_timer_.Stop();
@@ -82390,7 +82712,7 @@ index 26693c7a06..1ced29aabd 100644
      ResetExpandOnHoverTimers();
      is_expanded_on_hover_ = false;
      return;
-@@ -1167,10 +1255,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1167,10 +1295,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -82407,7 +82729,7 @@ index 26693c7a06..1ced29aabd 100644
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
    if (!should_expand) {
-@@ -1197,7 +1289,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1197,7 +1329,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
  
  void VerticalTabStripRegionView::OnMouseVelocityHeuristicInterval() {
    const bool should_expand =
@@ -82416,7 +82738,7 @@ index 26693c7a06..1ced29aabd 100644
        (IsMouseHovered() ||
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
-@@ -1274,6 +1366,20 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
+@@ -1274,6 +1406,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
  
  void VerticalTabStripRegionView::AnimateExpandOnHover(bool expand) {
    is_expanded_on_hover_ = expand;
@@ -82427,6 +82749,7 @@ index 26693c7a06..1ced29aabd 100644
 +    sidebar_toolbar_->SetVisible((!collapsed && !hide_sidebar_) ||
 +                                 is_expanded_on_hover_);
 +  }
++  UpdateSidebarSavedTabGroupsVisibility();
 +  if (auto* w = GetWidget()) {
 +    if (auto* ncv = w->non_client_view()) {
 +      if (auto* fv = ncv->frame_view()) {
@@ -82437,7 +82760,7 @@ index 26693c7a06..1ced29aabd 100644
    ResetExpandOnHoverTimers();
  
    if (expand) {
-@@ -1353,8 +1459,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+@@ -1353,8 +1500,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {
@@ -82449,7 +82772,7 @@ index 26693c7a06..1ced29aabd 100644
        UpdateExpandOnHoverState();
      }
    } else {
-@@ -1377,5 +1484,203 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+@@ -1377,5 +1525,221 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
    }
  }
  
@@ -82500,6 +82823,7 @@ index 26693c7a06..1ced29aabd 100644
 +    sidebar_toolbar_->SetVisible((!collapsed && !hide_sidebar_) ||
 +                                 is_expanded_on_hover_);
 +  }
++  UpdateSidebarSavedTabGroupsVisibility();
 +  InvalidateLayout();
 +  if (auto* w = GetWidget()) {
 +    if (auto* ncv = w->non_client_view()) {
@@ -82507,6 +82831,23 @@ index 26693c7a06..1ced29aabd 100644
 +        fv->InvalidateLayout();
 +      }
 +    }
++  }
++}
++
++void VerticalTabStripRegionView::UpdateSidebarSavedTabGroupsVisibility() {
++  if (!sidebar_saved_tab_groups_scroll_ || !sidebar_saved_tab_groups_bar_) {
++    return;
++  }
++  const bool collapsed =
++      state_controller_->GetCollapseState() !=
++      tabs::VerticalTabStripCollapseState::kExpanded;
++  const bool sidebar_visible =
++      (!collapsed && !hide_sidebar_) || is_expanded_on_hover_;
++  const bool has_groups =
++      sidebar_saved_tab_groups_bar_->GetPreferredSize().width() > 0;
++  sidebar_saved_tab_groups_scroll_->SetVisible(sidebar_visible && has_groups);
++  if (sidebar_saved_tab_groups_scroll_->GetVisible()) {
++    sidebar_saved_tab_groups_scroll_->ClipHeightTo(28, 28);
 +  }
 +}
 +
@@ -82654,7 +82995,7 @@ index 26693c7a06..1ced29aabd 100644
 +  gfx::PaintLumenSubtleNoise(canvas, GetLocalBounds());
 +}
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-index b59c975477..11a4f4a566 100644
+index b59c975477..2dc75a0a82 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 @@ -28,6 +28,7 @@
@@ -82665,15 +83006,22 @@ index b59c975477..11a4f4a566 100644
  #include "ui/gfx/geometry/point.h"
  #include "ui/views/accessible_pane_view.h"
  #include "ui/views/controls/resize_area_delegate.h"
-@@ -45,6 +46,7 @@ class VerticalTabStripStateController;
+@@ -44,8 +45,14 @@ namespace tabs {
+ class VerticalTabStripStateController;
  }  // namespace tabs
  
++namespace tab_groups {
++class SavedTabGroupBar;
++}  // namespace tab_groups
++
  namespace views {
 +class EventMonitor;
  class ResizeArea;
++class ScrollView;
  class Separator;
  class View;
-@@ -81,7 +83,11 @@ class VerticalTabStripRegionView final
+ }  // namespace views
+@@ -81,7 +88,11 @@ class VerticalTabStripRegionView final
      return bottom_button_container_;
    }
  
@@ -82685,7 +83033,7 @@ index b59c975477..11a4f4a566 100644
  
    // These methods provide the toolbar height and exclusion width, before the
    // layout of this view, for use in calculating positioning of child views. If
-@@ -143,6 +149,11 @@ class VerticalTabStripRegionView final
+@@ -143,6 +154,11 @@ class VerticalTabStripRegionView final
    }
  
    bool is_expanded_on_hover() const { return is_expanded_on_hover_; }
@@ -82697,19 +83045,22 @@ index b59c975477..11a4f4a566 100644
    ShadowFrameView* shadow_frame() { return shadow_frame_; }
    int uncollapsed_width() const {
      return target_collapse_state_.uncollapsed_width;
-@@ -236,6 +247,7 @@ class VerticalTabStripRegionView final
+@@ -236,6 +252,9 @@ class VerticalTabStripRegionView final
    double organizer_panel_show_percent_ = 0.0;
  
    raw_ptr<views::View> content_area_view_ = nullptr;
 +  raw_ptr<views::View> sidebar_toolbar_ = nullptr;
++  raw_ptr<views::ScrollView> sidebar_saved_tab_groups_scroll_ = nullptr;
++  raw_ptr<tab_groups::SavedTabGroupBar> sidebar_saved_tab_groups_bar_ = nullptr;
    raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
    raw_ptr<views::Separator> top_button_separator_ = nullptr;
    raw_ptr<VerticalTabStripBottomContainer> bottom_button_container_ = nullptr;
-@@ -269,7 +281,25 @@ class VerticalTabStripRegionView final
+@@ -269,7 +288,26 @@ class VerticalTabStripRegionView final
    base::RepeatingCallback<void(bool)>
        update_state_controller_collapsed_callback_;
  
 +  void UpdateHideSidebarMonitor();
++  void UpdateSidebarSavedTabGroupsVisibility();
 +  void OnHideSidebarEdgeEvent(const ui::Event& event);
 +  void PollHideSidebarCursor();
 +
