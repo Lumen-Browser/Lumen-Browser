@@ -21,9 +21,15 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_types.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
 #include "components/tabs/public/tab_interface.h"
+#include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
 
+namespace views {
+class ViewTracker;
+}  // namespace views
+
 class BrowserWindowInterface;
+class ExpandOnHoverLock;
 class TabStripModel;
 
 namespace content {
@@ -67,6 +73,11 @@ class LumenSpacesCoordinator : public TabStripModelObserver,
   bool SwitchToSpace(const std::string& space_id);
   bool SwitchToNextSpace();
   bool SwitchToPreviousSpace();
+
+  // Prompts for lock authentication if |space_id| is locked, then invokes
+  // |on_authenticated| on success (or immediately if unlocked).
+  void AuthenticateForSpaceAction(const std::string& space_id,
+                                  base::OnceClosure on_authenticated);
 
   // Creates a new space and immediately switches to it.
   const LumenSpace* CreateAndSwitchToSpace(const std::u16string& name,
@@ -140,6 +151,15 @@ class LumenSpacesCoordinator : public TabStripModelObserver,
   void SnapshotCurrentTabs();
   void ScheduleSnapshot();
   void OnBrowserDidClose(BrowserWindowInterface* browser);
+  void TriggerWaveTransition(SkColor accent_color, bool forward);
+  void ClearWaveTransition();
+  bool PerformSwitchToSpace(const std::string& space_id);
+  bool PerformMoveTabToSpace(tabs::TabHandle tab_handle,
+                             const std::string& target_space_id);
+  bool PerformDeleteSpace(const std::string& space_id);
+  void OnSpaceAuthenticated(uint64_t generation,
+                            base::OnceClosure on_authenticated,
+                            bool success);
 
   raw_ptr<BrowserWindowInterface> browser_;
   raw_ptr<TabStripModel> tab_strip_model_;
@@ -148,10 +168,13 @@ class LumenSpacesCoordinator : public TabStripModelObserver,
   std::string active_space_id_;
   base::flat_map<std::string, LiveSpaceState> live_spaces_;
   bool is_switching_spaces_ = false;
+  uint64_t auth_generation_ = 0;
   bool has_restored_initial_space_ = false;
   bool is_shut_down_ = false;
 
   base::OneShotTimer snapshot_timer_;
+  std::unique_ptr<views::ViewTracker> wave_tracker_;
+  std::unique_ptr<ExpandOnHoverLock> auth_sidebar_lock_;
   base::CallbackListSubscription browser_close_subscription_;
   base::ObserverList<Observer> observers_;
   ui::ScopedUnownedUserData<LumenSpacesCoordinator> scoped_unowned_user_data_;

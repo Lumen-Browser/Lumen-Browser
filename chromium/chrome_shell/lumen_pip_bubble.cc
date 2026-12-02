@@ -14,6 +14,7 @@
 #include "base/strings/string_util.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_dialog_style.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
@@ -60,7 +61,9 @@ class LumenPipBubbleDelegate
       if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
           bv && bv->tab_strip_view()) {
         expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
-            ExpandOnHoverLockType::kKeepCurrentState);
+            bv->tab_strip_view()->Contains(anchor_view)
+                ? ExpandOnHoverLockType::kKeepExpanded
+                : ExpandOnHoverLockType::kKeepCurrentState);
       }
     }
 
@@ -123,6 +126,7 @@ class LumenPipBubbleDelegate
                   base::BindRepeating(&LumenPipBubbleDelegate::OnBackToTab,
                                       base::Unretained(this), idx),
                   u"Back to Tab"));
+          StyleLumenButton(back_btn, /*primary=*/false, 8.0f);
           row_layout->SetFlexForView(back_btn, 1);
         }
       }
@@ -132,7 +136,7 @@ class LumenPipBubbleDelegate
               base::BindRepeating(&LumenPipBubbleDelegate::OnExitPip,
                                   base::Unretained(this)),
               u"Exit PiP"));
-      exit_btn->SetStyle(ui::ButtonStyle::kProminent);
+      StyleLumenButton(exit_btn, /*primary=*/true, 8.0f);
       row_layout->SetFlexForView(exit_btn, 1);
 
       contents_->AddChildView(std::make_unique<views::Separator>());
@@ -191,7 +195,7 @@ class LumenPipBubbleDelegate
             base::BindRepeating(&LumenPipBubbleDelegate::OnEnterPipForTab,
                                 base::Unretained(this), index),
             u"Pop Out"));
-        pop_btn->SetStyle(ui::ButtonStyle::kTonal);
+        StyleLumenButton(pop_btn, /*primary=*/true, 8.0f);
       }
     }
 

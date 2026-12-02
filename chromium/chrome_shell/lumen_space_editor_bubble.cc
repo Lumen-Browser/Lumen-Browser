@@ -15,6 +15,8 @@
 #include "base/memory/raw_ptr.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_dialog_style.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_space_auth.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_types.h"
@@ -22,6 +24,8 @@
 #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
 #include "third_party/skia/include/core/SkColor.h"
+#include "ui/base/ime/text_input_type.h"
+#include "ui/color/color_id.h"
 #include "ui/gfx/geometry/insets.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/views/accessibility/view_accessibility.h"
@@ -78,7 +82,9 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
               anchor_view->GetWidget()->GetNativeWindow());
           bv && bv->tab_strip_view()) {
         expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
-            ExpandOnHoverLockType::kKeepCurrentState);
+            bv->tab_strip_view()->Contains(anchor_view)
+                ? ExpandOnHoverLockType::kKeepExpanded
+                : ExpandOnHoverLockType::kKeepCurrentState);
       }
     }
 
@@ -88,6 +94,10 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
               coordinator_->service()->GetSpaceById(*editing_space_id_)) {
         selected_emoji_ = existing->emoji;
         draft_theme_ = existing->theme;
+        draft_settings_ = existing->settings;
+        draft_lock_mode_ = existing->lock_mode;
+        existing_password_salt_ = existing->password_salt;
+        existing_password_hash_ = existing->password_hash;
         draft_settings_ = existing->settings;
         initial_name_ = existing->name;
       }
@@ -248,6 +258,45 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
 
     root->AddChildView(std::make_unique<views::Separator>());
 
+    // Space Lock section (None / Touch ID / Custom Password).
+    auto* lock_lbl = root->AddChildView(std::make_unique<views::Label>(
+        u"Space Lock", views::style::CONTEXT_LABEL,
+        views::style::STYLE_BODY_4_MEDIUM));
+    lock_lbl->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+
+    auto* lock_row = root->AddChildView(std::make_unique<views::View>());
+    auto* lock_layout =
+        lock_row->SetLayoutManager(std::make_unique<views::BoxLayout>(
+            views::BoxLayout::Orientation::kHorizontal, gfx::Insets(), 6));
+    auto add_lock_btn = [&](LumenSpaceLockMode mode,
+                            const std::u16string& label) {
+      auto* btn = lock_row->AddChildView(std::make_unique<views::MdTextButton>(
+          base::BindRepeating(&LumenSpaceEditorBubbleView::SelectLockMode,
+                              base::Unretained(this), mode),
+          label));
+      lock_layout->SetFlexForView(btn, 1);
+      lock_buttons_.emplace_back(mode, btn);
+    };
+    add_lock_btn(LumenSpaceLockMode::kNone, u"None");
+    add_lock_btn(LumenSpaceLockMode::kDeviceAuth, u"Device Lock");
+    add_lock_btn(LumenSpaceLockMode::kCustomPassword, u"Password");
+
+    password_field_ =
+        root->AddChildView(std::make_unique<views::Textfield>());
+    password_field_->SetTextInputType(ui::TEXT_INPUT_TYPE_PASSWORD);
+    password_field_->SetPlaceholderText(
+        !existing_password_hash_.empty()
+            ? u"Leave blank to keep current password"
+            : u"Enter space password");
+
+    lock_error_label_ = root->AddChildView(std::make_unique<views::Label>(
+        u"", views::style::CONTEXT_LABEL, views::style::STYLE_SECONDARY));
+    lock_error_label_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+    lock_error_label_->SetEnabledColor(ui::kColorAlertHighSeverity);
+    lock_error_label_->SetVisible(false);
+
+    root->AddChildView(std::make_unique<views::Separator>());
+
     // Action buttons.
     auto* footer =
         root->AddChildView(std::make_unique<views::FlexLayoutView>());
@@ -261,7 +310,7 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
               base::BindRepeating(&LumenSpaceEditorBubbleView::OnDelete,
                                   base::Unretained(this)),
               u"Delete"));
-      delete_btn->SetStyle(ui::ButtonStyle::kText);
+      StyleLumenTextButton(delete_btn, 8.0f);
     }
 
     auto* spacer = footer->AddChildView(std::make_unique<views::View>());
@@ -274,13 +323,14 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenSpaceEditorBubbleView::CloseBubble,
                             base::Unretained(this)),
         u"Cancel"));
+    StyleLumenButton(cancel_btn, /*primary=*/false, 8.0f);
     cancel_btn->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 0, 0, 6));
 
     auto* save_btn = footer->AddChildView(std::make_unique<views::MdTextButton>(
         base::BindRepeating(&LumenSpaceEditorBubbleView::OnSave,
                             base::Unretained(this)),
         editing_space_id_.has_value() ? u"Save" : u"Create"));
-    save_btn->SetStyle(ui::ButtonStyle::kProminent);
+    StyleLumenButton(save_btn, /*primary=*/true, 8.0f);
 
     SetContentsView(std::move(root));
     RefreshSelections();
@@ -342,6 +392,20 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
     RefreshSelections();
   }
 
+  void SelectLockMode(LumenSpaceLockMode mode) {
+    draft_lock_mode_ = mode;
+    if (lock_error_label_) {
+      lock_error_label_->SetVisible(false);
+    }
+    RefreshSelections();
+    if (GetWidget()) {
+      SizeToContents();
+    }
+    if (mode == LumenSpaceLockMode::kCustomPassword && password_field_) {
+      password_field_->RequestFocus();
+    }
+  }
+
   void RefreshSelections() {
     for (const auto& [emoji, btn] : emoji_buttons_) {
       if (emoji == selected_emoji_) {
@@ -360,9 +424,14 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
       }
     }
     for (const auto& [scheme, btn] : scheme_buttons_) {
-      btn->SetStyle(scheme == draft_theme_.color_scheme
-                        ? ui::ButtonStyle::kTonal
-                        : ui::ButtonStyle::kDefault);
+      StyleLumenButton(btn, scheme == draft_theme_.color_scheme, 8.0f);
+    }
+    for (const auto& [mode, btn] : lock_buttons_) {
+      StyleLumenButton(btn, mode == draft_lock_mode_, 8.0f);
+    }
+    if (password_field_) {
+      password_field_->SetVisible(draft_lock_mode_ ==
+                                  LumenSpaceLockMode::kCustomPassword);
     }
     if (zoom_label_) {
       const int pct = static_cast<int>(
@@ -383,17 +452,48 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
       name = editing_space_id_.has_value() ? initial_name_ : u"New Space";
     }
 
+    std::string lock_salt;
+    std::string lock_hash;
+    if (draft_lock_mode_ == LumenSpaceLockMode::kCustomPassword) {
+      std::u16string entered(password_field_ ? password_field_->GetText() : u"");
+      if (entered.empty()) {
+        if (!existing_password_hash_.empty()) {
+          lock_salt = existing_password_salt_;
+          lock_hash = existing_password_hash_;
+        } else {
+          if (lock_error_label_) {
+            lock_error_label_->SetText(u"Please enter a password.");
+            lock_error_label_->SetVisible(true);
+          }
+          if (GetWidget()) {
+            SizeToContents();
+          }
+          if (password_field_) {
+            password_field_->RequestFocus();
+          }
+          return;
+        }
+      } else {
+        lock_salt = GenerateSpacePasswordSalt();
+        lock_hash = HashSpacePassword(lock_salt, entered);
+      }
+    }
+
     if (editing_space_id_.has_value()) {
       const std::string id = *editing_space_id_;
       coordinator_->service()->RenameSpace(id, name, selected_emoji_);
       coordinator_->service()->UpdateSpaceTheme(id, draft_theme_);
       coordinator_->service()->UpdateSpaceSettings(id, draft_settings_);
+      coordinator_->service()->UpdateSpaceLock(id, draft_lock_mode_, lock_salt,
+                                               lock_hash);
     } else {
       const LumenSpace* created =
           coordinator_->CreateAndSwitchToSpace(name, selected_emoji_);
       if (created) {
         coordinator_->UpdateActiveSpaceTheme(draft_theme_);
         coordinator_->UpdateActiveSpaceSettings(draft_settings_);
+        coordinator_->service()->UpdateSpaceLock(created->id, draft_lock_mode_,
+                                                 lock_salt, lock_hash);
       }
     }
     CloseBubble();
@@ -419,8 +519,13 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
   std::u16string selected_emoji_ = u"🚀";
   LumenSpaceTheme draft_theme_;
   LumenSpaceSettings draft_settings_;
+  LumenSpaceLockMode draft_lock_mode_ = LumenSpaceLockMode::kNone;
+  std::string existing_password_salt_;
+  std::string existing_password_hash_;
 
   raw_ptr<views::Textfield> name_field_ = nullptr;
+  raw_ptr<views::Textfield> password_field_ = nullptr;
+  raw_ptr<views::Label> lock_error_label_ = nullptr;
   raw_ptr<views::ToggleButton> dynamic_theme_toggle_ = nullptr;
   raw_ptr<views::ToggleButton> noise_toggle_ = nullptr;
   raw_ptr<views::ToggleButton> shields_toggle_ = nullptr;
@@ -433,6 +538,8 @@ class LumenSpaceEditorBubbleView : public views::BubbleDialogDelegate {
       color_buttons_;
   std::vector<std::pair<LumenSpaceTheme::ColorScheme, raw_ptr<views::MdTextButton>>>
       scheme_buttons_;
+  std::vector<std::pair<LumenSpaceLockMode, raw_ptr<views::MdTextButton>>>
+      lock_buttons_;
 };
 
 }  // namespace
@@ -448,6 +555,7 @@ views::Widget* LumenSpaceEditorBubble::Show(
   views::Widget* widget =
       views::BubbleDialogDelegate::CreateBubble(bubble.release()).release();
   widget->Show();
+  widget->Activate();
   return widget;
 }
 

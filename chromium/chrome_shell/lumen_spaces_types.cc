@@ -214,6 +214,15 @@ base::DictValue LumenSpace::ToDict() const {
   dict.Set("active_tab_index", active_tab_index);
   dict.Set("theme", theme.ToDict());
   dict.Set("settings", settings.ToDict());
+  if (lock_mode != LumenSpaceLockMode::kNone) {
+    dict.Set("lock_mode", static_cast<int>(lock_mode));
+  }
+  if (!password_salt.empty()) {
+    dict.Set("password_salt", password_salt);
+  }
+  if (!password_hash.empty()) {
+    dict.Set("password_hash", password_hash);
+  }
   if (!last_accessed.is_null()) {
     dict.Set("last_accessed_us",
              static_cast<double>(
@@ -264,6 +273,18 @@ std::optional<LumenSpace> LumenSpace::FromDict(const base::DictValue& dict) {
   }
   if (const base::DictValue* settings_dict = dict.FindDict("settings")) {
     space.settings = LumenSpaceSettings::FromDict(*settings_dict);
+  }
+  if (std::optional<int> lm = dict.FindInt("lock_mode")) {
+    if (*lm >= static_cast<int>(LumenSpaceLockMode::kNone) &&
+        *lm <= static_cast<int>(LumenSpaceLockMode::kCustomPassword)) {
+      space.lock_mode = static_cast<LumenSpaceLockMode>(*lm);
+    }
+  }
+  if (const std::string* salt = dict.FindString("password_salt")) {
+    space.password_salt = *salt;
+  }
+  if (const std::string* hash = dict.FindString("password_hash")) {
+    space.password_hash = *hash;
   }
   if (std::optional<double> us = dict.FindDouble("last_accessed_us")) {
     space.last_accessed = base::Time::FromDeltaSinceWindowsEpoch(

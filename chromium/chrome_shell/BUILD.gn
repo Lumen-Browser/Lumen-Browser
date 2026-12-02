@@ -37,6 +37,8 @@ source_set("adblock") {
 
 source_set("spaces") {
   sources = [
+    "lumen_space_auth.h",
+    "lumen_space_auth_common.cc",
     "lumen_spaces_coordinator.cc",
     "lumen_spaces_coordinator.h",
     "lumen_spaces_service.cc",
@@ -45,24 +47,38 @@ source_set("spaces") {
     "lumen_spaces_types.h",
   ]
 
+  if (is_mac) {
+    sources += [ "lumen_space_auth_mac.mm" ]
+    frameworks = [ "LocalAuthentication.framework" ]
+  } else {
+    sources += [ "lumen_space_auth_stub.cc" ]
+  }
+
   deps = [
     ":adblock",
     "//base",
+    "//cc/paint",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_tabstrip",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/tabs:tab_group",
     "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/views/frame",
     "//chrome/common",
     "//components/prefs",
     "//components/tab_groups",
     "//components/tabs:public",
     "//components/zoom",
     "//content/public/browser",
+    "//crypto",
     "//skia",
+    "//ui/base",
     "//ui/base/unowned_user_data",
+    "//ui/color",
+    "//ui/compositor",
     "//ui/gfx",
+    "//ui/views",
     "//url",
   ]
 }
@@ -117,6 +133,7 @@ source_set("chrome_shell") {
     "lumen_color_picker_controller.h",
     "lumen_color_picker_service.cc",
     "lumen_color_picker_service.h",
+    "lumen_dialog_style.h",
     "lumen_dynamic_theme_controller.cc",
     "lumen_dynamic_theme_controller.h",
     "lumen_noise_overlay.cc",

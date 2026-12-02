@@ -5,6 +5,7 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "base/auto_reset.h"
@@ -12,16 +13,21 @@
 #include "base/functional/bind.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
+#include "cc/paint/paint_flags.h"
+#include "cc/paint/paint_shader.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/themes/theme_service.h"
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_adblock_service.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_space_auth.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/webui_url_constants.h"
 #include "components/prefs/pref_service.h"
@@ -30,7 +36,20 @@
 #include "components/tabs/public/tab_group.h"
 #include "components/zoom/zoom_controller.h"
 #include "content/public/browser/web_contents.h"
+#include "third_party/skia/include/core/SkPath.h"
+#include "third_party/skia/include/core/SkPathBuilder.h"
+#include "ui/base/metadata/metadata_header_macros.h"
+#include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/compositor/layer.h"
+#include "ui/gfx/animation/animation.h"
+#include "ui/gfx/animation/animation_delegate.h"
+#include "ui/gfx/animation/linear_animation.h"
+#include "ui/gfx/animation/tween.h"
+#include "ui/gfx/canvas.h"
 #include "ui/gfx/paint_throbber.h"
+#include "ui/views/view.h"
+#include "ui/views/view_class_properties.h"
+#include "ui/views/view_tracker.h"
 #include "url/gurl.h"
 
 namespace lumen {
@@ -38,6 +57,178 @@ namespace lumen {
 namespace {
 
 constexpr base::TimeDelta kSnapshotDebounce = base::Milliseconds(250);
+constexpr base::TimeDelta kWaveTransitionDuration = base::Milliseconds(420);
+
+// Non-blocking overlay view that creates a sonic-boom transition from the
+// Spaces section: a soft expanding radial shockwave paired with a slight
+// zoom-out -> zoom-in -> settle pulse on the content area.
+class SpaceWaveTransitionView : public views::View,
+                                public gfx::AnimationDelegate {
+  METADATA_HEADER(SpaceWaveTransitionView, views::View)
+
+ public:
+  SpaceWaveTransitionView(SkColor accent_color,
+                          bool forward,
+                          views::View* pulse_target)
+      : accent_color_(accent_color),
+        forward_(forward),
+        pulse_target_tracker_(pulse_target),
+        animation_(kWaveTransitionDuration,
+                   gfx::LinearAnimation::kDefaultFrameRate,
+                   this) {
+    SetProperty(views::kViewIgnoredByLayoutKey, true);
+    SetCanProcessEventsWithinSubtree(false);
+    SetPaintToLayer();
+    layer()->SetFillsBoundsOpaquely(false);
+    if (pulse_target && !pulse_target->layer()) {
+      pulse_target->SetPaintToLayer();
+    }
+    animation_.Start();
+  }
+  SpaceWaveTransitionView(const SpaceWaveTransitionView&) = delete;
+  SpaceWaveTransitionView& operator=(const SpaceWaveTransitionView&) = delete;
+  ~SpaceWaveTransitionView() override {
+    animation_.Stop();
+    ResetPulseTarget();
+  }
+
+  // gfx::AnimationDelegate:
+  void AnimationProgressed(const gfx::Animation* animation) override {
+    ApplySonicZoomPulse(animation_.GetCurrentValue());
+    SchedulePaint();
+  }
+
+  void AnimationEnded(const gfx::Animation* animation) override {
+    ResetPulseTarget();
+    if (parent()) {
+      parent()->RemoveChildViewT(this);
+    }
+  }
+
+  void AnimationCanceled(const gfx::Animation* animation) override {
+    ResetPulseTarget();
+    if (parent()) {
+      parent()->RemoveChildViewT(this);
+    }
+  }
+
+  void OnPaint(gfx::Canvas* canvas) override {
+    const float w = static_cast<float>(width());
+    const float h = static_cast<float>(height());
+    if (w <= 0.0f || h <= 0.0f) {
+      return;
+    }
+
+    const double raw = animation_.GetCurrentValue();
+    const double t =
+        gfx::Tween::CalculateValue(gfx::Tween::FAST_OUT_SLOW_IN, raw);
+
+    double envelope = 1.0;
+    if (raw < 0.12) {
+      envelope = raw / 0.12;
+    } else if (raw > 0.38) {
+      envelope = std::max(0.0, (1.0 - raw) / 0.62);
+    }
+    if (envelope <= 0.0) {
+      return;
+    }
+
+    // Radiate slantedly from the Spaces section (bottom-left sidebar).
+    const float origin_x = std::min(72.0f, w * 0.12f);
+    const float origin_y = std::max(0.0f, h - 76.0f);
+    const float max_dist = std::hypot(w - origin_x, origin_y) * 1.15f;
+    const float r = static_cast<float>(t) * max_dist;
+    const float band_width = std::clamp(w * 0.22f, 150.0f, 300.0f);
+    const float inner_r = std::max(0.0f, r - band_width);
+
+    canvas->Save();
+    canvas->sk_canvas()->translate(origin_x, origin_y);
+    canvas->sk_canvas()->rotate(forward_ ? -28.0f : -22.0f);
+
+    const float rx = std::max(1.0f, r * 1.20f);
+    const float ry = std::max(1.0f, r * 0.85f);
+    const SkRect outer_rect = SkRect::MakeLTRB(-rx, -ry, rx, ry);
+
+    // Soft Gaussian-like shockwave band (no hard line).
+    const float inner_stop = std::clamp(inner_r / rx, 0.0f, 0.85f);
+    const float mid_stop = inner_stop + (1.0f - inner_stop) * 0.55f;
+    const SkColor4f colors[4] = {
+        SkColor4f::FromColor(SkColorSetA(accent_color_, 0)),
+        SkColor4f::FromColor(SkColorSetA(
+            accent_color_, static_cast<uint8_t>(56 * envelope))),
+        SkColor4f::FromColor(SkColorSetA(
+            accent_color_, static_cast<uint8_t>(78 * envelope))),
+        SkColor4f::FromColor(SkColorSetA(accent_color_, 0)),
+    };
+    const SkScalar pos[4] = {inner_stop, mid_stop, 0.92f, 1.0f};
+
+    cc::PaintFlags fill_flags;
+    fill_flags.setAntiAlias(true);
+    fill_flags.setStyle(cc::PaintFlags::kFill_Style);
+    fill_flags.setShader(cc::PaintShader::MakeRadialGradient(
+        SkPoint::Make(0.0f, 0.0f), rx, colors, pos, 4, SkTileMode::kClamp));
+    canvas->sk_canvas()->drawOval(outer_rect, fill_flags);
+
+    canvas->Restore();
+  }
+
+ private:
+  void ApplySonicZoomPulse(double raw) {
+    views::View* target = pulse_target_tracker_.view();
+    if (!target || !target->layer()) {
+      return;
+    }
+
+    // Sonic boom scale curve:
+    // 0.00 -> 0.30: compress slightly (1.000 -> 0.984)
+    // 0.30 -> 0.65: rebound zoom-out/expand (0.984 -> 1.012)
+    // 0.65 -> 1.00: settle smoothly back to 1.000
+    float scale = 1.0f;
+    float opacity = 1.0f;
+    if (raw < 0.30) {
+      const double u = gfx::Tween::CalculateValue(gfx::Tween::EASE_OUT,
+                                                  raw / 0.30);
+      scale = 1.0f - 0.016f * static_cast<float>(u);
+      opacity = 1.0f - 0.08f * static_cast<float>(u);
+    } else if (raw < 0.65) {
+      const double u = gfx::Tween::CalculateValue(
+          gfx::Tween::EASE_IN_OUT, (raw - 0.30) / 0.35);
+      scale = 0.984f + 0.028f * static_cast<float>(u);
+      opacity = 0.92f + 0.08f * static_cast<float>(u);
+    } else {
+      const double u = gfx::Tween::CalculateValue(
+          gfx::Tween::EASE_OUT, (raw - 0.65) / 0.35);
+      scale = 1.012f - 0.012f * static_cast<float>(u);
+      opacity = 1.0f;
+    }
+
+    const gfx::Size sz = target->size();
+    gfx::Transform transform;
+    if (!sz.IsEmpty()) {
+      transform.Translate(sz.width() * 0.5f, sz.height() * 0.5f);
+      transform.Scale(scale, scale);
+      transform.Translate(-sz.width() * 0.5f, -sz.height() * 0.5f);
+    }
+    target->layer()->SetTransform(transform);
+    target->layer()->SetOpacity(opacity);
+  }
+
+  void ResetPulseTarget() {
+    if (views::View* target = pulse_target_tracker_.view();
+        target && target->layer()) {
+      target->layer()->SetTransform(gfx::Transform());
+      target->layer()->SetOpacity(1.0f);
+    }
+  }
+
+  SkColor accent_color_;
+  bool forward_;
+  views::ViewTracker pulse_target_tracker_;
+  gfx::LinearAnimation animation_;
+};
+
+BEGIN_METADATA(SpaceWaveTransitionView)
+END_METADATA
 
 bool IsBlankOrNewTabUrl(const GURL& url) {
   if (!url.is_valid() || url.is_empty()) {
@@ -135,8 +326,46 @@ const LumenSpace* LumenSpacesCoordinator::GetActiveSpace() const {
   return service_ ? service_->GetSpaceById(active_space_id_) : nullptr;
 }
 
+void LumenSpacesCoordinator::AuthenticateForSpaceAction(
+    const std::string& space_id,
+    base::OnceClosure on_authenticated) {
+  if (is_shut_down_ || !service_) {
+    return;
+  }
+  const LumenSpace* space = service_->GetSpaceById(space_id);
+  if (!space) {
+    return;
+  }
+  if (space->lock_mode == LumenSpaceLockMode::kNone) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, std::move(on_authenticated));
+    return;
+  }
+  const uint64_t gen = ++auth_generation_;
+  if (BrowserView* bv =
+          browser_ ? BrowserView::GetBrowserViewForBrowser(browser_) : nullptr;
+      bv && bv->tab_strip_view()) {
+    auth_sidebar_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
+        ExpandOnHoverLockType::kKeepExpanded);
+  }
+  if (space->lock_mode == LumenSpaceLockMode::kDeviceAuth ||
+      space->lock_mode == LumenSpaceLockMode::kCustomPassword) {
+    ShowSpaceLockScreen(
+        browser_, *space,
+        base::BindOnce(&LumenSpacesCoordinator::OnSpaceAuthenticated,
+                       weak_factory_.GetWeakPtr(), gen,
+                       std::move(on_authenticated)));
+  }
+}
+
 bool LumenSpacesCoordinator::SwitchToSpace(const std::string& space_id) {
-  if (is_shut_down_ || is_switching_spaces_ || space_id == active_space_id_) {
+  if (is_shut_down_ || is_switching_spaces_) {
+    return false;
+  }
+  if (space_id == active_space_id_) {
+    ++auth_generation_;
+    DismissSpaceLockScreen(browser_);
+    auth_sidebar_lock_.reset();
     return false;
   }
 
@@ -145,8 +374,97 @@ bool LumenSpacesCoordinator::SwitchToSpace(const std::string& space_id) {
     return false;
   }
 
+  if (target_ptr->lock_mode != LumenSpaceLockMode::kNone) {
+    if (!has_restored_initial_space_) {
+      // On browser launch, temporarily show the default unlocked space so the
+      // locked space's tabs stay hidden, then prompt once the window is shown.
+      if (const LumenSpace* def = service_->GetDefaultSpace();
+          def && def->id != space_id &&
+          def->lock_mode == LumenSpaceLockMode::kNone) {
+        PerformSwitchToSpace(def->id);
+      }
+      base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+          FROM_HERE,
+          base::BindOnce(
+              &LumenSpacesCoordinator::AuthenticateForSpaceAction,
+              weak_factory_.GetWeakPtr(), space_id,
+              base::BindOnce(
+                  base::IgnoreResult(
+                      &LumenSpacesCoordinator::PerformSwitchToSpace),
+                  weak_factory_.GetWeakPtr(), space_id)),
+          base::Milliseconds(350));
+      return false;
+    }
+    AuthenticateForSpaceAction(
+        space_id,
+        base::BindOnce(
+            base::IgnoreResult(&LumenSpacesCoordinator::PerformSwitchToSpace),
+            weak_factory_.GetWeakPtr(), space_id));
+    return false;
+  }
+
+  return PerformSwitchToSpace(space_id);
+}
+
+void LumenSpacesCoordinator::OnSpaceAuthenticated(
+    uint64_t generation,
+    base::OnceClosure on_authenticated,
+    bool success) {
+  if (generation != auth_generation_) {
+    return;
+  }
+  if (success && !is_shut_down_ && on_authenticated) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(
+            [](base::WeakPtr<LumenSpacesCoordinator> self, uint64_t gen,
+               base::OnceClosure cb) {
+              if (cb) {
+                std::move(cb).Run();
+              }
+              if (self && self->auth_generation_ == gen) {
+                self->auth_sidebar_lock_.reset();
+              }
+            },
+            weak_factory_.GetWeakPtr(), generation,
+            std::move(on_authenticated)));
+    return;
+  }
+  auth_sidebar_lock_.reset();
+}
+
+bool LumenSpacesCoordinator::PerformSwitchToSpace(const std::string& space_id) {
+  if (is_shut_down_ || is_switching_spaces_ || space_id == active_space_id_) {
+    return false;
+  }
+  ++auth_generation_;
+  DismissSpaceLockScreen(browser_);
+  auth_sidebar_lock_.reset();
+
+  const LumenSpace* target_ptr = service_->GetSpaceById(space_id);
+  if (!target_ptr) {
+    return false;
+  }
+
   LumenSpace target_copy = *target_ptr;
   const std::string outgoing_id = active_space_id_;
+  const bool should_animate_wave = has_restored_initial_space_;
+
+  bool wave_forward = true;
+  if (should_animate_wave && service_) {
+    const auto& spaces = service_->spaces();
+    size_t out_idx = 0;
+    size_t in_idx = 0;
+    for (size_t i = 0; i < spaces.size(); ++i) {
+      if (spaces[i].id == outgoing_id) {
+        out_idx = i;
+      }
+      if (spaces[i].id == target_copy.id) {
+        in_idx = i;
+      }
+    }
+    wave_forward = in_idx >= out_idx;
+  }
 
   // Cancel any pending debounced snapshot and immediately snapshot outgoing.
   snapshot_timer_.Stop();
@@ -165,6 +483,11 @@ bool LumenSpacesCoordinator::SwitchToSpace(const std::string& space_id) {
     ApplySpaceSettings(*active, /*unmute_if_disabled=*/false);
     for (Observer& observer : observers_) {
       observer.OnActiveSpaceChanged(*active);
+    }
+    if (should_animate_wave) {
+      const SkColor accent =
+          active->theme.seed_color.value_or(SkColorSetRGB(0x5c, 0x7c, 0xfa));
+      TriggerWaveTransition(accent, wave_forward);
     }
   }
   return true;
@@ -211,6 +534,28 @@ const LumenSpace* LumenSpacesCoordinator::CreateAndSwitchToSpace(
 
 bool LumenSpacesCoordinator::MoveTabToSpace(tabs::TabHandle tab_handle,
                                             const std::string& target_space_id) {
+  if (is_shut_down_ || is_switching_spaces_ ||
+      target_space_id == active_space_id_) {
+    return false;
+  }
+  const LumenSpace* target_ptr = service_->GetSpaceById(target_space_id);
+  if (!target_ptr) {
+    return false;
+  }
+  if (target_ptr->lock_mode != LumenSpaceLockMode::kNone) {
+    AuthenticateForSpaceAction(
+        target_space_id,
+        base::BindOnce(
+            base::IgnoreResult(&LumenSpacesCoordinator::PerformMoveTabToSpace),
+            weak_factory_.GetWeakPtr(), tab_handle, target_space_id));
+    return false;
+  }
+  return PerformMoveTabToSpace(tab_handle, target_space_id);
+}
+
+bool LumenSpacesCoordinator::PerformMoveTabToSpace(
+    tabs::TabHandle tab_handle,
+    const std::string& target_space_id) {
   if (is_shut_down_ || is_switching_spaces_ ||
       target_space_id == active_space_id_) {
     return false;
@@ -270,6 +615,25 @@ bool LumenSpacesCoordinator::MoveTabToSpace(tabs::TabHandle tab_handle,
 }
 
 bool LumenSpacesCoordinator::DeleteSpace(const std::string& space_id) {
+  if (is_shut_down_ || service_->spaces().size() <= 1) {
+    return false;
+  }
+  const LumenSpace* space = service_->GetSpaceById(space_id);
+  if (!space) {
+    return false;
+  }
+  if (space->lock_mode != LumenSpaceLockMode::kNone) {
+    AuthenticateForSpaceAction(
+        space_id,
+        base::BindOnce(
+            base::IgnoreResult(&LumenSpacesCoordinator::PerformDeleteSpace),
+            weak_factory_.GetWeakPtr(), space_id));
+    return false;
+  }
+  return PerformDeleteSpace(space_id);
+}
+
+bool LumenSpacesCoordinator::PerformDeleteSpace(const std::string& space_id) {
   if (is_shut_down_ || service_->spaces().size() <= 1) {
     return false;
   }
@@ -350,6 +714,9 @@ void LumenSpacesCoordinator::Shutdown() {
   if (is_shut_down_) {
     return;
   }
+  auth_sidebar_lock_.reset();
+  DismissSpaceLockScreen(browser_);
+  ClearWaveTransition();
   snapshot_timer_.Stop();
   if (has_restored_initial_space_ && !is_switching_spaces_ &&
       tab_strip_model_ && tab_strip_model_->count() > 0) {
@@ -806,6 +1173,35 @@ void LumenSpacesCoordinator::ScheduleSnapshot() {
       FROM_HERE, kSnapshotDebounce,
       base::BindOnce(&LumenSpacesCoordinator::SnapshotCurrentTabs,
                      weak_factory_.GetWeakPtr()));
+}
+
+void LumenSpacesCoordinator::TriggerWaveTransition(SkColor accent_color,
+                                                   bool forward) {
+  if (is_shut_down_ || !browser_ ||
+      !gfx::Animation::ShouldRenderRichAnimation()) {
+    return;
+  }
+  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser_);
+  if (!browser_view || browser_view->GetLocalBounds().IsEmpty()) {
+    return;
+  }
+  ClearWaveTransition();
+  auto wave_view = std::make_unique<SpaceWaveTransitionView>(
+      accent_color, forward, browser_view->contents_container());
+  wave_view->SetBoundsRect(browser_view->GetLocalBounds());
+  views::View* raw_wave = browser_view->AddChildView(std::move(wave_view));
+  wave_tracker_ = std::make_unique<views::ViewTracker>(raw_wave);
+}
+
+void LumenSpacesCoordinator::ClearWaveTransition() {
+  if (!wave_tracker_) {
+    return;
+  }
+  views::View* raw_wave = wave_tracker_->view();
+  wave_tracker_.reset();
+  if (raw_wave && raw_wave->parent()) {
+    raw_wave->parent()->RemoveChildViewT(raw_wave);
+  }
 }
 
 void LumenSpacesCoordinator::OnBrowserDidClose(

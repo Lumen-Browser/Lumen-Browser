@@ -102,6 +102,12 @@ struct LumenSpaceSettings {
   bool mute_all_tabs = false;
 };
 
+enum class LumenSpaceLockMode {
+  kNone = 0,
+  kDeviceAuth = 1,
+  kCustomPassword = 2,
+};
+
 struct LumenSpace {
   LumenSpace();
   LumenSpace(const LumenSpace&);
@@ -124,6 +130,9 @@ struct LumenSpace {
   int active_tab_index = 0;
   LumenSpaceTheme theme;
   LumenSpaceSettings settings;
+  LumenSpaceLockMode lock_mode = LumenSpaceLockMode::kNone;
+  std::string password_salt;
+  std::string password_hash;
   base::Time last_accessed;
 };
 

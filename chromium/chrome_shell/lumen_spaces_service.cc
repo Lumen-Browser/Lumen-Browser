@@ -246,6 +246,24 @@ bool LumenSpacesService::UpdateSpaceSettings(
   return true;
 }
 
+bool LumenSpacesService::UpdateSpaceLock(const std::string& space_id,
+                                           LumenSpaceLockMode lock_mode,
+                                           const std::string& password_salt,
+                                           const std::string& password_hash) {
+  LumenSpace* space = FindMutableSpace(space_id);
+  if (!space) {
+    return false;
+  }
+  space->lock_mode = lock_mode;
+  space->password_salt = password_salt;
+  space->password_hash = password_hash;
+  ScheduleSave();
+  for (auto& observer : observers_) {
+    observer.OnSpaceUpdated(space_id);
+  }
+  return true;
+}
+
 void LumenSpacesService::FlushNow() {
   save_timer_.Stop();
   if (!dirty_) {

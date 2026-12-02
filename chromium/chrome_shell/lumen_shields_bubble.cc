@@ -16,6 +16,7 @@
 #include "chrome/browser/ui/kestrel_shell/lumen_adblock_engine.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_adblock_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_adblock_tab_helper.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_dialog_style.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
@@ -55,7 +56,9 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
       if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
           bv && bv->tab_strip_view()) {
         expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
-            ExpandOnHoverLockType::kKeepCurrentState);
+            bv->tab_strip_view()->Contains(anchor_view)
+                ? ExpandOnHoverLockType::kKeepExpanded
+                : ExpandOnHoverLockType::kKeepCurrentState);
       }
     }
 
@@ -85,8 +88,7 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
             gfx::Insets::VH(10, 12), 10));
     site_layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
-    site_card->SetBackground(views::CreateRoundedRectBackground(
-        ui::kColorBubbleFooterBackground, 10));
+    StyleLumenCard(site_card, 12);
 
     auto* site_text = site_card->AddChildView(std::make_unique<views::View>());
     site_text->SetLayoutManager(std::make_unique<views::BoxLayout>(
@@ -121,8 +123,7 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
             6));
     stats_card_layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kStretch);
-    stats_card->SetBackground(views::CreateRoundedRectBackground(
-        ui::kColorBubbleFooterBackground, 10));
+    StyleLumenCard(stats_card, 12);
 
     auto* stats_row = stats_card->AddChildView(std::make_unique<views::View>());
     auto* stats_row_layout =
@@ -278,15 +279,9 @@ class LumenShieldsBubbleDelegate : public views::BubbleDialogDelegate,
     btn_strict_->SetEnabled(site_enabled);
 
     const AdblockLevel level = service->GetLevel();
-    btn_off_->SetStyle(level == AdblockLevel::kNoRestriction
-                           ? ui::ButtonStyle::kProminent
-                           : ui::ButtonStyle::kTonal);
-    btn_moderate_->SetStyle(level == AdblockLevel::kModerate
-                                ? ui::ButtonStyle::kProminent
-                                : ui::ButtonStyle::kTonal);
-    btn_strict_->SetStyle(level == AdblockLevel::kStrict
-                              ? ui::ButtonStyle::kProminent
-                              : ui::ButtonStyle::kTonal);
+    StyleLumenButton(btn_off_, level == AdblockLevel::kNoRestriction);
+    StyleLumenButton(btn_moderate_, level == AdblockLevel::kModerate);
+    StyleLumenButton(btn_strict_, level == AdblockLevel::kStrict);
 
     if (!site_enabled) {
       level_desc_label_->SetText(

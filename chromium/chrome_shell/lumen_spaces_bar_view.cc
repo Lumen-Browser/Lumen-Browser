@@ -26,6 +26,7 @@
 #include "ui/views/bubble/bubble_border.h"
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/view_class_properties.h"
+#include "ui/views/view_tracker.h"
 
 namespace lumen {
 
@@ -60,9 +61,20 @@ class SpaceContextMenuDelegate : public ui::SimpleMenuModel::Delegate {
       return;
     }
     if (command_id == kMenuCmdEditSpace) {
-      LumenSpaceEditorBubble::Show(anchor_view_,
-                                   views::BubbleBorder::BOTTOM_LEFT,
-                                   coordinator_, space_id_);
+      auto tracker = std::make_unique<views::ViewTracker>(anchor_view_);
+      coordinator_->AuthenticateForSpaceAction(
+          space_id_,
+          base::BindOnce(
+              [](std::unique_ptr<views::ViewTracker> anchor_tracker,
+                 LumenSpacesCoordinator* coordinator, std::string space_id) {
+                if (anchor_tracker && anchor_tracker->view() && coordinator) {
+                  LumenSpaceEditorBubble::Show(anchor_tracker->view(),
+                                               views::BubbleBorder::BOTTOM_LEFT,
+                                               coordinator, space_id);
+                }
+              },
+              std::move(tracker), base::Unretained(coordinator_.get()),
+              space_id_));
     } else if (command_id == kMenuCmdDeleteSpace) {
       coordinator_->DeleteSpace(space_id_);
     }
@@ -173,10 +185,21 @@ class PillDropdownMenuDelegate : public ui::SimpleMenuModel::Delegate {
       return;
     }
     if (command_id == kPillCmdEditCurrent) {
-      LumenSpaceEditorBubble::Show(anchor_view_,
-                                   views::BubbleBorder::TOP_LEFT,
-                                   coordinator_,
-                                   coordinator_->active_space_id());
+      const std::string active_id = coordinator_->active_space_id();
+      auto tracker = std::make_unique<views::ViewTracker>(anchor_view_);
+      coordinator_->AuthenticateForSpaceAction(
+          active_id,
+          base::BindOnce(
+              [](std::unique_ptr<views::ViewTracker> anchor_tracker,
+                 LumenSpacesCoordinator* coordinator, std::string space_id) {
+                if (anchor_tracker && anchor_tracker->view() && coordinator) {
+                  LumenSpaceEditorBubble::Show(anchor_tracker->view(),
+                                               views::BubbleBorder::TOP_LEFT,
+                                               coordinator, space_id);
+                }
+              },
+              std::move(tracker), base::Unretained(coordinator_.get()),
+              active_id));
       return;
     }
     int idx = command_id - kPillBaseSwitchCmd;
@@ -324,7 +347,7 @@ void LumenSpacesBarView::ShowSpaceContextMenu(
   if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
       bv && bv->tab_strip_view()) {
     context_menu_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
-        ExpandOnHoverLockType::kKeepCurrentState);
+        ExpandOnHoverLockType::kKeepExpanded);
   }
   context_menu_model_ = std::move(model);
   context_menu_runner_ = std::make_unique<views::MenuRunner>(

@@ -80757,7 +80757,7 @@ index de4c4017aa..25fd8947c8 100644
    opacity: 0.65;
    pointer-events: none;
 diff --git a/chrome/browser/resources/new_tab_page/app.css b/chrome/browser/resources/new_tab_page/app.css
-index 591b25cc23..61ebb10a07 100644
+index 591b25cc23..5420e9844c 100644
 --- a/chrome/browser/resources/new_tab_page/app.css
 +++ b/chrome/browser/resources/new_tab_page/app.css
 @@ -41,7 +41,7 @@
@@ -80769,6 +80769,14 @@ index 591b25cc23..61ebb10a07 100644
  </if>
  }
  
+@@ -608,6 +608,7 @@ ntp-lens-upload-dialog {
+   display: flex;
+   flex-direction: column;
+   height: 100%;
++  justify-content: safe center;
+   min-width: fit-content; /* Prevents OneGoogleBar cutoff at 500% zoom. */
+   overflow: auto;
+   padding-top: var(--ntp-one-google-bar-height);
 diff --git a/chrome/browser/resources/new_tab_page/app.ts b/chrome/browser/resources/new_tab_page/app.ts
 index f2a8850979..4b913229ec 100644
 --- a/chrome/browser/resources/new_tab_page/app.ts
@@ -81630,6 +81638,264 @@ index 90ea05de78..3858b565ba 100644
    }
  }
  
+diff --git a/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty.svg b/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty.svg
+index 782761f541..5a99fb6a63 100644
+--- a/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty.svg
++++ b/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty.svg
+@@ -1,8 +1,20 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="303" height="144" fill="none">
+-<path fill="#DADCE0" stroke="#DADCE0" stroke-width="2" d="M109.235 61.218A3 3 0 0 1 112.227 58H129a3 3 0 0 1 3 3v2h48.227a3 3 0 0 1 2.991 2.764l4.527 57.501a3 3 0 0 1-2.991 3.235h-67.965a3 3 0 0 1-2.992-2.782l-4.562-62.5Z"/>
+-<path fill="#FBBC04" d="M195.93 36.618c1.168-1.374 3.414-.622 3.521 1.177l.902 15.287 14.161 5.83c1.667.687 1.646 3.055-.033 3.712l-14.259 5.583-1.169 15.268c-.138 1.798-2.397 2.51-3.54 1.116l-9.716-11.836-14.883 3.606c-1.752.425-3.127-1.503-2.155-3.022l8.255-12.897-8.029-13.04c-.946-1.535.463-3.439 2.208-2.984l14.817 3.865 9.92-11.665Z"/>
+-<path fill="#4285F4" d="M128.135 32.064c.085-1.8 2.321-2.579 3.506-1.22l6.561 7.53 9.633-2.638c1.739-.476 3.171 1.41 2.244 2.957l-5.133 8.568 5.485 8.346c.99 1.507-.362 3.451-2.119 3.048l-9.734-2.235-6.243 7.796c-1.127 1.407-3.394.722-3.554-1.073l-.882-9.949-9.344-3.528c-1.686-.637-1.736-3.005-.077-3.711l9.189-3.914.468-9.977Z"/>
+-<circle cx="5" cy="5" r="5" fill="#E8EAED" transform="matrix(-1 0 0 1 173 19)"/>
+-<rect width="7" height="7" fill="#34A853" rx="2" transform="matrix(-.853 .52192 .52192 .853 98.97 29)"/>
+-<path fill="#fff" stroke="#E8EAED" stroke-width="2" d="M118.784 65.766A3 3 0 0 1 121.775 63H139a3 3 0 0 1 3 3v2h47.735a3 3 0 0 1 2.989 3.253l-4.491 53a3.001 3.001 0 0 1-2.99 2.747h-67.999a3 3 0 0 1-2.991-3.234l4.531-58Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" width="303" height="144" viewBox="0 0 303 144" fill="none">
++  <defs>
++    <linearGradient id="lumenAccentLight" x1="120" y1="22" x2="188" y2="96" gradientUnits="userSpaceOnUse">
++      <stop offset="0%" stop-color="#3b5bdb"/>
++      <stop offset="100%" stop-color="#5c7cfa"/>
++    </linearGradient>
++    <linearGradient id="lumenGlowLight" x1="151" y1="24" x2="151" y2="122" gradientUnits="userSpaceOnUse">
++      <stop offset="0%" stop-color="#3b5bdb" stop-opacity="0.14"/>
++      <stop offset="100%" stop-color="#3b5bdb" stop-opacity="0.02"/>
++    </linearGradient>
++  </defs>
++  <circle cx="151.5" cy="74" r="52" fill="url(#lumenGlowLight)"/>
++  <path fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5" d="M107 53a6 6 0 0 1 6-6h21.5a5 5 0 0 1 3.8 1.75l4.4 5.25H190a6 6 0 0 1 6 6v53a6 6 0 0 1-6 6h-77a6 6 0 0 1-6-6V53Z"/>
++  <rect x="112" y="59" width="79" height="60" rx="7" fill="#ffffff" stroke="#eceef2" stroke-width="1.5"/>
++  <path fill="url(#lumenAccentLight)" d="M167 34a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v38.5a1.5 1.5 0 0 1-2.4 1.2L179 66.5l-9.6 7.2a1.5 1.5 0 0 1-2.4-1.2V34Z"/>
++  <path fill="#ffffff" d="M179 42.5l2.15 4.35 4.8.7-3.48 3.38.82 4.79L179 53.45l-4.29 2.27.82-4.79-3.48-3.38 4.8-.7L179 42.5Z"/>
++  <path fill="#3b5bdb" fill-opacity="0.75" d="M128 24l1.6 4.4L134 30l-4.4 1.6L128 36l-1.6-4.4L122 30l4.4-1.6L128 24Z"/>
++  <circle cx="206" cy="40" r="3" fill="#748ffc" fill-opacity="0.7"/>
++  <circle cx="101" cy="46" r="2.5" fill="#9ca3af" fill-opacity="0.45"/>
+ </svg>
+diff --git a/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty_dark.svg b/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty_dark.svg
+index b9e3f48fe9..c7ed8a18e6 100644
+--- a/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty_dark.svg
++++ b/chrome/browser/resources/side_panel/bookmarks/images/bookmarks_empty_dark.svg
+@@ -1,8 +1,20 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="303" height="144" fill="none">
+-<path fill="#80868B" stroke="#80868B" stroke-width="2" d="M109.235 61.218A3 3 0 0 1 112.227 58H129a3 3 0 0 1 3 3v2h48.227a3 3 0 0 1 2.991 2.764l4.527 57.501a3 3 0 0 1-2.991 3.235h-67.965a3 3 0 0 1-2.992-2.782l-4.562-62.5Z"/>
+-<path fill="#FBBC04" d="M195.93 36.618c1.168-1.374 3.414-.622 3.521 1.177l.902 15.287 14.161 5.83c1.667.687 1.646 3.055-.033 3.712l-14.259 5.583-1.169 15.268c-.138 1.798-2.397 2.51-3.54 1.116l-9.716-11.836-14.883 3.606c-1.752.425-3.127-1.503-2.155-3.022l8.255-12.897-8.029-13.04c-.946-1.535.463-3.439 2.208-2.984l14.817 3.865 9.92-11.665Z"/>
+-<path fill="#4285F4" d="M128.135 32.064c.085-1.8 2.321-2.579 3.506-1.22l6.561 7.53 9.633-2.638c1.739-.476 3.171 1.41 2.244 2.957l-5.133 8.568 5.485 8.346c.99 1.507-.362 3.451-2.119 3.048l-9.734-2.235-6.243 7.796c-1.127 1.407-3.394.722-3.554-1.073l-.882-9.949-9.344-3.528c-1.686-.637-1.736-3.005-.077-3.711l9.189-3.914.468-9.977Z"/>
+-<circle cx="5" cy="5" r="5" fill="#5F6368" transform="matrix(-1 0 0 1 173 19)"/>
+-<rect width="7" height="7" fill="#34A853" rx="2" transform="matrix(-.853 .52192 .52192 .853 98.97 29)"/>
+-<path fill="#202124" stroke="#9AA0A6" stroke-width="2" d="M118.784 65.766A3 3 0 0 1 121.775 63H139a3 3 0 0 1 3 3v2h47.735a3 3 0 0 1 2.989 3.253l-4.491 53a3.001 3.001 0 0 1-2.99 2.747h-67.999a3 3 0 0 1-2.991-3.234l4.531-58Z"/>
++<svg xmlns="http://www.w3.org/2000/svg" width="303" height="144" viewBox="0 0 303 144" fill="none">
++  <defs>
++    <linearGradient id="lumenAccentDark" x1="120" y1="22" x2="188" y2="96" gradientUnits="userSpaceOnUse">
++      <stop offset="0%" stop-color="#5c7cfa"/>
++      <stop offset="100%" stop-color="#748ffc"/>
++    </linearGradient>
++    <linearGradient id="lumenGlowDark" x1="151" y1="24" x2="151" y2="122" gradientUnits="userSpaceOnUse">
++      <stop offset="0%" stop-color="#5c7cfa" stop-opacity="0.22"/>
++      <stop offset="100%" stop-color="#5c7cfa" stop-opacity="0.02"/>
++    </linearGradient>
++  </defs>
++  <circle cx="151.5" cy="74" r="52" fill="url(#lumenGlowDark)"/>
++  <path fill="#1c1f26" stroke="#2e313b" stroke-width="1.5" d="M107 53a6 6 0 0 1 6-6h21.5a5 5 0 0 1 3.8 1.75l4.4 5.25H190a6 6 0 0 1 6 6v53a6 6 0 0 1-6 6h-77a6 6 0 0 1-6-6V53Z"/>
++  <rect x="112" y="59" width="79" height="60" rx="7" fill="#15171c" stroke="#24262d" stroke-width="1.5"/>
++  <path fill="url(#lumenAccentDark)" d="M167 34a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v38.5a1.5 1.5 0 0 1-2.4 1.2L179 66.5l-9.6 7.2a1.5 1.5 0 0 1-2.4-1.2V34Z"/>
++  <path fill="#ffffff" d="M179 42.5l2.15 4.35 4.8.7-3.48 3.38.82 4.79L179 53.45l-4.29 2.27.82-4.79-3.48-3.38 4.8-.7L179 42.5Z"/>
++  <path fill="#748ffc" fill-opacity="0.85" d="M128 24l1.6 4.4L134 30l-4.4 1.6L128 36l-1.6-4.4L122 30l4.4-1.6L128 24Z"/>
++  <circle cx="206" cy="40" r="3" fill="#5c7cfa" fill-opacity="0.75"/>
++  <circle cx="101" cy="46" r="2.5" fill="#9ca3af" fill-opacity="0.45"/>
+ </svg>
+diff --git a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks.html b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks.html
+index a509709281..e8a074ca19 100644
+--- a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks.html
++++ b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks.html
+@@ -8,6 +8,64 @@
+   <link rel="stylesheet" href="chrome://resources/css/text_defaults_md.css">
+   <link rel="stylesheet" href="chrome://resources/css/md_colors.css">
+   <style>
++    html {
++      --color-side-panel-content-background: #ffffff;
++      --color-side-panel-card-background: #f4f5f7;
++      --color-side-panel-card-primary-foreground: #111827;
++      --color-side-panel-card-secondary-foreground: #6b7280;
++      --color-side-panel-search-field-background: #f4f5f7;
++      --color-side-panel-divider: #eceef2;
++      --color-side-panel-scrollbar-thumb: rgba(17, 24, 39, 0.16);
++      --color-side-panel-dialog-background: #ffffff;
++      --color-side-panel-dialog-primary-foreground: #111827;
++      --color-side-panel-dialog-secondary-foreground: #6b7280;
++      --color-side-panel-dialog-divider: #eceef2;
++      --color-side-panel-edit-footer-border: #eceef2;
++      --color-list-item-url-favicon-background: #ffffff;
++      --color-list-item-folder-icon-background: rgba(59, 91, 219, 0.12);
++      --color-list-item-folder-icon-foreground: #3b5bdb;
++      --cr-primary-text-color: #111827;
++      --cr-secondary-text-color: #6b7280;
++      --cr-link-color: #3b5bdb;
++      --cr-checked-color: #3b5bdb;
++      --cr-checkbox-checked-box-color: #3b5bdb;
++      --cr-hover-background-color: rgba(17, 24, 39, 0.05);
++      --cr-active-background-color: rgba(17, 24, 39, 0.09);
++      --lumen-border-color: #eceef2;
++      --lumen-accent: #3b5bdb;
++      --lumen-accent-hover: #364fc7;
++    }
++
++    @media (prefers-color-scheme: dark) {
++      html {
++        --color-side-panel-content-background: #0d0e11;
++        --color-side-panel-card-background: #15171c;
++        --color-side-panel-card-primary-foreground: #f3f4f6;
++        --color-side-panel-card-secondary-foreground: #9ca3af;
++        --color-side-panel-search-field-background: #15171c;
++        --color-side-panel-divider: #24262d;
++        --color-side-panel-scrollbar-thumb: rgba(255, 255, 255, 0.16);
++        --color-side-panel-dialog-background: #15171c;
++        --color-side-panel-dialog-primary-foreground: #f3f4f6;
++        --color-side-panel-dialog-secondary-foreground: #9ca3af;
++        --color-side-panel-dialog-divider: #24262d;
++        --color-side-panel-edit-footer-border: #24262d;
++        --color-list-item-url-favicon-background: #1d2028;
++        --color-list-item-folder-icon-background: rgba(92, 124, 250, 0.16);
++        --color-list-item-folder-icon-foreground: #5c7cfa;
++        --cr-primary-text-color: #f3f4f6;
++        --cr-secondary-text-color: #9ca3af;
++        --cr-link-color: #5c7cfa;
++        --cr-checked-color: #5c7cfa;
++        --cr-checkbox-checked-box-color: #5c7cfa;
++        --cr-hover-background-color: rgba(255, 255, 255, 0.06);
++        --cr-active-background-color: rgba(255, 255, 255, 0.10);
++        --lumen-border-color: #24262d;
++        --lumen-accent: #5c7cfa;
++        --lumen-accent-hover: #4c6ef5;
++      }
++    }
++
+     html,
+     body {
+       height: 100%;
+@@ -19,6 +77,7 @@
+ 
+     body {
+       background: var(--color-side-panel-content-background);
++      color: var(--cr-primary-text-color);
+     }
+   </style>
+ </head>
+diff --git a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_add_folder_button.css b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_add_folder_button.css
+index d968b610ad..355ab2581f 100644
+--- a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_add_folder_button.css
++++ b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_add_folder_button.css
+@@ -14,8 +14,9 @@
+ 
+ .new-folder-icon-container {
+   align-items: center;
+-  background-color: var(--google-grey-50);
+-  border-radius: 4px;
++  background-color: rgba(59, 91, 219, 0.12);
++  border-radius: 8px;
++  color: #3b5bdb;
+   display: flex;
+   height: 100%;
+   justify-content: center;
+@@ -24,17 +25,20 @@
+ 
+ .new-folder-row[compact] > .new-folder-icon-container {
+   background-color: transparent;
++  color: var(--lumen-accent, #3b5bdb);
+   height: 24px;
+   width: 24px;
+ }
+ 
+ .new-folder-row > .new-folder-icon-container {
+-  background-color: var(--color-list-item-url-favicon-background);
++  background-color: var(--color-list-item-folder-icon-background, rgba(59, 91, 219, 0.12));
++  color: var(--color-list-item-folder-icon-foreground, #3b5bdb);
+ }
+ 
+ @media (prefers-color-scheme: dark) {
+   .new-folder-icon-container {
+-    background-color: var(--google-grey-800);
++    background-color: rgba(92, 124, 250, 0.16);
++    color: #5c7cfa;
+   }
+ }
+ 
+diff --git a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_app.css b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_app.css
+index 2f85e2e1bb..15ecefbe46 100644
+--- a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_app.css
++++ b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_app.css
+@@ -14,12 +14,16 @@
+ :host {
+   --cr-dialog-width: 300px;
+   --back-button-size: 14px;
+-  --edit-footer-background: var(--google-grey-50);
++  --edit-footer-background: #f4f5f7;
++  --sp-empty-state-heading-color: #111827;
++  --sp-empty-state-body-color: #6b7280;
+ }
+ 
+ @media (prefers-color-scheme: dark) {
+   :host {
+-    --edit-footer-background: var(--google-grey-900-white-4-percent);
++    --edit-footer-background: #15171c;
++    --sp-empty-state-heading-color: #f3f4f6;
++    --sp-empty-state-body-color: #9ca3af;
+   }
+ }
+ 
+@@ -52,8 +56,38 @@ cr-toolbar-search-field {
+   flex-shrink: 0;
+   margin: var(--sp-body-padding);
+   width: auto;
++  border: 1px solid var(--lumen-border-color, #eceef2);
++  border-radius: 10px;
+   --cr-toolbar-search-field-background: var(
+       --color-side-panel-search-field-background);
++  --cr-toolbar-search-field-border-radius: 10px;
++}
++
++#addCurrentTabButton.floating-button {
++  --cr-button-background-color: transparent;
++  --cr-button-text-color: var(--lumen-accent, #3b5bdb);
++  --hover-bg-color: rgba(59, 91, 219, 0.08);
++  --hover-border-color: var(--lumen-accent, #3b5bdb);
++  background-color: transparent;
++  border: 1.5px solid var(--lumen-accent, #3b5bdb);
++  border-radius: 10px;
++  box-shadow: none;
++  color: var(--lumen-accent, #3b5bdb);
++  font-weight: 500;
++}
++
++#addCurrentTabButton.floating-button:hover:not([disabled]) {
++  background-color: rgba(59, 91, 219, 0.08);
++}
++
++@media (prefers-color-scheme: dark) {
++  #addCurrentTabButton.floating-button {
++    --hover-bg-color: rgba(92, 124, 250, 0.14);
++  }
++
++  #addCurrentTabButton.floating-button:hover:not([disabled]) {
++    background-color: rgba(92, 124, 250, 0.14);
++  }
+ }
+ 
+ hr {
+diff --git a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_list.css b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_list.css
+index d149373c14..1460aa73f0 100644
+--- a/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_list.css
++++ b/chrome/browser/resources/side_panel/bookmarks/power_bookmarks_list.css
+@@ -19,6 +19,11 @@
+   --back-button-size: 14px;
+ }
+ 
++.sp-card {
++  border: 1px solid var(--lumen-border-color, #eceef2);
++  border-radius: 12px;
++}
++
+ :host([drop-position='into']) power-bookmark-row {
+   background: var(--cr-hover-background-color);
+ }
 diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
 index 1698b630ef..a965aefcf6 100644
 --- a/chrome/browser/ui/accelerator_table.cc
@@ -82506,10 +82772,10 @@ index aaa4eb7779..a909482b30 100644
      browser()->GetProfile()->GetPrefs()->SetBoolean(
          password_manager::prefs::kPasswordsPrefWithNewLabelUsed, true);
 diff --git a/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc b/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc
-index f23e0b5892..db6e7925fc 100644
+index f23e0b5892..1e51de6158 100644
 --- a/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc
 +++ b/chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.cc
-@@ -40,6 +40,15 @@ PinnedToolbarActionsModel::PinnedToolbarActionsModel(Profile* profile)
+@@ -40,6 +40,25 @@ PinnedToolbarActionsModel::PinnedToolbarActionsModel(Profile* profile)
  
    // Initialize the model with the current state of the kPinnedActions pref.
    UpdatePinnedActionIds();
@@ -82522,20 +82788,31 @@ index f23e0b5892..db6e7925fc 100644
 +      UpdatePinnedState(kActionLumenPictureInPicture, true);
 +    }
 +  }
++
++  if (CanUpdate() &&
++      pref_service_->FindPreference(
++          prefs::kLumenBookmarksAutoPinnedMigration) &&
++      !pref_service_->GetBoolean(prefs::kLumenBookmarksAutoPinnedMigration)) {
++    pref_service_->SetBoolean(prefs::kLumenBookmarksAutoPinnedMigration, true);
++    if (!Contains(kActionSidePanelShowBookmarks)) {
++      UpdatePinnedState(kActionSidePanelShowBookmarks, true);
++    }
++  }
  }
  
  PinnedToolbarActionsModel::~PinnedToolbarActionsModel() = default;
 diff --git a/chrome/browser/ui/toolbar/toolbar_pref_names.cc b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
-index 61a054e683..1038a05474 100644
+index 61a054e683..6498f6a494 100644
 --- a/chrome/browser/ui/toolbar/toolbar_pref_names.cc
 +++ b/chrome/browser/ui/toolbar/toolbar_pref_names.cc
-@@ -43,6 +43,15 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+@@ -43,6 +43,16 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
      }
    }
  
 +  for (actions::ActionId id : {kActionLumenPrivateSpace, kActionLumenColorPicker,
 +                              kActionLumenShields,
-+                              kActionLumenPictureInPicture}) {
++                              kActionLumenPictureInPicture,
++                              kActionSidePanelShowBookmarks}) {
 +    if (const auto& action_str = actions::ActionIdMap::ActionIdToString(id);
 +        action_str.has_value()) {
 +      default_pinned_actions.Append(action_str.value());
@@ -82545,24 +82822,33 @@ index 61a054e683..1038a05474 100644
    registry->RegisterListPref(prefs::kPinnedActions,
                               std::move(default_pinned_actions),
                               user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-@@ -61,6 +70,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+@@ -61,6 +71,10 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
    registry->RegisterBooleanPref(
        prefs::kGlicSmartSelectionAutoPinnedMigration, false,
        user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
 +  registry->RegisterBooleanPref(prefs::kLumenPipAutoPinnedMigration, false);
++  registry->RegisterBooleanPref(prefs::kLumenBookmarksAutoPinnedMigration,
++                                false);
++  registry->RegisterBooleanPref(prefs::kLumenBookmarksPanelPinned, false);
  }
  
  }  // namespace toolbar
 diff --git a/chrome/browser/ui/toolbar/toolbar_pref_names.h b/chrome/browser/ui/toolbar/toolbar_pref_names.h
-index 022afcfd2e..b894b9258b 100644
+index 022afcfd2e..e4fd7bc250 100644
 --- a/chrome/browser/ui/toolbar/toolbar_pref_names.h
 +++ b/chrome/browser/ui/toolbar/toolbar_pref_names.h
-@@ -39,6 +39,9 @@ inline constexpr char kTtcAutoPinnedMigration[] =
+@@ -39,6 +39,15 @@ inline constexpr char kTtcAutoPinnedMigration[] =
  inline constexpr char kGlicSmartSelectionAutoPinnedMigration[] =
      "toolbar.glic_smart_selection_auto_pinned_migration";
  
 +inline constexpr char kLumenPipAutoPinnedMigration[] =
 +    "toolbar.lumen_pip_auto_pinned_migration";
++
++inline constexpr char kLumenBookmarksAutoPinnedMigration[] =
++    "toolbar.lumen_bookmarks_auto_pinned_migration";
++
++inline constexpr char kLumenBookmarksPanelPinned[] =
++    "toolbar.lumen_bookmarks_panel_pinned";
 +
  }  // namespace prefs
  
@@ -82804,7 +83090,7 @@ index c7b42e3a22..323e2757a8 100644
      details.typeface = "Consolas";
  #else
 diff --git a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc
-index cbc88d3fcf..f4de0a44df 100644
+index cbc88d3fcf..84214c13a6 100644
 --- a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc
 +++ b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc
 @@ -40,6 +40,7 @@ DEFINE_USER_DATA(DownloadToolbarUIController);
@@ -82834,15 +83120,48 @@ index cbc88d3fcf..f4de0a44df 100644
  }  // namespace
  
  // static
-@@ -155,6 +168,7 @@ DownloadToolbarUIController::DownloadToolbarUIController(
+@@ -155,6 +168,8 @@ DownloadToolbarUIController::DownloadToolbarUIController(
  DownloadToolbarUIController::~DownloadToolbarUIController() = default;
  
  void DownloadToolbarUIController::TearDownPreBrowserWindowDestruction() {
++  sidebar_peek_timer_.Stop();
 +  sidebar_expand_lock_.reset();
    immersive_revealed_lock_.reset();
    // DownloadDisplayController depends on BrowserView.
    controller_.reset();
-@@ -535,7 +549,8 @@ void DownloadToolbarUIController::ShowPendingDownloadStartedAnimation() {
+@@ -196,12 +211,25 @@ void DownloadToolbarUIController::UpdateDownloadIcon(
+   // Whether to update the icon after processing any changes.
+   bool update_icon = false;
+ 
+-  if (updates.show_animation && show_download_started_animation_) {
+-    has_pending_download_started_animation_ = true;
+-    if (auto* container = GetPinnedToolbarActions(browser_view_)) {
+-      container->PostOrQueueActionAfterAnimation(base::BindOnce(
+-          &DownloadToolbarUIController::ShowPendingDownloadStartedAnimation,
+-          weak_factory_.GetWeakPtr()));
++  if (updates.show_animation) {
++    if (browser_view_ && browser_view_->ShouldDrawVerticalTabStrip() &&
++        browser_view_->tab_strip_view()) {
++      sidebar_expand_lock_ =
++          browser_view_->tab_strip_view()->GetExpandOnHoverLock(
++              ExpandOnHoverLockType::kKeepExpanded);
++      sidebar_peek_timer_.Start(
++          FROM_HERE, base::Milliseconds(2500),
++          base::BindOnce(
++              &DownloadToolbarUIController::ReleaseSidebarPeekIfNoBubble,
++              base::Unretained(this)));
++    }
++    if (show_download_started_animation_) {
++      has_pending_download_started_animation_ = true;
++      if (auto* container = GetPinnedToolbarActions(browser_view_)) {
++        container->PostOrQueueActionAfterAnimation(base::BindOnce(
++            &DownloadToolbarUIController::ShowPendingDownloadStartedAnimation,
++            weak_factory_.GetWeakPtr()));
++      }
+     }
+   }
+   if (updates.new_state && *updates.new_state != state_) {
+@@ -535,7 +563,8 @@ void DownloadToolbarUIController::ShowPendingDownloadStartedAnimation() {
      return;
    }
    // Animation cleans itself up after it's done.
@@ -82852,7 +83171,7 @@ index cbc88d3fcf..f4de0a44df 100644
      new DownloadBubbleStartedAnimationViews(
          web_contents, button->GetBoundsInScreen(),
          button->GetColor(kColorDownloadToolbarButtonAnimationForeground),
-@@ -636,6 +651,39 @@ void DownloadToolbarUIController::ShowBubble(
+@@ -636,6 +665,56 @@ void DownloadToolbarUIController::ShowBubble(
    }
  
    pending_bubble_ = true;
@@ -82860,6 +83179,15 @@ index cbc88d3fcf..f4de0a44df 100644
 +  const bool is_vertical_tabs =
 +      browser_view_ && browser_view_->ShouldDrawVerticalTabStrip();
 +  if (is_vertical_tabs && browser_view_->tab_strip_view()) {
++    if (mode == DownloadBubbleMode::kComplete) {
++      sidebar_peek_timer_.Stop();
++    } else if (!sidebar_peek_timer_.IsRunning()) {
++      sidebar_peek_timer_.Start(
++          FROM_HERE, base::Milliseconds(2500),
++          base::BindOnce(
++              &DownloadToolbarUIController::ReleaseSidebarPeekIfNoBubble,
++              base::Unretained(this)));
++    }
 +    sidebar_expand_lock_ =
 +        browser_view_->tab_strip_view()->GetExpandOnHoverLock(
 +            ExpandOnHoverLockType::kKeepExpanded);
@@ -82879,6 +83207,12 @@ index cbc88d3fcf..f4de0a44df 100644
 +  RequestBubbleAnchor();
 +}
 +
++void DownloadToolbarUIController::ReleaseSidebarPeekIfNoBubble() {
++  if (!bubble_delegate_ && !pending_bubble_) {
++    sidebar_expand_lock_.reset();
++  }
++}
++
 +void DownloadToolbarUIController::RequestBubbleAnchor() {
 +  if (!pending_bubble_ || !browser_view_) {
 +    return;
@@ -82886,27 +83220,33 @@ index cbc88d3fcf..f4de0a44df 100644
 +  auto* container = GetPinnedToolbarActions(browser_view_);
 +  if (!container) {
 +    pending_bubble_ = false;
-+    sidebar_expand_lock_.reset();
++    if (!sidebar_peek_timer_.IsRunning()) {
++      sidebar_expand_lock_.reset();
++    }
 +    return;
 +  }
    container->GetBubbleAnchorAsync(
        kActionShowDownloads,
        base::BindOnce(&DownloadToolbarUIController::OnBubbleAnchorAssembled,
-@@ -648,11 +696,13 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
+@@ -648,11 +727,17 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
    // The bubble should not show if the button doesn't exist since it would have
    // nothing to anchor to.
    if (!anchor.has_value()) {
-+    sidebar_expand_lock_.reset();
++    if (!sidebar_peek_timer_.IsRunning()) {
++      sidebar_expand_lock_.reset();
++    }
      return;
    }
    std::vector<DownloadUIModel::DownloadUIModelPtr> primary_view_models =
        GetPrimaryViewModels();
    if (primary_view_models.empty()) {
-+    sidebar_expand_lock_.reset();
++    if (!sidebar_peek_timer_.IsRunning()) {
++      sidebar_expand_lock_.reset();
++    }
      return;
    }
  
-@@ -669,16 +719,23 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
+@@ -669,16 +754,23 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
    // --app windows). Anchoring to it would place the bubble at the window's
    // origin, extending past the window's leading edge, so anchor to the top
    // trailing corner of the contents area instead.
@@ -82932,15 +83272,17 @@ index cbc88d3fcf..f4de0a44df 100644
    }
    bubble_delegate->SetOwnedByWidget(
        views::WidgetDelegate::OwnedByWidgetPassKey());
-@@ -761,6 +818,7 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
+@@ -761,6 +853,9 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
  }
  
  void DownloadToolbarUIController::OnBubbleClosing() {
-+  sidebar_expand_lock_.reset();
++  if (!sidebar_peek_timer_.IsRunning()) {
++    sidebar_expand_lock_.reset();
++  }
    immersive_revealed_lock_.reset();
    bubble_delegate_ = nullptr;
    bubble_contents_ = nullptr;
-@@ -829,6 +887,9 @@ base::TimeDelta DownloadToolbarUIController::GetAutoCloseDelay() const {
+@@ -829,6 +924,9 @@ base::TimeDelta DownloadToolbarUIController::GetAutoCloseDelay() const {
            .has_mode(ui::AXMode::kScreenReader)) {
      return base::TimeDelta::Max();
    }
@@ -82951,7 +83293,7 @@ index cbc88d3fcf..f4de0a44df 100644
  }
  
 diff --git a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h
-index 0ffc300767..ba2093af8f 100644
+index 0ffc300767..1424de7348 100644
 --- a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h
 +++ b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h
 @@ -40,6 +40,7 @@ class BrowserView;
@@ -82962,21 +83304,23 @@ index 0ffc300767..ba2093af8f 100644
  class ProfileBrowserCollection;
  enum class GetAnchorFailureReason;
  
-@@ -187,6 +188,7 @@ class DownloadToolbarUIController
+@@ -187,6 +188,8 @@ class DownloadToolbarUIController
    void ShowBubble(DownloadBubbleMode mode,
                    std::optional<offline_items_collection::ContentId>
                        content_id = std::nullopt);
 +  void RequestBubbleAnchor();
++  void ReleaseSidebarPeekIfNoBubble();
  
    // Actually show the bubble anchored to `anchor`, now that `anchor` is
    // available.
-@@ -304,6 +306,10 @@ class DownloadToolbarUIController
+@@ -304,6 +307,11 @@ class DownloadToolbarUIController
    // in immersive mode on Mac.
    std::unique_ptr<ImmersiveRevealedLock> immersive_revealed_lock_;
  
 +  // Keeps the vertical tabs sidebar expanded while the download bubble is
 +  // open (or briefly while a new download starts).
 +  std::unique_ptr<ExpandOnHoverLock> sidebar_expand_lock_;
++  base::OneShotTimer sidebar_peek_timer_;
 +
    std::unique_ptr<BubbleCloser> bubble_closer_;
  
@@ -83315,7 +83659,7 @@ index bb9776e4a8..5bf24c9788 100644
  
    chrome::ExecuteCommandWithDisposition(browser, command,
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index a8872b22e7..efaac14655 100644
+index a8872b22e7..6eca514bb7 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -3,6 +3,7 @@
@@ -83454,7 +83798,29 @@ index a8872b22e7..efaac14655 100644
  void BrowserView::ShowBookmarkBubble(const GURL& url, bool already_bookmarked) {
    toolbar_->ShowBookmarkBubble(url, already_bookmarked);
  }
-@@ -5066,6 +5142,8 @@ void BrowserView::AddedToWidget() {
+@@ -4701,6 +4777,21 @@ int BrowserView::NonClientHitTest(const gfx::Point& point) {
+     }
+   }
+ 
++  // Interactive controls inside the side panel (such as the close and pin
++  // buttons in the header) must remain clickable even when the side panel sits
++  // in the top window caption band (e.g. in vertical-tabs sidebar mode).
++  if (side_panel_ && side_panel_->GetVisible()) {
++    gfx::Point test_point(point);
++    if (ConvertedHitTest(parent(), side_panel_, &test_point)) {
++      views::View* target = side_panel_->GetEventHandlerForPoint(test_point);
++      if (target && target != side_panel_ &&
++          (views::IsViewClass<views::Button>(target) ||
++           target->GetFocusBehavior() != views::View::FocusBehavior::NEVER)) {
++        return HTCLIENT;
++      }
++    }
++  }
++
+   // If the point's y coordinate is below the top of the topmost view and
+   // otherwise within the bounds of this view, the point is considered to be
+   // within the client area.
+@@ -5066,6 +5157,8 @@ void BrowserView::AddedToWidget() {
      }
    }
  
@@ -83976,21 +84342,23 @@ index c36e71e08f..88f9a78829 100644
  
  void TopContainerView::ChildPreferredSizeChanged(views::View* child) {
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..cc0e1d149d 100644
+index 26693c7a06..2f58ee88c5 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -4,6 +4,10 @@
+@@ -4,6 +4,12 @@
  
  #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
  
 +#include "chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h"
 +#include "ui/gfx/paint_throbber.h"
++#include "ui/views/bubble/bubble_dialog_delegate_view.h"
 +#include "ui/views/event_monitor.h"
++#include "ui/views/widget/widget_delegate.h"
 +
  #include <algorithm>
  #include <optional>
  #include <utility>
-@@ -38,8 +42,10 @@
+@@ -38,8 +44,10 @@
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
  #include "chrome/browser/ui/ui_features.h"
  #include "chrome/browser/ui/views/animations/tab_strip_animations.h"
@@ -84001,7 +84369,7 @@ index 26693c7a06..cc0e1d149d 100644
  #include "chrome/browser/ui/views/frame/custom_corners_background.h"
  #include "chrome/browser/ui/views/frame/frame_separator.h"
  #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
-@@ -74,6 +80,7 @@
+@@ -74,6 +82,7 @@
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/focus_ring.h"
  #include "ui/views/controls/resize_area.h"
@@ -84009,7 +84377,7 @@ index 26693c7a06..cc0e1d149d 100644
  #include "ui/views/focus/focus_manager.h"
  #include "ui/views/focus/focus_search.h"
  #include "ui/views/interaction/element_tracker_views.h"
-@@ -240,6 +247,28 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -240,6 +249,28 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    const int region_horizontal_padding =
        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
  
@@ -84038,7 +84406,7 @@ index 26693c7a06..cc0e1d149d 100644
    auto* const top_button_separator =
        content_area_view_->AddChildView(std::make_unique<FrameSeparator>());
    // The TopContainer handles the padding distance to the separator so that we
-@@ -398,6 +427,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+@@ -398,6 +429,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
      return top_button_container_->IsPositionInWindowCaption(point_in_child);
    }
  
@@ -84056,7 +84424,7 @@ index 26693c7a06..cc0e1d149d 100644
    if (content_area_view_->GetVisible() &&
        IsHitInView(bottom_button_container_, point)) {
      gfx::Point point_in_child = point;
-@@ -484,9 +524,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
+@@ -484,9 +526,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
    if (GetFocusManager()) {
      GetFocusManager()->AddFocusChangeListener(&focus_listener_);
    }
@@ -84069,7 +84437,7 @@ index 26693c7a06..cc0e1d149d 100644
    paint_as_active_timer_.Stop();
    paint_as_active_subscription_ = {};
    if (GetFocusManager()) {
-@@ -507,12 +550,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -507,12 +552,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    const bool blending_with_organizer_tray =
        !organizer_panel_view_ && organizer_panel_show_percent_ > 0.0;
@@ -84094,7 +84462,7 @@ index 26693c7a06..cc0e1d149d 100644
      button_available_size.set_width(blend_target_width -
                                      2 * horizontal_padding);
    } else if (button_available_size.width().is_bounded()) {
-@@ -548,7 +599,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -548,7 +601,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
         .visible = true,
         .bounds = gfx::Rect(
             horizontal_padding, 0,
@@ -84103,7 +84471,7 @@ index 26693c7a06..cc0e1d149d 100644
                 ? button_size.width()
                 : std::max(0, available.width() - 2 * horizontal_padding),
             button_size.height())});
-@@ -559,7 +610,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -559,7 +612,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    // Lay out the contents and organizer panels (if present) in the remaining
    // space. A region that is entirely slid out of the visible area is hidden.
@@ -84112,7 +84480,7 @@ index 26693c7a06..cc0e1d149d 100644
      available.set_width(blend_target_width);
    }
    layout.child_layouts.push_back(
-@@ -862,13 +913,16 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
+@@ -862,13 +915,16 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
      state_controller_->SetIsResizing(false);
    }
  
@@ -84130,7 +84498,7 @@ index 26693c7a06..cc0e1d149d 100644
                     tabs::kVerticalTabStripUncollapsedMaxWidth);
      if (std::abs(new_state.uncollapsed_width -
                   tabs::kVerticalTabStripDefaultUncollapsedWidth) <
-@@ -924,6 +978,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +980,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -84163,7 +84531,7 @@ index 26693c7a06..cc0e1d149d 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -1027,12 +1107,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
+@@ -1027,12 +1109,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
    return BaseTabStripRegionView::RemoveTabStripView(view);
  }
  
@@ -84221,7 +84589,7 @@ index 26693c7a06..cc0e1d149d 100644
    resize_area_->SetVisible(ShouldShowResizeArea());
  
    resize_area_width_ = collapsed ? kCollapsedResizeAreaWidth : kResizeAreaWidth;
-@@ -1114,15 +1239,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
+@@ -1114,15 +1241,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
    }
  
    paint_as_active_timer_.Stop();
@@ -84241,19 +84609,40 @@ index 26693c7a06..cc0e1d149d 100644
      ResetExpandOnHoverTimers();
      is_expanded_on_hover_ = false;
      return;
-@@ -1146,8 +1272,9 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1140,20 +1268,24 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
+-  // If the current state lock is held, reset the timers and wait.
+-  if (keep_current_state_lock_count_ > 0) {
+-    ResetExpandOnHoverTimers();
+-    return;
+-  }
+-
 -  // If the keep expanded lock is held, expand the tab strip.
 -  if (keep_expanded_lock_count_ > 0) {
-+  // If the keep expanded lock is held (or an extensions dialog is open),
-+  // keep the tab strip expanded.
-+  if (keep_expanded_lock_count_ > 0 || IsExtensionsDialogOpen()) {
++  // If the keep expanded lock is held (or a sidebar/extensions dialog is open),
++  // keep the tab strip expanded. This takes precedence over
++  // kKeepCurrentState so sidebar-initiated dialogs always keep the sidebar
++  // spawned.
++  if (keep_expanded_lock_count_ > 0 || IsExtensionsDialogOpen() ||
++      IsSidebarDialogOpen()) {
      if (!is_expanded_on_hover_) {
        AnimateExpandOnHover(/*expand=*/true);
      }
-@@ -1167,10 +1294,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+     return;
+   }
+ 
++  // If the current state lock is held, reset the timers and wait.
++  if (keep_current_state_lock_count_ > 0) {
++    ResetExpandOnHoverTimers();
++    return;
++  }
++
+   // If the window becomes inactive, then we should not enter the expand on
+   // hover state or exit it if already expanded. We evaluate this after the
+   // locks because IsFrameActive can also return false when a WebUI bubble is
+@@ -1167,10 +1299,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -84270,7 +84659,7 @@ index 26693c7a06..cc0e1d149d 100644
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
    if (!should_expand) {
-@@ -1197,7 +1328,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1197,7 +1333,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
  
  void VerticalTabStripRegionView::OnMouseVelocityHeuristicInterval() {
    const bool should_expand =
@@ -84279,7 +84668,7 @@ index 26693c7a06..cc0e1d149d 100644
        (IsMouseHovered() ||
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
-@@ -1274,6 +1405,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
+@@ -1274,6 +1410,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
  
  void VerticalTabStripRegionView::AnimateExpandOnHover(bool expand) {
    is_expanded_on_hover_ = expand;
@@ -84301,19 +84690,19 @@ index 26693c7a06..cc0e1d149d 100644
    ResetExpandOnHoverTimers();
  
    if (expand) {
-@@ -1353,8 +1499,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+@@ -1353,8 +1504,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {
 -      omnibox_open_lock_ =
 -          GetExpandOnHoverLock(ExpandOnHoverLockType::kForceCollapse);
 +      omnibox_open_lock_ = GetExpandOnHoverLock(
-+          sidebar_toolbar_ ? ExpandOnHoverLockType::kKeepCurrentState
++          sidebar_toolbar_ ? ExpandOnHoverLockType::kKeepExpanded
 +                           : ExpandOnHoverLockType::kForceCollapse);
        UpdateExpandOnHoverState();
      }
    } else {
-@@ -1377,5 +1524,228 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+@@ -1377,5 +1529,250 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
    }
  }
  
@@ -84426,7 +84815,7 @@ index 26693c7a06..cc0e1d149d 100644
 +        GetFocusManager() && Contains(GetFocusManager()->GetFocusedView());
 +    if (is_expanded_on_hover_ && keep_current_state_lock_count_ == 0 &&
 +        keep_expanded_lock_count_ == 0 && !has_focus &&
-+        !IsExtensionsDialogOpen() &&
++        !IsExtensionsDialogOpen() && !IsSidebarDialogOpen() &&
 +        !GetBoundsInScreen().Contains(cursor)) {
 +      AnimateExpandOnHover(/*expand=*/false);
 +    } else if (!is_expanded_on_hover_ && !suppress_expand_on_hover_ &&
@@ -84477,6 +84866,28 @@ index 26693c7a06..cc0e1d149d 100644
 +                 ext->GetPoppedOutActionId().has_value());
 +}
 +
++bool VerticalTabStripRegionView::IsSidebarDialogOpen() const {
++  if (!GetWidget() || !GetWidget()->GetNativeView()) {
++    return false;
++  }
++  views::Widget::Widgets owned_widgets =
++      views::Widget::GetAllOwnedWidgets(GetWidget()->GetNativeView());
++  for (views::Widget* widget : owned_widgets) {
++    if (!widget || widget->IsClosed() || !widget->IsVisible()) {
++      continue;
++    }
++    if (views::WidgetDelegate* delegate = widget->widget_delegate()) {
++      if (views::BubbleDialogDelegate* bubble =
++              delegate->AsBubbleDialogDelegate()) {
++        if (bubble->GetAnchorView() && Contains(bubble->GetAnchorView())) {
++          return true;
++        }
++      }
++    }
++  }
++  return false;
++}
++
 +void VerticalTabStripRegionView::PollHideSidebarCursor() {
 +  if (!hide_sidebar_ || !GetWidget() ||
 +      !state_controller_->ShouldDisplayVerticalTabs()) {
@@ -84514,7 +84925,7 @@ index 26693c7a06..cc0e1d149d 100644
 +  const bool has_focus =
 +      GetFocusManager() && Contains(GetFocusManager()->GetFocusedView());
 +  if (keep_current_state_lock_count_ > 0 || keep_expanded_lock_count_ > 0 ||
-+      has_focus || IsExtensionsDialogOpen()) {
++      has_focus || IsExtensionsDialogOpen() || IsSidebarDialogOpen()) {
 +    return;
 +  }
 +  const bool is_animating =
@@ -84543,7 +84954,7 @@ index 26693c7a06..cc0e1d149d 100644
 +  gfx::PaintLumenSubtleNoise(canvas, GetLocalBounds());
 +}
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-index b59c975477..ff02a71900 100644
+index b59c975477..4e734fec00 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 @@ -28,6 +28,7 @@
@@ -84593,15 +85004,16 @@ index b59c975477..ff02a71900 100644
    ShadowFrameView* shadow_frame() { return shadow_frame_; }
    int uncollapsed_width() const {
      return target_collapse_state_.uncollapsed_width;
-@@ -189,6 +205,7 @@ class VerticalTabStripRegionView final
+@@ -189,6 +205,8 @@ class VerticalTabStripRegionView final
    bool ShouldTrapFocusForOrganizerPanel() const;
  
    void HandleMouseExited();
 +  bool IsExtensionsDialogOpen() const;
++  bool IsSidebarDialogOpen() const;
  
    void AddTabStripView(std::unique_ptr<views::View> view) override;
    std::unique_ptr<views::View> RemoveTabStripView(views::View* view) override;
-@@ -236,6 +253,9 @@ class VerticalTabStripRegionView final
+@@ -236,6 +254,9 @@ class VerticalTabStripRegionView final
    double organizer_panel_show_percent_ = 0.0;
  
    raw_ptr<views::View> content_area_view_ = nullptr;
@@ -84611,7 +85023,7 @@ index b59c975477..ff02a71900 100644
    raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
    raw_ptr<views::Separator> top_button_separator_ = nullptr;
    raw_ptr<VerticalTabStripBottomContainer> bottom_button_container_ = nullptr;
-@@ -269,7 +289,26 @@ class VerticalTabStripRegionView final
+@@ -269,7 +290,26 @@ class VerticalTabStripRegionView final
    base::RepeatingCallback<void(bool)>
        update_state_controller_collapsed_callback_;
  
@@ -84828,6 +85240,232 @@ index 2873dfa726..a6c86e6a09 100644
      return nullptr;
    }
  
+diff --git a/chrome/browser/ui/views/side_panel/side_panel_coordinator.cc b/chrome/browser/ui/views/side_panel/side_panel_coordinator.cc
+index 40c8117733..e0e1085e7a 100644
+--- a/chrome/browser/ui/views/side_panel/side_panel_coordinator.cc
++++ b/chrome/browser/ui/views/side_panel/side_panel_coordinator.cc
+@@ -13,6 +13,7 @@
+ #include "base/functional/callback.h"
+ #include "base/time/time.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_features.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+@@ -27,18 +28,25 @@
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
+ #include "chrome/browser/ui/user_education/browser_user_education_interface.h"
++#include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
+ #include "chrome/browser/ui/views/side_panel/side_panel.h"
+ #include "chrome/browser/ui/views/side_panel/side_panel_header.h"
+ #include "chrome/browser/ui/views/side_panel/side_panel_header_controller.h"
+ #include "chrome/browser/ui/views/side_panel/side_panel_toolbar_pinning_controller.h"
+ #include "chrome/browser/ui/views/side_panel/side_panel_web_ui_view.h"
++#include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.h"
+ #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "components/feature_engagement/public/event_constants.h"
+ #include "components/feature_engagement/public/feature_constants.h"
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
++#include "ui/events/event.h"
++#include "ui/events/types/event_type.h"
++#include "ui/views/controls/menu/menu_controller.h"
++#include "ui/views/event_monitor.h"
+ #include "ui/views/view.h"
++#include "ui/views/widget/widget.h"
+ 
+ SidePanelCoordinator::SidePanelCoordinator(BrowserWindowInterface* browser)
+     : SidePanelUIBase(browser),
+@@ -416,7 +424,18 @@ void SidePanelCoordinator::OnViewVisibilityChanged(views::View* observed_view,
+   //   becomes visible).
+   //   We currently only take action on (2). We use `current_key()` to
+   //   distinguish (3) from (2). We use visibility to distinguish (1) from (2).
+-  if (observed_view->GetVisible() || !IsSidePanelShowing()) {
++  if (observed_view->GetVisible()) {
++    if (!outside_click_monitor_ && side_panel->GetWidget() &&
++        side_panel->GetWidget()->GetNativeWindow()) {
++      outside_click_monitor_ = views::EventMonitor::CreateWindowMonitor(
++          this, side_panel->GetWidget()->GetNativeWindow(),
++          {ui::EventType::kMousePressed});
++    }
++    return;
++  }
++
++  outside_click_monitor_.reset();
++  if (!IsSidePanelShowing()) {
+     return;
+   }
+ 
+@@ -451,9 +470,53 @@ void SidePanelCoordinator::OnViewVisibilityChanged(views::View* observed_view,
+ }
+ 
+ void SidePanelCoordinator::OnViewIsDeleting(views::View* observed_view) {
++  outside_click_monitor_.reset();
+   side_panel_observation_.Reset();
+ }
+ 
++void SidePanelCoordinator::OnEvent(const ui::Event& event) {
++  if (event.type() != ui::EventType::kMousePressed || !IsSidePanelShowing() ||
++      !current_key().has_value() ||
++      current_key()->key.id() != SidePanelEntryId::kBookmarks ||
++      !side_panel_toolbar_pinning_controller_ ||
++      side_panel_toolbar_pinning_controller_->GetPinnedStateFor(
++          current_key()->key)) {
++    return;
++  }
++
++  if (views::MenuController::GetActiveInstance()) {
++    return;
++  }
++
++  SidePanel* const side_panel = GetSidePanel();
++  if (!side_panel || !side_panel->GetVisible() || side_panel->IsClosing() ||
++      !side_panel->GetWidget() || !side_panel->GetWidget()->GetRootView()) {
++    return;
++  }
++
++  gfx::Point screen_point = event.AsMouseEvent()->root_location();
++  views::View::ConvertPointToScreen(side_panel->GetWidget()->GetRootView(),
++                                    &screen_point);
++
++  if (side_panel->GetBoundsInScreen().Contains(screen_point)) {
++    return;
++  }
++
++  if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(&*browser_);
++      bv && bv->toolbar() && bv->toolbar()->pinned_toolbar_actions_container()) {
++    if (PinnedActionToolbarButton* bookmarks_button =
++            bv->toolbar()
++                ->pinned_toolbar_actions_container()
++                ->GetButtonFor(kActionSidePanelShowBookmarks);
++        bookmarks_button && bookmarks_button->GetVisible() &&
++        bookmarks_button->GetBoundsInScreen().Contains(screen_point)) {
++      return;
++    }
++  }
++
++  Close();
++}
++
+ void SidePanelCoordinator::ClosePromoAndMaybeNotifyUsed(
+     const base::Feature& promo_feature,
+     SidePanelEntryId promo_id,
+diff --git a/chrome/browser/ui/views/side_panel/side_panel_coordinator.h b/chrome/browser/ui/views/side_panel/side_panel_coordinator.h
+index 26a8f2949c..16b8ff4c5e 100644
+--- a/chrome/browser/ui/views/side_panel/side_panel_coordinator.h
++++ b/chrome/browser/ui/views/side_panel/side_panel_coordinator.h
+@@ -18,12 +18,18 @@
+ #include "chrome/browser/ui/tabs/tab_model.h"
+ #include "chrome/browser/ui/views/side_panel/side_panel_toolbar_pinning_controller.h"
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
++#include "ui/events/event_observer.h"
+ #include "ui/views/view_observer.h"
+ 
+ class BrowserWindowInterface;
+ class SidePanel;
+ 
++namespace ui {
++class Event;
++}  // namespace ui
++
+ namespace views {
++class EventMonitor;
+ class View;
+ }  // namespace views
+ 
+@@ -37,7 +43,8 @@ class View;
+ // visible for a given tab where the order of precedence is contextual
+ // registry's active_entry() then global registry's.
+ class SidePanelCoordinator final : public SidePanelUIBase,
+-                                   public views::ViewObserver {
++                                   public views::ViewObserver,
++                                   public ui::EventObserver {
+  public:
+   explicit SidePanelCoordinator(BrowserWindowInterface* browser);
+   SidePanelCoordinator(const SidePanelCoordinator&) = delete;
+@@ -95,6 +102,9 @@ class SidePanelCoordinator final : public SidePanelUIBase,
+                                bool visible) override;
+   void OnViewIsDeleting(views::View* observed_view) override;
+ 
++  // ui::EventObserver:
++  void OnEvent(const ui::Event& event) override;
++
+   // Closes `promo_feature` if showing and if actual_id == promo_id, also
+   // notifies the User Education system that the feature was used.
+   void ClosePromoAndMaybeNotifyUsed(const base::Feature& promo_feature,
+@@ -110,6 +120,8 @@ class SidePanelCoordinator final : public SidePanelUIBase,
+ 
+   base::ScopedObservation<views::View, views::ViewObserver>
+       side_panel_observation_{this};
++
++  std::unique_ptr<views::EventMonitor> outside_click_monitor_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_VIEWS_SIDE_PANEL_SIDE_PANEL_COORDINATOR_H_
+diff --git a/chrome/browser/ui/views/side_panel/side_panel_toolbar_pinning_controller.cc b/chrome/browser/ui/views/side_panel/side_panel_toolbar_pinning_controller.cc
+index a86f5b13a3..2a7ad3779c 100644
+--- a/chrome/browser/ui/views/side_panel/side_panel_toolbar_pinning_controller.cc
++++ b/chrome/browser/ui/views/side_panel/side_panel_toolbar_pinning_controller.cc
+@@ -16,6 +16,7 @@
+ #include "chrome/browser/ui/side_panel/side_panel_metrics.h"
+ #include "chrome/browser/ui/side_panel/side_panel_registry.h"
+ #include "chrome/browser/ui/side_panel/side_panel_ui.h"
++#include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
+ #include "chrome/browser/ui/views/extensions/extensions_container_views.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/interaction/browser_elements_views.h"
+@@ -23,6 +24,7 @@
+ #include "chrome/browser/ui/views/side_panel/side_panel_helper.h"
+ #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
+ #include "components/contextual_tasks/public/features.h"
++#include "components/prefs/pref_service.h"
+ #include "ui/base/interaction/element_tracker.h"
+ #include "ui/views/view_utils.h"
+ 
+@@ -90,6 +92,10 @@ bool SidePanelToolbarPinningController::GetPinnedStateFor(
+     SidePanelEntryKey key) {
+   // TODO(crbug.com/310910098): Clean condition up once/if ToolbarActionsModel
+   // and PinnedToolbarActionsModel are merged together.
++  if (key.id() == SidePanelEntryId::kBookmarks) {
++    return browser_->GetProfile()->GetPrefs()->GetBoolean(
++        prefs::kLumenBookmarksPanelPinned);
++  }
+   if (const std::optional<extensions::ExtensionId> extension_id =
+           key.extension_id();
+       extension_id.has_value()) {
+@@ -118,6 +124,16 @@ void SidePanelToolbarPinningController::UpdatePinState(
+ 
+   bool updated_pin_state = false;
+ 
++  if (entry_key.id() == SidePanelEntryId::kBookmarks) {
++    PrefService* prefs = profile->GetPrefs();
++    updated_pin_state = !prefs->GetBoolean(prefs::kLumenBookmarksPanelPinned);
++    prefs->SetBoolean(prefs::kLumenBookmarksPanelPinned, updated_pin_state);
++    pin_state_change_observers_.Notify(&Observer::OnPinStateChanged);
++    SidePanelMetrics::RecordPinnedButtonClicked(entry_key.id(),
++                                                updated_pin_state);
++    return;
++  }
++
+   // TODO(crbug.com/310910098): Clean condition up once/if ToolbarActionsModel
+   // and PinnedToolbarActionsModel are merged together.
+   if (const std::optional<extensions::ExtensionId> extension_id =
+@@ -168,6 +184,13 @@ bool SidePanelToolbarPinningController::ShouldShowActiveInToolbar(
+       }
+     }
+   }
++  if (entry && entry->key().id() == SidePanelEntryId::kBookmarks) {
++    PinnedToolbarActionsModel* const actions_model =
++        PinnedToolbarActionsModel::Get(browser_->GetProfile());
++    return entry->should_show_ephemerally_in_toolbar() ||
++           (actions_model &&
++            actions_model->Contains(kActionSidePanelShowBookmarks));
++  }
+   return entry && (entry->should_show_ephemerally_in_toolbar() ||
+                    GetPinnedStateFor(entry->key()));
+ }
 diff --git a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
 index 5ad71407ab..8818219bd4 100644
 --- a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc

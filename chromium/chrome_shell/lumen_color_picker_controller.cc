@@ -17,6 +17,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_color_picker_service.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_dialog_style.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
@@ -71,7 +72,9 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
       if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
           bv && bv->tab_strip_view()) {
         expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
-            ExpandOnHoverLockType::kKeepCurrentState);
+            bv->tab_strip_view()->Contains(anchor_view)
+                ? ExpandOnHoverLockType::kKeepExpanded
+                : ExpandOnHoverLockType::kKeepCurrentState);
       }
     }
 
@@ -90,7 +93,7 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenColorPickerBubble::OnPickClicked,
                             base::Unretained(this)),
         u"Pick Color from Page");
-    pick_btn->SetStyle(ui::ButtonStyle::kProminent);
+    StyleLumenButton(pick_btn.get(), /*primary=*/true);
     contents->AddChildView(std::move(pick_btn));
 
     // Preview card + primary HEX label.
@@ -102,8 +105,7 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
             gfx::Insets::VH(10, 12), 12));
     preview_layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
-    preview_row->SetBackground(views::CreateRoundedRectBackground(
-        ui::kColorBubbleFooterBackground, 10));
+    StyleLumenCard(preview_row, 12);
 
     swatch_preview_ =
         preview_row->AddChildView(std::make_unique<views::View>());
@@ -155,7 +157,7 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenColorPickerBubble::OnClearHistory,
                             base::Unretained(this)),
         u"Clear");
-    clear_btn->SetStyle(ui::ButtonStyle::kText);
+    StyleLumenTextButton(clear_btn.get());
     recent_header->AddChildView(std::move(clear_btn));
 
     recent_swatches_row_ =
@@ -181,8 +183,7 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
         views::BoxLayout::Orientation::kHorizontal, gfx::Insets::VH(4, 10), 8));
     row_layout->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
-    row->SetBackground(views::CreateRoundedRectBackground(
-        ui::kColorBubbleFooterBackground, 8));
+    StyleLumenCard(row, 10);
 
     auto* tag = row->AddChildView(std::make_unique<views::Label>(
         format_name, views::style::CONTEXT_LABEL,
@@ -200,7 +201,7 @@ class LumenColorPickerBubble : public views::BubbleDialogDelegate {
         base::BindRepeating(&LumenColorPickerBubble::OnCopyFormat,
                             base::Unretained(this), index),
         u"Copy");
-    copy_btn->SetStyle(ui::ButtonStyle::kTonal);
+    StyleLumenButton(copy_btn.get(), /*primary=*/false, 8.0f);
     copy_buttons_[index] = row->AddChildView(std::move(copy_btn));
     return val_lbl;
   }

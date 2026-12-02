@@ -15,6 +15,7 @@
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_dialog_style.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_private_space_service.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
@@ -74,7 +75,9 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
       if (BrowserView* bv = BrowserView::GetBrowserViewForBrowser(browser_);
           bv && bv->tab_strip_view()) {
         expand_on_hover_lock_ = bv->tab_strip_view()->GetExpandOnHoverLock(
-            ExpandOnHoverLockType::kKeepCurrentState);
+            bv->tab_strip_view()->Contains(anchor_view)
+                ? ExpandOnHoverLockType::kKeepExpanded
+                : ExpandOnHoverLockType::kKeepCurrentState);
       }
     }
 
@@ -95,8 +98,7 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
         std::make_unique<views::BoxLayout>(
             views::BoxLayout::Orientation::kHorizontal,
             gfx::Insets::VH(10, 12), 10));
-    current_site_container_->SetBackground(views::CreateRoundedRectBackground(
-        ui::kColorBubbleFooterBackground, 10));
+    StyleLumenCard(current_site_container_, 12);
 
     contents->AddChildView(std::make_unique<views::Separator>());
 
@@ -127,21 +129,21 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&PrivateSpaceBubbleView::OnPreloadAll,
                             base::Unretained(this)),
         u"Preload All");
-    preload_all->SetStyle(ui::ButtonStyle::kDefault);
+    StyleLumenButton(preload_all.get(), /*primary=*/false);
     footer->AddChildView(std::move(preload_all));
 
     auto clear_cache = std::make_unique<views::MdTextButton>(
         base::BindRepeating(&PrivateSpaceBubbleView::OnClearCache,
                             base::Unretained(this)),
         u"Clear Cache");
-    clear_cache->SetStyle(ui::ButtonStyle::kDefault);
+    StyleLumenButton(clear_cache.get(), /*primary=*/false);
     footer->AddChildView(std::move(clear_cache));
 
     auto open_page = std::make_unique<views::MdTextButton>(
         base::BindRepeating(&PrivateSpaceBubbleView::OnOpenManagePage,
                             base::Unretained(this)),
         u"Manage");
-    open_page->SetStyle(ui::ButtonStyle::kProminent);
+    StyleLumenButton(open_page.get(), /*primary=*/true);
     footer->AddChildView(std::move(open_page));
 
     SetContentsView(std::move(contents));
@@ -231,8 +233,7 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
         base::BindRepeating(&PrivateSpaceBubbleView::OnAddCurrentSite,
                             base::Unretained(this)),
         already_added ? u"Saved" : u"Add Site");
-    add_btn->SetStyle(already_added ? ui::ButtonStyle::kTonal
-                                    : ui::ButtonStyle::kProminent);
+    StyleLumenButton(add_btn.get(), !already_added, 9.0f);
     add_btn->SetEnabled(is_http && !already_added);
     current_site_container_->AddChildView(std::move(add_btn));
 
@@ -252,8 +253,7 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
                 gfx::Insets::VH(6, 8), 6));
         row_layout->set_cross_axis_alignment(
             views::BoxLayout::CrossAxisAlignment::kCenter);
-        row->SetBackground(views::CreateRoundedRectBackground(
-            ui::kColorBubbleFooterBackground, 8));
+        StyleLumenCard(row, 10);
 
         auto* text_col = row->AddChildView(std::make_unique<views::View>());
         text_col->SetLayoutManager(std::make_unique<views::BoxLayout>(
@@ -276,21 +276,21 @@ class PrivateSpaceBubbleView : public views::BubbleDialogDelegate {
             base::BindRepeating(&PrivateSpaceBubbleView::OnOpenSite,
                                 base::Unretained(this), site.url),
             u"Open");
-        open_btn->SetStyle(ui::ButtonStyle::kTonal);
+        StyleLumenButton(open_btn.get(), /*primary=*/false, 8.0f);
         row->AddChildView(std::move(open_btn));
 
         auto preload_btn = std::make_unique<views::MdTextButton>(
             base::BindRepeating(&PrivateSpaceBubbleView::OnPreloadSite,
                                 base::Unretained(this), site.url),
             u"Preload");
-        preload_btn->SetStyle(ui::ButtonStyle::kText);
+        StyleLumenTextButton(preload_btn.get(), 8.0f);
         row->AddChildView(std::move(preload_btn));
 
         auto remove_btn = std::make_unique<views::MdTextButton>(
             base::BindRepeating(&PrivateSpaceBubbleView::OnRemoveSite,
                                 base::Unretained(this), site.id),
             u"\u00D7");
-        remove_btn->SetStyle(ui::ButtonStyle::kText);
+        StyleLumenTextButton(remove_btn.get(), 8.0f);
         remove_btn->SetTooltipText(u"Remove");
         row->AddChildView(std::move(remove_btn));
       }

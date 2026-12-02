@@ -74,6 +74,10 @@ class LumenSpacesService : public base::SupportsUserData::Data {
                         const LumenSpaceTheme& theme);
   bool UpdateSpaceSettings(const std::string& space_id,
                            const LumenSpaceSettings& settings);
+  bool UpdateSpaceLock(const std::string& space_id,
+                       LumenSpaceLockMode lock_mode,
+                       const std::string& password_salt,
+                       const std::string& password_hash);
 
   // Immediately writes any pending changes to disk synchronously.
   void FlushNow();
