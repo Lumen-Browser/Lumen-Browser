@@ -67,6 +67,41 @@ source_set("spaces") {
   ]
 }
 
+source_set("link_preview") {
+  sources = [
+    "lumen_link_preview_controller.cc",
+    "lumen_link_preview_controller.h",
+    "lumen_link_preview_overlay.cc",
+    "lumen_link_preview_overlay.h",
+    "lumen_link_preview_session.cc",
+    "lumen_link_preview_session.h",
+  ]
+
+  deps = [
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_tabstrip",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/views/frame",
+    "//chrome/common:constants",
+    "//components/prefs",
+    "//components/tabs:public",
+    "//components/vector_icons",
+    "//content/public/browser",
+    "//net",
+    "//third_party/blink/public/common",
+    "//ui/base",
+    "//ui/base/unowned_user_data",
+    "//ui/color",
+    "//ui/display",
+    "//ui/gfx",
+    "//ui/views",
+    "//ui/views/controls/webview",
+    "//url",
+  ]
+}
+
 source_set("chrome_shell") {
   sources = [
     "kestrel_chrome_ui.cc",
@@ -105,6 +140,7 @@ source_set("chrome_shell") {
 
   public_deps = [
     ":adblock",
+    ":link_preview",
     ":spaces",
   ]
 

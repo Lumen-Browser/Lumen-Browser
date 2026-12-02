@@ -78268,30 +78268,33 @@ index 0000000000..9a1639442f
 +LINE_TO, 8.6f, 9.9f,
 +LINE_TO, 6.0f, 9.9f,
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
-index 070468ba7b..da6337dcb0 100644
+index 070468ba7b..39ce4bbf8d 100644
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -937,6 +937,7 @@ if (is_chromeos) {
+@@ -937,6 +937,8 @@ if (is_chromeos) {
        "//chrome/browser/policy",
        "//chrome/browser/prefs:util",
        "//chrome/browser/profiles:profile",
 +      "//chrome/browser/ui/kestrel_shell:adblock",
++      "//chrome/browser/ui/kestrel_shell:link_preview",
        "//chrome/browser/profiles:profile_io_data",
        "//chrome/browser/sessions",
        "//chrome/browser/sync",
-@@ -5177,6 +5178,7 @@ source_set("core_unit_tests") {
+@@ -5177,6 +5179,8 @@ source_set("core_unit_tests") {
        "//chrome/browser/download:test_support",
        "//chrome/browser/prefs",
        "//chrome/browser/profiles:profile",
 +      "//chrome/browser/ui/kestrel_shell:adblock",
++      "//chrome/browser/ui/kestrel_shell:link_preview",
        "//chrome/browser/profiles:profile_util",
        "//chrome/browser/sessions",
        "//chrome/browser/signin",
-@@ -5500,6 +5502,7 @@ if (!is_android) {
+@@ -5500,6 +5504,8 @@ if (!is_android) {
          "//chrome/browser/history",
          "//chrome/browser/lifetime",
          "//chrome/browser/profiles:profile",
 +      "//chrome/browser/ui/kestrel_shell:adblock",
++      "//chrome/browser/ui/kestrel_shell:link_preview",
          "//chrome/browser/ui/cocoa",
          "//chrome/browser/ui/views/profiles:profile_picker_view",
          "//chrome/test/base:chrome_test_path_utils",
@@ -78376,11 +78379,31 @@ index d235b9fedb..5abd0f08dd 100644
    signin::ProxyingURLLoaderFactory::MaybeProxyRequest(
        frame, type == URLLoaderFactoryType::kNavigation, request_initiator,
        isolation_info, factory_builder);
+diff --git a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+index 27b7773fef..3749fee611 100644
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -43,6 +43,7 @@
+ #include "chrome/browser/supervised_user/supervised_user_google_auth_navigation_throttle.h"
+ #include "chrome/browser/ui/blocked_content/ad_script_navigation_throttle.h"
+ #include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_link_preview_controller.h"
+ #include "chrome/browser/ui/login/login_navigation_throttle.h"
+ #include "chrome/browser/ui/passwords/password_manager_navigation_throttle.h"
+ #include "chrome/browser/ui/passwords/well_known_change_password_navigation_throttle.h"
+@@ -300,6 +301,7 @@ void CreateAndAddChromeThrottlesForNavigation(
+   }
+ 
+   if (handle.IsInMainFrame()) {
++    lumen::LumenLinkPreviewController::MaybeCreateAndAddThrottle(registry);
+     // MetricsNavigationThrottle requires that it runs before
+     // NavigationThrottles that may delay or cancel navigations, so only
+     // NavigationThrottles that don't delay or cancel navigations (e.g.
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..b277329d25 100644
+index 728f1ed501..c1fa11cbf5 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -296,6 +296,34 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -296,6 +296,36 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
  #endif
    (*s_allowlist)[::prefs::kShowHomeButton] = settings_api::PrefType::kBoolean;
@@ -78402,6 +78425,8 @@ index 728f1ed501..b277329d25 100644
 +      settings_api::PrefType::kNumber;
 +  (*s_allowlist)[::prefs::kLumenQuickSearchPosY] =
 +      settings_api::PrefType::kNumber;
++  (*s_allowlist)[::prefs::kLumenLinkPreviewEnabled] =
++      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[::prefs::kLumenPrivateSpacePreloadEnabled] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[::prefs::kLumenAdblockLevel] =
@@ -81435,10 +81460,10 @@ index 394dd45064..619ca47dbc 100644
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_MENU_BAR,
                                           main_not_fullscreen);
 diff --git a/chrome/browser/ui/browser_ui_prefs.cc b/chrome/browser/ui/browser_ui_prefs.cc
-index 4d00217ff8..69038bc963 100644
+index 4d00217ff8..73267eeb10 100644
 --- a/chrome/browser/ui/browser_ui_prefs.cc
 +++ b/chrome/browser/ui/browser_ui_prefs.cc
-@@ -124,6 +124,23 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
+@@ -124,6 +124,24 @@ void RegisterBrowserUserPrefs(user_prefs::PrefRegistrySyncable* registry) {
                                  pref_registration_flags);
    registry->RegisterBooleanPref(prefs::kShowHomeButton, false,
                                  pref_registration_flags);
@@ -81455,6 +81480,7 @@ index 4d00217ff8..69038bc963 100644
 +  registry->RegisterBooleanPref(prefs::kLumenQuickSearchEnabled, true);
 +  registry->RegisterIntegerPref(prefs::kLumenQuickSearchPosX, 50);
 +  registry->RegisterIntegerPref(prefs::kLumenQuickSearchPosY, 50);
++  registry->RegisterBooleanPref(prefs::kLumenLinkPreviewEnabled, true);
 +  registry->RegisterIntegerPref(prefs::kLumenAdblockLevel, 1);
 +  registry->RegisterDictionaryPref(prefs::kLumenAdblockSiteExceptions);
 +  registry->RegisterListPref(prefs::kLumenAdblockCustomFilters);
@@ -81462,6 +81488,55 @@ index 4d00217ff8..69038bc963 100644
    registry->RegisterBooleanPref(prefs::kSplitViewDragAndDropEnabled, true,
                                  pref_registration_flags);
  
+diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
+index 7dbf9fb2fd..202c99e257 100644
+--- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
++++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
+@@ -33,6 +33,7 @@ if (!is_android) {
+       "//chrome/browser/ui:tab_modal_confirm_dialog",
+       "//chrome/browser/ui/browser_ui_controller",
+       "//chrome/browser/ui/exclusive_access",
++      "//chrome/browser/ui/kestrel_shell:link_preview",
+       "//chrome/browser/ui/location_bar",
+       "//chrome/browser/ui/views:status_bubble",
+       "//chrome/browser/ui/views/frame:browser_view_header",
+diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
+index 5b0f5bb4ff..431d79c81c 100644
+--- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
++++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
+@@ -43,6 +43,7 @@
+ #include "chrome/browser/ui/exclusive_access/fullscreen_tab_params.h"
+ #include "chrome/browser/ui/exclusive_access/keyboard_lock_controller.h"
+ #include "chrome/browser/ui/exclusive_access/pointer_lock_controller.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_link_preview_controller.h"
+ #include "chrome/browser/ui/location_bar/location_bar.h"
+ #include "chrome/browser/ui/navigator/browser_navigator.h"
+ #include "chrome/browser/ui/navigator/browser_navigator_params.h"
+@@ -616,6 +617,13 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
+                                   std::move(navigation_handle_callback));
+   }
+ 
++  if (auto* preview =
++          lumen::LumenLinkPreviewController::From(&browser_.get())) {
++    if (preview->ShouldSuppressNavigation(source, params.url)) {
++      return nullptr;
++    }
++  }
++
+   tabs::TabInterface* const source_tab =
+       source ? tabs::TabInterface::MaybeGetFromContents(source) : nullptr;
+   const bool is_already_split =
+@@ -868,6 +876,10 @@ void BrowserWebContentsDelegate::SetContentsBounds(content::WebContents* source,
+ 
+ void BrowserWebContentsDelegate::UpdateTargetURL(content::WebContents* source,
+                                                  const GURL& url) {
++  if (auto* preview =
++          lumen::LumenLinkPreviewController::From(&browser_.get())) {
++    preview->OnTargetURLChanged(source, url);
++  }
+   std::vector<StatusBubble*> status_bubbles =
+       browser_ui_controller_->GetStatusBubbles();
+   for (StatusBubble* status_bubble : status_bubbles) {
 diff --git a/chrome/browser/ui/browser_window.h b/chrome/browser/ui/browser_window.h
 index 0f9c9a07f9..2ac58bbba7 100644
 --- a/chrome/browser/ui/browser_window.h
@@ -81487,20 +81562,21 @@ index 1168a108e2..e7f126b7b4 100644
        "//chrome/browser/ui/performance_controls",
        "//chrome/browser/ui/send_tab_to_self",
 diff --git a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
-index a2c0889f70..7fef1461fd 100644
+index a2c0889f70..a97f498bbe 100644
 --- a/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
 +++ b/chrome/browser/ui/browser_window/internal/embedder_browser_window_features.cc
-@@ -5,6 +5,9 @@
+@@ -5,6 +5,10 @@
  #include "chrome/browser/ui/browser_window/public/embedder_browser_window_features.h"
  
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_auto_pip_controller.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_link_preview_controller.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
  #include "chrome/browser/ui/views/frame/browser_view.h"
  
  DEFINE_USER_DATA(EmbedderBrowserWindowFeatures);
-@@ -21,12 +24,19 @@ EmbedderBrowserWindowFeatures* EmbedderBrowserWindowFeatures::From(
+@@ -21,12 +25,21 @@ EmbedderBrowserWindowFeatures* EmbedderBrowserWindowFeatures::From(
  }
  
  void EmbedderBrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
@@ -81518,15 +81594,21 @@ index a2c0889f70..7fef1461fd 100644
 +  if (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
 +    lumen_auto_pip_controller_ =
 +        std::make_unique<lumen::LumenAutoPipController>(browser);
++    lumen_link_preview_controller_ =
++        std::make_unique<lumen::LumenLinkPreviewController>(browser);
 +  }
  }
  
  void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
-@@ -35,5 +45,11 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
+@@ -35,5 +48,15 @@ void EmbedderBrowserWindowFeatures::InitPostBrowserViewConstruction(
  }
  
  void EmbedderBrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
 -  // Embedder implementation goes here.
++  if (lumen_link_preview_controller_) {
++    lumen_link_preview_controller_->Shutdown();
++    lumen_link_preview_controller_.reset();
++  }
 +  if (lumen_auto_pip_controller_) {
 +    lumen_auto_pip_controller_->Shutdown();
 +    lumen_auto_pip_controller_.reset();
@@ -81536,10 +81618,10 @@ index a2c0889f70..7fef1461fd 100644
 +  }
  }
 diff --git a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
-index 67af5a42c0..2a99909052 100644
+index 67af5a42c0..ccdef1f23e 100644
 --- a/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
 +++ b/chrome/browser/ui/browser_window/public/embedder_browser_window_features.h
-@@ -5,11 +5,18 @@
+@@ -5,11 +5,19 @@
  #ifndef CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
  #define CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
  
@@ -81552,18 +81634,21 @@ index 67af5a42c0..2a99909052 100644
  
 +namespace lumen {
 +class LumenAutoPipController;
++class LumenLinkPreviewController;
 +class LumenSpacesCoordinator;
 +}
 +
  // This class should only be used by Chromium embedders, where it will own
  // embedder-specific browser window features.
  // Chromium features themselves should not be added to this class, rather to
-@@ -44,6 +51,8 @@ class EmbedderBrowserWindowFeatures {
+@@ -44,6 +52,10 @@ class EmbedderBrowserWindowFeatures {
  
   private:
    // Embedder-specific feature members:
 +  std::unique_ptr<lumen::LumenSpacesCoordinator> lumen_spaces_coordinator_;
 +  std::unique_ptr<lumen::LumenAutoPipController> lumen_auto_pip_controller_;
++  std::unique_ptr<lumen::LumenLinkPreviewController>
++      lumen_link_preview_controller_;
  };
  
  #endif  // CHROME_BROWSER_UI_BROWSER_WINDOW_PUBLIC_EMBEDDER_BROWSER_WINDOW_FEATURES_H_
@@ -86862,10 +86947,10 @@ index d5cec300ba..cd4a805f6f 100644
      content::kAndroidAppScheme,
  #endif
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
-index 72a0878984..6b3cb191ef 100644
+index 72a0878984..b09a6e2a4f 100644
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -504,10 +504,56 @@ inline constexpr char kOOMKillsDailyCount[] = "oom_kills.daily_count";
+@@ -504,10 +504,59 @@ inline constexpr char kOOMKillsDailyCount[] = "oom_kills.daily_count";
  inline constexpr char kOOMKillsDailySample[] = "oomkills.daily_sample";
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
@@ -86911,6 +86996,9 @@ index 72a0878984..6b3cb191ef 100644
 +// Quick Search popup spawn position (percentage 0-100 along screen X and Y).
 +inline constexpr char kLumenQuickSearchPosX[] = "lumen.quick_search_pos_x";
 +inline constexpr char kLumenQuickSearchPosY[] = "lumen.quick_search_pos_y";
++
++// Enable Link Preview overlay when long-clicking a link.
++inline constexpr char kLumenLinkPreviewEnabled[] = "lumen.link_preview_enabled";
 +
 +// Lumen Adblocker settings and stats.
 +inline constexpr char kLumenAdblockLevel[] = "lumen.adblock.level";
