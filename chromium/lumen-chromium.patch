@@ -35142,7 +35142,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
-index f8363d5b29..52dba5c749 100644
+index f8363d5b29..10e7059810 100644
 --- a/chrome/app/theme/chromium/BRANDING
 +++ b/chrome/app/theme/chromium/BRANDING
 @@ -1,10 +1,10 @@
@@ -35154,8 +35154,8 @@ index f8363d5b29..52dba5c749 100644
 -PRODUCT_INSTALLER_SHORTNAME=Chromium Installer
 -COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors. All rights reserved.
 -MAC_BUNDLE_ID=org.chromium.Chromium
-+COMPANY_FULLNAME=Lumen
-+COMPANY_SHORTNAME=Lumen
++COMPANY_FULLNAME=Frissco Digital Ventures
++COMPANY_SHORTNAME=Frissco
 +PRODUCT_FULLNAME=Lumen
 +PRODUCT_SHORTNAME=Lumen
 +PRODUCT_INSTALLER_FULLNAME=Lumen Installer
@@ -78430,11 +78430,247 @@ index 4e41528d09..555475cfea 100644
        {true,  true,  false, false, kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_DownArrow,         IDC_FOCUS_NEXT_PANE},
+diff --git a/chrome/browser/resources/extensions/item.css b/chrome/browser/resources/extensions/item.css
+index 00c280284b..381a059866 100644
+--- a/chrome/browser/resources/extensions/item.css
++++ b/chrome/browser/resources/extensions/item.css
+@@ -63,13 +63,28 @@ cr-tooltip-icon {
+ 
+ #card {
+   background-color: var(--cr-card-background-color);
++  border: 1px solid #eceef2;
+   border-radius: var(--cr-card-border-radius);
+   box-shadow: var(--cr-card-shadow);
+   display: flex;
+   flex-direction: column;
+   height: var(--extensions-card-height);
+   /* Duration matches --drawer-transition from toolbar.html. */
+-  transition: height 300ms cubic-bezier(.25, .1, .25, 1);
++  transition: border-color 150ms ease, height 300ms cubic-bezier(.25, .1, .25, 1);
++}
++
++#card:hover {
++  border-color: #d1d5db;
++}
++
++@media (prefers-color-scheme: dark) {
++  #card {
++    border-color: #24262d;
++  }
++
++  #card:hover {
++    border-color: #32353f;
++  }
+ }
+ 
+ #card.review-prompting-enabled {
+diff --git a/chrome/browser/resources/extensions/manager.css b/chrome/browser/resources/extensions/manager.css
+index e13459ca14..ff904d470b 100644
+--- a/chrome/browser/resources/extensions/manager.css
++++ b/chrome/browser/resources/extensions/manager.css
+@@ -13,12 +13,20 @@
+  * #css_wrapper_metadata_end */
+ 
+ :host {
+-  color: var(--cr-primary-text-color);
++  background-color: #fff;
++  color: #111827;
+   display: flex;
+   flex-direction: column;
+   height: 100%;
+ }
+ 
++@media (prefers-color-scheme: dark) {
++  :host {
++    background-color: #121316;
++    color: #f3f4f6;
++  }
++}
++
+ #viewManager {
+   flex: 1 1 var(--cr-toolbar-field-width);
+   height: 100%;
+diff --git a/chrome/browser/resources/extensions/shared_style.css b/chrome/browser/resources/extensions/shared_style.css
+index d1ec505830..e5fce58406 100644
+--- a/chrome/browser/resources/extensions/shared_style.css
++++ b/chrome/browser/resources/extensions/shared_style.css
+@@ -14,6 +14,10 @@ a[href] {
+   color: var(--cr-link-color);
+ }
+ 
++cr-button {
++  border-radius: 8px;
++}
++
+ .activity-message {
+   color: var(--md-loading-message-color);
+   font-size: 123%;  /* Should be 16px when 100% is 13px. */
+diff --git a/chrome/browser/resources/extensions/shared_vars.css b/chrome/browser/resources/extensions/shared_vars.css
+index 2c4ab4018c..1a92cd3826 100644
+--- a/chrome/browser/resources/extensions/shared_vars.css
++++ b/chrome/browser/resources/extensions/shared_vars.css
+@@ -20,13 +20,33 @@ html {
+   --sidebar-width: 256px;
+   --cr-toolbar-field-width: 680px;
+   --paper-grey-300: #e0e0e0;
+-  --panel-icon-color: var(--google-grey-700);
++  --panel-icon-color: #6b7280;
++  --cr-card-background-color: #fff;
++  --cr-card-shadow: none;
++  --cr-card-border-radius: 12px;
++  --cr-separator-line: 1px solid #eceef2;
++  --cr-link-color: #3b5bdb;
++  --cr-toggle-checked-bar-color: #3b5bdb;
++  --cr-toggle-checked-button-color: #fff;
++  --cr-toggle-unchecked-bar-color: #e5e7eb;
++  --cr-toggle-unchecked-button-color: #6b7280;
++  --cr-button-background-color: transparent;
++  --cr-button-border-color: #d1d5db;
++  --cr-button-text-color: #111827;
+ }
+ 
+ @media (prefers-color-scheme: dark) {
+   html {
+-    --panel-icon-color: var(--google-grey-500);
++    --panel-icon-color: #9ca3af;
+     --error-color: var(--google-red-300);
+     --warning-color: var(--google-yellow-300);
++    --cr-card-background-color: #18191e;
++    --cr-separator-line: 1px solid #24262d;
++    --cr-link-color: #5c7cfa;
++    --cr-toggle-checked-bar-color: #5c7cfa;
++    --cr-toggle-unchecked-bar-color: #2a2d36;
++    --cr-toggle-unchecked-button-color: #9ca3af;
++    --cr-button-border-color: #2e313b;
++    --cr-button-text-color: #e5e7eb;
+   }
+ }
+diff --git a/chrome/browser/resources/extensions/sidebar.css b/chrome/browser/resources/extensions/sidebar.css
+index d530c66738..5644721999 100644
+--- a/chrome/browser/resources/extensions/sidebar.css
++++ b/chrome/browser/resources/extensions/sidebar.css
+@@ -31,7 +31,57 @@
+ }
+ 
+ #sectionMenu {
+-  padding-top: 8px;
++  padding: 16px 12px 8px 16px;
++}
++
++#sectionMenu .cr-nav-menu-item {
++  border-radius: 10px;
++  color: #6b7280;
++  font-size: 13.5px;
++  font-weight: 500;
++  margin-bottom: 2px;
++  min-height: 36px;
++  --cr-nav-menu-item-background-color-selected: #f4f4f6;
++  --cr-nav-menu-item-color: #6b7280;
++  --cr-nav-menu-item-color-selected: #111827;
++  --cr-nav-menu-item-icon-color: #6b7280;
++  --cr-nav-menu-item-icon-color-selected: #111827;
++}
++
++#sectionMenu .cr-nav-menu-item:focus:not(:focus-visible) {
++  box-shadow: none;
++  outline: none;
++}
++
++#sectionMenu .cr-nav-menu-item:hover {
++  background-color: #f9fafb;
++}
++
++#sectionMenu .cr-nav-menu-item[selected],
++#sectionMenu .cr-nav-menu-item.iron-selected {
++  background-color: #f4f4f6;
++  color: #111827;
++}
++
++@media (prefers-color-scheme: dark) {
++  #sectionMenu .cr-nav-menu-item {
++    color: #9ca3af;
++    --cr-nav-menu-item-background-color-selected: #22242b;
++    --cr-nav-menu-item-color: #9ca3af;
++    --cr-nav-menu-item-color-selected: #f9fafb;
++    --cr-nav-menu-item-icon-color: #9ca3af;
++    --cr-nav-menu-item-icon-color-selected: #f9fafb;
++  }
++
++  #sectionMenu .cr-nav-menu-item:hover {
++    background-color: #1a1c21;
++  }
++
++  #sectionMenu .cr-nav-menu-item[selected],
++  #sectionMenu .cr-nav-menu-item.iron-selected {
++    background-color: #22242b;
++    color: #f9fafb;
++  }
+ }
+ 
+ .separator {
+diff --git a/chrome/browser/resources/extensions/toolbar.css b/chrome/browser/resources/extensions/toolbar.css
+index 881317e1cf..47b6f3c208 100644
+--- a/chrome/browser/resources/extensions/toolbar.css
++++ b/chrome/browser/resources/extensions/toolbar.css
+@@ -26,8 +26,8 @@ cr-tooltip-icon {
+ }
+ 
+ #devDrawer {
+-  background: #fff;
+-  border-bottom: 1px solid var(--google-grey-300);
++  background: #f9fafb;
++  border-bottom: 1px solid #eceef2;
+   height: 0;
+   overflow-x: hidden;
+   overflow-y: auto;
+@@ -37,8 +37,8 @@ cr-tooltip-icon {
+ 
+ @media (prefers-color-scheme: dark) {
+   #devDrawer {
+-    background: none;
+-    border-bottom-color: var(--cr-separator-color);
++    background: #16171c;
++    border-bottom-color: #24262d;
+   }
+ }
+ 
+@@ -74,12 +74,25 @@ cr-tooltip-icon {
+ }
+ 
+ cr-toolbar {
++  background-color: #fff;
++  border-bottom: 1px solid #eceef2;
++  color: #111827;
++  min-height: 60px;
+   --cr-toolbar-center-basis: 680px;
+   --cr-toolbar-field-max-width: var(--cr-toolbar-center-basis);
+   --cr-toolbar-field-width: 100%;
+   --cr-toolbar-header-white-space: nowrap;
+ }
+ 
++@media (prefers-color-scheme: dark) {
++  cr-toolbar {
++    background-color: #121316;
++    border-bottom-color: #24262d;
++    color: #f3f4f6;
++    --iron-icon-fill-color: #9ca3af;
++  }
++}
++
+ cr-toolbar[narrow] picture[slot='product-logo'] {
+   display: none;
+ }
 diff --git a/chrome/browser/resources/history/app.css b/chrome/browser/resources/history/app.css
-index 11024c9fc7..7566c608b3 100644
+index 11024c9fc7..52184eeed8 100644
 --- a/chrome/browser/resources/history/app.css
 +++ b/chrome/browser/resources/history/app.css
-@@ -15,7 +15,7 @@
+@@ -11,23 +11,101 @@
+  * #css_wrapper_metadata_end */
+ 
+ :host {
+-  color: var(--cr-primary-text-color);
++  background-color: #fff;
++  color: #111827;
    display: flex;
    flex-direction: column;
  <if expr="is_android">
@@ -78443,7 +78679,19 @@ index 11024c9fc7..7566c608b3 100644
  </if>
    height: 100%;
    line-height: 1.54;  /* 20px. */
-@@ -28,6 +28,57 @@
+   overflow: hidden;
+ }
+ 
++@media (prefers-color-scheme: dark) {
++  :host {
++    background-color: #121316;
++    color: #f3f4f6;
++  }
++}
++
+ :host-context([webui-refresh-2026]) {
+   #tabs {
+     border-color: var(--color-history-page-separator);
    }
  }
  
@@ -78466,19 +78714,19 @@ index 11024c9fc7..7566c608b3 100644
 +
 +.lumen-nav-pill {
 +  align-items: center;
-+  background: rgba(128, 128, 128, 0.10);
-+  border: 1px solid rgba(128, 128, 128, 0.16);
-+  border-radius: 999px;
-+  color: var(--cr-primary-text-color);
++  background: #f4f4f6;
++  border: 1px solid #eceef2;
++  border-radius: 8px;
++  color: #4b5563;
 +  cursor: pointer;
 +  display: inline-flex;
 +  font-family: inherit;
-+  font-size: 12.5px;
++  font-size: 13px;
 +  font-weight: 500;
 +  gap: 6px;
 +  padding: 6px 14px;
 +  transition: background 140ms ease, border-color 140ms ease,
-+      transform 140ms ease;
++      color 140ms ease;
 +}
 +
 +.lumen-nav-pill cr-icon {
@@ -78487,15 +78735,34 @@ index 11024c9fc7..7566c608b3 100644
 +}
 +
 +.lumen-nav-pill:hover {
-+  background: rgba(128, 128, 128, 0.18);
-+  transform: translateY(-1px);
++  background: #eceef2;
++  color: #111827;
 +}
 +
 +.lumen-nav-pill[active] {
-+  background: linear-gradient(90deg, #5b7cfa, #a16ae8);
-+  border-color: transparent;
++  background: #3b5bdb;
++  border-color: #3b5bdb;
 +  color: #fff;
 +  font-weight: 600;
++}
++
++@media (prefers-color-scheme: dark) {
++  .lumen-nav-pill {
++    background: #1a1c21;
++    border-color: #24262d;
++    color: #9ca3af;
++  }
++
++  .lumen-nav-pill:hover {
++    background: #22242b;
++    color: #f9fafb;
++  }
++
++  .lumen-nav-pill[active] {
++    background: #5c7cfa;
++    border-color: #5c7cfa;
++    color: #fff;
++  }
 +}
 +
  #main-container {
@@ -79892,6 +80159,172 @@ index c6813028c4..a9e0f017b2 100644
    }
  
    private getSelectedEntries_(): HistoryEntry[] {
+diff --git a/chrome/browser/resources/history/history_toolbar.css b/chrome/browser/resources/history/history_toolbar.css
+index d198b461d9..f64616aa4c 100644
+--- a/chrome/browser/resources/history/history_toolbar.css
++++ b/chrome/browser/resources/history/history_toolbar.css
+@@ -21,6 +21,10 @@
+ /* General toolbar layout. */
+ 
+ cr-toolbar {
++  background-color: #fff;
++  border-bottom: 1px solid #eceef2;
++  color: #111827;
++  min-height: 60px;
+   --cr-toolbar-center-basis: var(--cluster-max-width);
+   --cr-toolbar-left-spacer-width: var(--side-bar-width);
+   --cr-toolbar-field-margin: var(--side-bar-width);
+@@ -72,3 +76,12 @@ cr-toolbar-selection-overlay cr-button {
+ cr-toolbar-selection-overlay[show] {
+   opacity: 1;
+ }
++
++@media (prefers-color-scheme: dark) {
++  cr-toolbar {
++    background-color: #121316;
++    border-bottom-color: #24262d;
++    color: #f3f4f6;
++    --iron-icon-fill-color: #9ca3af;
++  }
++}
+diff --git a/chrome/browser/resources/history/shared_style.css b/chrome/browser/resources/history/shared_style.css
+index 7f5a180ee7..29e4f5a035 100644
+--- a/chrome/browser/resources/history/shared_style.css
++++ b/chrome/browser/resources/history/shared_style.css
+@@ -14,6 +14,10 @@ a {
+   color: var(--cr-link-color);
+ }
+ 
++cr-button {
++  border-radius: 8px;
++}
++
+ .history-cards {
+   margin: 0 auto;
+   max-width: var(--card-max-width);
+diff --git a/chrome/browser/resources/history/shared_vars.css b/chrome/browser/resources/history/shared_vars.css
+index e1b68b1182..7f5b225077 100644
+--- a/chrome/browser/resources/history/shared_vars.css
++++ b/chrome/browser/resources/history/shared_vars.css
+@@ -8,14 +8,24 @@
+  * #css_wrapper_metadata_end */
+ 
+ html {
+-  --card-border-color: rgba(0, 0, 0, 0.14);
++  --card-border-color: #eceef2;
+   --card-first-last-item-padding: 8px;
+   --card-padding-between: 16px;
+   --first-card-padding-top: 24px;
+-  --history-item-time-color: #646464;
+-  --interactive-color: var(--google-blue-500);
++  --history-item-time-color: #6b7280;
++  --interactive-color: #3b5bdb;
+   --item-height: 36px;
+-  --separator-color: rgba(0, 0, 0, 0.08);
++  --separator-color: #eceef2;
++  --cr-card-background-color: #fff;
++  --cr-card-shadow: none;
++  --cr-card-border-radius: 12px;
++  --cr-separator-line: 1px solid #eceef2;
++  --cr-link-color: #3b5bdb;
++  --cr-checked-color: #3b5bdb;
++  --cr-checkbox-checked-box-color: #3b5bdb;
++  --cr-button-background-color: transparent;
++  --cr-button-border-color: #d1d5db;
++  --cr-button-text-color: #111827;
+ <if expr="not is_android">
+   --side-bar-width: 256px;
+ </if>
+@@ -43,11 +53,18 @@ html {
+ 
+ @media (prefers-color-scheme: dark) {
+   html {
+-    --card-border-color: var(--cr-separator-color);
+-    --history-item-time-color: var(--cr-secondary-text-color);
+-    --interactive-color: var(--google-blue-300);
+-    --separator-color: var(--cr-separator-color);
+-    --sidebar-footer-text-color: rgba(255, 255, 255, 0.6);
++    --card-border-color: #24262d;
++    --history-item-time-color: #9ca3af;
++    --interactive-color: #5c7cfa;
++    --separator-color: #24262d;
++    --sidebar-footer-text-color: #9ca3af;
++    --cr-card-background-color: #18191e;
++    --cr-separator-line: 1px solid #24262d;
++    --cr-link-color: #5c7cfa;
++    --cr-checked-color: #5c7cfa;
++    --cr-checkbox-checked-box-color: #5c7cfa;
++    --cr-button-border-color: #2e313b;
++    --cr-button-text-color: #e5e7eb;
+   }
+ }
+ 
+diff --git a/chrome/browser/resources/history/side_bar.css b/chrome/browser/resources/history/side_bar.css
+index de4c4017aa..25fd8947c8 100644
+--- a/chrome/browser/resources/history/side_bar.css
++++ b/chrome/browser/resources/history/side_bar.css
+@@ -27,10 +27,60 @@
+ }
+ 
+ cr-menu-selector {
+-  padding-top: 8px;
++  padding: 16px 12px 8px 16px;
+   user-select: none;
+ }
+ 
++cr-menu-selector .cr-nav-menu-item {
++  border-radius: 10px;
++  color: #6b7280;
++  font-size: 13.5px;
++  font-weight: 500;
++  margin-bottom: 2px;
++  min-height: 36px;
++  --cr-nav-menu-item-background-color-selected: #f4f4f6;
++  --cr-nav-menu-item-color: #6b7280;
++  --cr-nav-menu-item-color-selected: #111827;
++  --cr-nav-menu-item-icon-color: #6b7280;
++  --cr-nav-menu-item-icon-color-selected: #111827;
++}
++
++cr-menu-selector .cr-nav-menu-item:focus:not(:focus-visible) {
++  box-shadow: none;
++  outline: none;
++}
++
++cr-menu-selector .cr-nav-menu-item:hover {
++  background-color: #f9fafb;
++}
++
++cr-menu-selector .cr-nav-menu-item[selected],
++cr-menu-selector .cr-nav-menu-item.iron-selected {
++  background-color: #f4f4f6;
++  color: #111827;
++}
++
++@media (prefers-color-scheme: dark) {
++  cr-menu-selector .cr-nav-menu-item {
++    color: #9ca3af;
++    --cr-nav-menu-item-background-color-selected: #22242b;
++    --cr-nav-menu-item-color: #9ca3af;
++    --cr-nav-menu-item-color-selected: #f9fafb;
++    --cr-nav-menu-item-icon-color: #9ca3af;
++    --cr-nav-menu-item-icon-color-selected: #f9fafb;
++  }
++
++  cr-menu-selector .cr-nav-menu-item:hover {
++    background-color: #1a1c21;
++  }
++
++  cr-menu-selector .cr-nav-menu-item[selected],
++  cr-menu-selector .cr-nav-menu-item.iron-selected {
++    background-color: #22242b;
++    color: #f9fafb;
++  }
++}
++
+ cr-menu-selector > a[disabled] {
+   opacity: 0.65;
+   pointer-events: none;
 diff --git a/chrome/browser/resources/new_tab_page/app.css b/chrome/browser/resources/new_tab_page/app.css
 index 591b25cc23..61ebb10a07 100644
 --- a/chrome/browser/resources/new_tab_page/app.css
@@ -79964,6 +80397,45 @@ index 36b3ca2648..31c31a41de 100644
      font-size: 16px;
      font-weight: 500;
      line-height: 24px;
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.css b/chrome/browser/resources/settings/appearance_page/appearance_page.css
+index 77a109485a..c4183e8daa 100644
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.css
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.css
+@@ -46,3 +46,34 @@
+ .indented-rows .cr-row {
+   padding-inline-start: 0;
+ }
++
++input[type='range'] {
++  appearance: none;
++  background: #e5e7eb;
++  border-radius: 999px;
++  cursor: pointer;
++  height: 4px;
++  outline: none;
++}
++
++input[type='range']::-webkit-slider-thumb {
++  appearance: none;
++  background: #3b5bdb;
++  border: 2px solid #fff;
++  border-radius: 50%;
++  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
++  cursor: pointer;
++  height: 14px;
++  width: 14px;
++}
++
++@media (prefers-color-scheme: dark) {
++  input[type='range'] {
++    background: #2e313b;
++  }
++
++  input[type='range']::-webkit-slider-thumb {
++    background: #5c7cfa;
++    border-color: #121316;
++  }
++}
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 index 8755288ddf..7ed2ef57f0 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
@@ -80138,7 +80610,7 @@ index 391cb5d8d1..db5f38b30d 100644
  </if>
  }
 diff --git a/chrome/browser/resources/settings/icons.html.ts b/chrome/browser/resources/settings/icons.html.ts
-index 3793244706..a77a36ec7c 100644
+index 3793244706..06aeb63ef6 100644
 --- a/chrome/browser/resources/settings/icons.html.ts
 +++ b/chrome/browser/resources/settings/icons.html.ts
 @@ -33,7 +33,7 @@ NOTE: Chrome OS icons go in ./chromeos/os_icons.html.
@@ -80159,6 +80631,40 @@ index 3793244706..a77a36ec7c 100644
        <g id="credit-card"><path d="M16.4,4 L3.6,4 C2.716,4 2.008,4.7271875 2.008,5.625 L2,15.375 C2,16.2728125 2.716,17 3.6,17 L16.4,17 C17.284,17 18,16.2728125 18,15.375 L18,5.625 C18,4.7271875 17.284,4 16.4,4 Z M16.5,15 L3.5,15 L3.5,10 L16.5,10 L16.5,15 Z M16.5,7 L3.5,7 L3.5,5.5 L16.5,5.5 L16.5,7 Z"></path></g>
        <g id="dashboard"><path d="M3 10.5V4.5C3 4.08333 3.14583 3.72917 3.4375 3.4375C3.74306 3.14583 4.09722 3 4.5 3H9.25V10.5H3ZM10.75 3H15.5C15.9167 3 16.2708 3.14583 16.5625 3.4375C16.8542 3.72917 17 4.08333 17 4.5V8H10.75V3ZM10.75 17V9.5H17V15.5C17 15.9028 16.8542 16.2569 16.5625 16.5625C16.2708 16.8542 15.9167 17 15.5 17H10.75ZM3 12H9.25V17H4.5C4.09722 17 3.74306 16.8542 3.4375 16.5625C3.14583 16.2569 3 15.9028 3 15.5V12ZM4.5 9H7.75V4.5H4.5V9ZM12.25 6.5H15.5V4.5H12.25V6.5ZM12.25 11V15.5H15.5V11H12.25ZM4.5 13.5V15.5H7.75V13.5H4.5Z"></path></g>
        <g id="bar-chart"><path d="M0 0h20v20H0z" fill="none" fill-rule="evenodd"></path><path d="M6.5 7v9H4V7h2.5zm5-3v12H9V4h2.5zm5 7v5H14v-5h2.5z"></path></g>
+@@ -423,3 +423,33 @@ const iconsets = div.querySelectorAll('cr-iconset');
+ for (const iconset of iconsets) {
+   document.head.appendChild(iconset);
+ }
++
++const lumenDiv = document.createElement('div');
++lumenDiv.innerHTML = getTrustedHTML`
++<cr-iconset name="lumen-settings" size="20">
++  <svg>
++    <defs>
++      <g id="home"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M3.5 9.2 10 3.8l6.5 5.4v6.6a1.4 1.4 0 0 1-1.4 1.4H4.9a1.4 1.4 0 0 1-1.4-1.4V9.2Z"/><circle cx="10" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
++      <g id="user"><circle cx="10" cy="6.8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M4.2 16.5c.8-2.6 3.1-4 5.8-4s5 1.4 5.8 4"/></g>
++      <g id="autofill"><rect x="2.8" y="4.8" width="14.4" height="10.4" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2.8 8.5h14.4"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5.8 12.2h3.4"/></g>
++      <g id="privacy"><rect x="4.2" y="8.8" width="11.6" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M6.8 8.8V6.4a3.2 3.2 0 0 1 6.4 0v2.4"/><circle cx="10" cy="12.8" r="1" fill="currentColor"/></g>
++      <g id="performance"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M3.8 13.8a6.8 6.8 0 1 1 12.4 0"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M10 11.8l3.2-3.4"/><circle cx="10" cy="12.2" r="1.1" fill="currentColor"/></g>
++      <g id="ai"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M10 2.8l1.6 4.4 4.4 1.6-4.4 1.6L10 14.8l-1.6-4.4L4 8.8l4.4-1.6L10 2.8Z"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M15.5 14v3M14 15.5h3"/></g>
++      <g id="appearance"><rect x="3" y="4.2" width="14" height="11.6" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
++      <g id="search"><circle cx="9.2" cy="9.2" r="5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m13.2 13.2 3.5 3.5"/></g>
++      <g id="default-browser"><circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="M3.4 10h13.2M10 3.2c1.8 1.9 2.8 4.3 2.8 6.8S11.8 14.9 10 16.8C8.2 14.9 7.2 12.5 7.2 10S8.2 5.1 10 3.2Z"/></g>
++      <g id="on-startup"><circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M10 13V7.2m0 0-2.2 2.2M10 7.2l2.2 2.2"/></g>
++      <g id="languages"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M3.5 5.5h6.5M6.8 3.8v1.7m1.8 0c-.4 2.5-1.9 4.7-4.4 6m1.4-2.8c.8 1.1 1.9 2 3.2 2.7m2.4 4.8 2.4-6 2.4 6m-4-1.8h3.2"/></g>
++      <g id="downloads"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M10 3.8v8.4m0 0-3-3m3 3 3-3M4.2 14.2v1.2a1.2 1.2 0 0 0 1.2 1.2h9.2a1.2 1.2 0 0 0 1.2-1.2v-1.2"/></g>
++      <g id="accessibility"><circle cx="10" cy="4.8" r="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7.8h11M10 7.8v4.4l-2.4 4.4M10 12.2l2.4 4.4"/></g>
++      <g id="system"><circle cx="10" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M10 3.2v1.4m0 10.8v1.4M3.2 10h1.4m10.8 0h1.4m-11.6-4.8 1 1m7.6 7.6 1 1m0-9.6-1 1m-7.6 7.6-1 1"/></g>
++      <g id="reset"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M4.2 8.2A6.2 6.2 0 1 1 5.6 14"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M3.8 4.8v3.6h3.6"/></g>
++      <g id="extensions"><rect x="3.5" y="3.5" width="5.2" height="5.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.3" y="3.5" width="5.2" height="5.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="11.3" width="5.2" height="5.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11.3" y="11.3" width="5.2" height="5.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
++      <g id="about"><circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M10 9.4v4"/><circle cx="10" cy="6.8" r=".8" fill="currentColor"/></g>
++    </defs>
++  </svg>
++</cr-iconset>
++`;
++for (const iconset of lumenDiv.querySelectorAll('cr-iconset')) {
++  document.head.appendChild(iconset);
++}
 diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
 index 87fca507f2..00c56607b5 100644
 --- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
@@ -80329,52 +80835,58 @@ index 333ca8a1bd..4d41c0edef 100644
  </if>
    </style>
 diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.css b/chrome/browser/resources/settings/settings_menu/settings_menu.css
-index b52c976316..d018c85bba 100644
+index b52c976316..4697c45e02 100644
 --- a/chrome/browser/resources/settings/settings_menu/settings_menu.css
 +++ b/chrome/browser/resources/settings/settings_menu/settings_menu.css
-@@ -15,8 +15,33 @@
+@@ -15,8 +15,39 @@
  :host {
    box-sizing: border-box;
    display: block;
 -  padding-bottom: 5px; /* Prevents focus outlines from being cropped. */
 -  padding-top: 8px;
-+  padding: 20px 16px 16px 24px;
++  padding: 20px 12px 16px 16px;
 +}
 +
 +#menu .cr-nav-menu-item {
-+  border-radius: 8px;
-+  color: #4b5563;
-+  font-size: 14px;
++  border-radius: 10px;
++  color: #6b7280;
++  font-size: 13.5px;
 +  font-weight: 500;
 +  margin-bottom: 2px;
-+  min-height: 38px;
-+  padding-inline-end: 14px;
++  min-height: 36px;
++  padding-inline-end: 12px;
 +  padding-inline-start: 12px;
-+  --cr-nav-menu-item-background-color-selected: #f6f7f9;
-+  --cr-nav-menu-item-color: #4b5563;
++  --cr-nav-menu-item-background-color-selected: #f4f4f6;
++  --cr-nav-menu-item-color: #6b7280;
 +  --cr-nav-menu-item-color-selected: #111827;
 +  --cr-nav-menu-item-icon-color: #6b7280;
 +  --cr-nav-menu-item-icon-color-selected: #111827;
++}
++
++#menu .cr-nav-menu-item:focus:not(:focus-visible) {
++  box-shadow: none;
++  outline: none;
 +}
 +
 +#menu .cr-nav-menu-item:hover {
 +  background-color: #f9fafb;
 +}
 +
++#menu .cr-nav-menu-item[selected],
 +#menu .cr-nav-menu-item.iron-selected {
-+  background-color: #f6f7f9;
++  background-color: #f4f4f6;
 +  color: #111827;
-+  font-weight: 600;
++  font-weight: 500;
  }
  
  :host-context([settings-refresh-2026]) .menu-item {
-@@ -91,6 +116,24 @@
+@@ -91,6 +122,25 @@
      color: var(--cr-primary-text-color);
    }
  
 +  #menu .cr-nav-menu-item {
 +    color: #9ca3af;
-+    --cr-nav-menu-item-background-color-selected: #25272e;
++    --cr-nav-menu-item-background-color-selected: #22242b;
 +    --cr-nav-menu-item-color: #9ca3af;
 +    --cr-nav-menu-item-color-selected: #f9fafb;
 +    --cr-nav-menu-item-icon-color: #9ca3af;
@@ -80382,22 +80894,111 @@ index b52c976316..d018c85bba 100644
 +  }
 +
 +  #menu .cr-nav-menu-item:hover {
-+    background-color: #1f2127;
++    background-color: #1a1c21;
 +  }
 +
++  #menu .cr-nav-menu-item[selected],
 +  #menu .cr-nav-menu-item.iron-selected {
-+    background-color: #25272e;
++    background-color: #22242b;
 +    color: #f9fafb;
 +  }
 +
    .menu-separator {
      border-bottom: var(--cr-separator-line);  /* override */
    }
+diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts b/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
+index a51a5ea89f..9a573531d8 100644
+--- a/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
++++ b/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
+@@ -156,7 +156,7 @@ export function getHtml(this: SettingsMenuElement) {
+         ?hidden="${this.shouldHideMenuItem_(this.pageVisibility_?.extensions)}"
+         @click="${this.onExtensionsLinkClick_}"
+         title="$i18n{extensionsLinkTooltip}">
+-      <cr-icon icon="settings:chrome-extension"></cr-icon>
++      <cr-icon icon="lumen-settings:extensions"></cr-icon>
+       <span class="menu-label">$i18n{extensionsPageTitle}</span>
+       <div class="cr-icon icon-external"></div>
+       <cr-ripple></cr-ripple>
+diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.ts b/chrome/browser/resources/settings/settings_menu/settings_menu.ts
+index 1323457cd9..626f1b8e02 100644
+--- a/chrome/browser/resources/settings/settings_menu/settings_menu.ts
++++ b/chrome/browser/resources/settings/settings_menu/settings_menu.ts
+@@ -26,6 +26,7 @@ import type {MetricsBrowserProxy} from '../metrics_browser_proxy.js';
+ import {AutofillSettingsReferrer, MetricsBrowserProxyImpl} from '../metrics_browser_proxy.js';
+ import {pageVisibility} from '../page_visibility.js';
+ import type {PageVisibility} from '../page_visibility.js';
++import {routes} from '../route.js';
+ import type {Route} from '../router.js';
+ import {RouteObserverMixinLit, Router} from '../router.js';
+ 
+@@ -121,7 +122,61 @@ export class SettingsMenuElement extends SettingsMenuElementBase {
+   // `route` is undefined when its page is hidden, in which case so is its
+   // menu item.
+   protected getRouteIcon_(route: Route|undefined): string {
+-    return route?.getIcon() ?? '';
++    if (!route) {
++      return '';
++    }
++    if (route === routes.BASIC) {
++      return 'lumen-settings:home';
++    }
++    if (route === routes.PEOPLE) {
++      return 'lumen-settings:user';
++    }
++    if (route === routes.AUTOFILL) {
++      return 'lumen-settings:autofill';
++    }
++    if (route === routes.PRIVACY) {
++      return 'lumen-settings:privacy';
++    }
++    if (route === routes.PERFORMANCE) {
++      return 'lumen-settings:performance';
++    }
++    if (route === routes.AI) {
++      return 'lumen-settings:ai';
++    }
++    if (route === routes.APPEARANCE) {
++      return 'lumen-settings:appearance';
++    }
++    if (route === routes.SEARCH) {
++      return 'lumen-settings:search';
++    }
++    if (route === routes.DEFAULT_BROWSER) {
++      return 'lumen-settings:default-browser';
++    }
++    if (route === routes.ON_STARTUP) {
++      return 'lumen-settings:on-startup';
++    }
++    if (route === routes.LANGUAGES) {
++      return 'lumen-settings:languages';
++    }
++    if (route === routes.DOWNLOADS) {
++      return 'lumen-settings:downloads';
++    }
++    if (route === routes.ACCESSIBILITY) {
++      return 'lumen-settings:accessibility';
++    }
++    if (route === routes.GENERAL) {
++      return 'lumen-settings:home';
++    }
++    if (route === routes.SYSTEM) {
++      return 'lumen-settings:system';
++    }
++    if (route === routes.RESET) {
++      return 'lumen-settings:reset';
++    }
++    if (route === routes.ABOUT) {
++      return 'lumen-settings:about';
++    }
++    return route.getIcon() ?? '';
+   }
+ 
+   protected showAiPageMenuItem_(): boolean {
 diff --git a/chrome/browser/resources/settings/settings_page/settings_section.css b/chrome/browser/resources/settings/settings_page/settings_section.css
-index 19a7b89d1e..37c37449b0 100644
+index 19a7b89d1e..25a9572ab7 100644
 --- a/chrome/browser/resources/settings/settings_page/settings_section.css
 +++ b/chrome/browser/resources/settings/settings_page/settings_section.css
-@@ -51,12 +51,12 @@
+@@ -51,15 +51,17 @@
  }
  
  #header .title {
@@ -80407,16 +81008,22 @@ index 19a7b89d1e..37c37449b0 100644
 -  letter-spacing: .25px;
 -  margin-bottom: 12px;
 -  margin-top: var(--cr-section-vertical-margin);
++  border-bottom: 1px solid #eceef2;
 +  color: #111827;
-+  font-size: 18px;
++  font-size: 20px;
 +  font-weight: 600;
-+  letter-spacing: -0.01em;
-+  margin-bottom: 14px;
++  letter-spacing: -0.015em;
++  margin-bottom: 10px;
 +  margin-top: 28px;
    outline: none;
-   padding-bottom: 4px;
+-  padding-bottom: 4px;
++  padding-bottom: 12px;
    padding-top: 8px;
-@@ -67,13 +67,19 @@
++  width: 100%;
+ }
+ 
+ #feedback {
+@@ -67,13 +69,20 @@
  }
  
  #card {
@@ -80432,6 +81039,7 @@ index 19a7b89d1e..37c37449b0 100644
  
 +@media (prefers-color-scheme: dark) {
 +  #header .title {
++    border-bottom-color: #24262d;
 +    color: #f3f4f6;
 +  }
 +}
@@ -80439,8 +81047,34 @@ index 19a7b89d1e..37c37449b0 100644
  @media (forced-colors: active) {
    /* Use border instead of box-shadow (which does not work) in Windows
       HCM. */
+diff --git a/chrome/browser/resources/settings/settings_shared_lit.css b/chrome/browser/resources/settings/settings_shared_lit.css
+index 07e0c96645..54dcf43823 100644
+--- a/chrome/browser/resources/settings/settings_shared_lit.css
++++ b/chrome/browser/resources/settings/settings_shared_lit.css
+@@ -158,6 +158,21 @@ a[href] {
+   color: var(--cr-link-color);
+ }
+ 
++cr-button {
++  border-radius: 8px;
++}
++
++.md-select {
++  border: 1px solid #e5e7eb;
++  border-radius: 8px;
++}
++
++@media (prefers-color-scheme: dark) {
++  .md-select {
++    border-color: #2e313b;
++  }
++}
++
+ /* For elements that are simple out-links but don't look like anchors. */
+ .inherit-color {
+   color: inherit !important;
 diff --git a/chrome/browser/resources/settings/settings_ui/settings_ui.css b/chrome/browser/resources/settings/settings_ui/settings_ui.css
-index a6b438370f..62e8ac2ec8 100644
+index a6b438370f..101a4208b8 100644
 --- a/chrome/browser/resources/settings/settings_ui/settings_ui.css
 +++ b/chrome/browser/resources/settings/settings_ui/settings_ui.css
 @@ -13,10 +13,12 @@
@@ -80453,7 +81087,7 @@ index a6b438370f..62e8ac2ec8 100644
    flex-direction: column;
    height: 100%;
 -  --settings-menu-width: 266px;
-+  --settings-menu-width: 224px;
++  --settings-menu-width: 248px;
    /* Centered cards has a max-width of var(--cr-centered-card-max-width)
     * and a width of a certain percentage. Therefore, to make room for the
     * cards to be at their max width, the flex-basis of #main needs to be
@@ -80463,7 +81097,7 @@ index a6b438370f..62e8ac2ec8 100644
  cr-toolbar {
 -  min-height: 56px;
 +  background-color: #fff;
-+  border-bottom: 1px solid #f0f0f3;
++  border-bottom: 1px solid #eceef2;
 +  color: #111827;
 +  min-height: 60px;
    --cr-toolbar-center-basis: var(--settings-main-basis);
@@ -80474,29 +81108,29 @@ index a6b438370f..62e8ac2ec8 100644
  @media (prefers-color-scheme: light) {
    cr-toolbar {
 -    --iron-icon-fill-color: white;
-+    --iron-icon-fill-color: #4b5563;
++    --iron-icon-fill-color: #6b7280;
 +  }
 +}
 +
 +@media (prefers-color-scheme: dark) {
 +  :host {
-+    background-color: #16171b;
++    background-color: #121316;
 +    color: #f3f4f6;
 +  }
 +
 +  cr-toolbar {
-+    background-color: #16171b;
-+    border-bottom-color: #2c2e36;
++    background-color: #121316;
++    border-bottom-color: #24262d;
 +    color: #f3f4f6;
 +    --iron-icon-fill-color: #9ca3af;
    }
  }
  
 diff --git a/chrome/browser/resources/settings/settings_vars.css b/chrome/browser/resources/settings/settings_vars.css
-index 90ea05de78..ddec6c6586 100644
+index 90ea05de78..3858b565ba 100644
 --- a/chrome/browser/resources/settings/settings_vars.css
 +++ b/chrome/browser/resources/settings/settings_vars.css
-@@ -25,12 +25,32 @@ html {
+@@ -25,12 +25,50 @@ html {
  
    --profile-icon-border-radius: 50%;
    --shown-avatar-size: 40px;
@@ -80505,26 +81139,45 @@ index 90ea05de78..ddec6c6586 100644
 +  --cr-card-background-color: #fff;
 +  --cr-card-shadow: none;
 +  --cr-card-border-radius: 0px;
-+  --cr-separator-line: 1px solid #f0f0f3;
-+  --cr-link-color: #3b49df;
-+  --cr-toggle-checked-bar-color: #3b49df;
++  --cr-separator-line: 1px solid #eceef2;
++  --cr-link-color: #3b5bdb;
++  --cr-checked-color: #3b5bdb;
++  --cr-checkbox-checked-box-color: #3b5bdb;
++  --cr-toggle-checked-bar-color: #3b5bdb;
 +  --cr-toggle-checked-button-color: #fff;
 +  --cr-toggle-unchecked-bar-color: #e5e7eb;
-+  --cr-toggle-unchecked-button-color: #fff;
++  --cr-toggle-unchecked-button-color: #6b7280;
++  --cr-button-background-color: transparent;
++  --cr-button-border-color: #d1d5db;
++  --cr-button-text-color: #111827;
++  --cr-radio-button-checked-color: #3b5bdb;
++  --cr-radio-button-unchecked-color: #9ca3af;
++  --cr-input-background-color: #f9fafb;
++  --cr-input-focus-color: #3b5bdb;
 +  --md-select-bg-color: #f3f4f6;
-+  --md-select-text-color: #374151;
++  --md-select-text-color: #1f2937;
  }
  
  @media (prefers-color-scheme: dark) {
    html {
-     --iron-icon-fill-color: var(--google-grey-500);
+-    --iron-icon-fill-color: var(--google-grey-500);
++    --iron-icon-fill-color: #9ca3af;
      --settings-error-color: var(--google-red-300);
-+    --cr-card-background-color: #1c1d21;
-+    --cr-separator-line: 1px solid #2c2e36;
-+    --cr-link-color: #818cf8;
-+    --cr-toggle-checked-bar-color: #6366f1;
-+    --cr-toggle-unchecked-bar-color: #3f414a;
-+    --md-select-bg-color: #272930;
++    --cr-card-background-color: #121316;
++    --cr-separator-line: 1px solid #24262d;
++    --cr-link-color: #5c7cfa;
++    --cr-checked-color: #5c7cfa;
++    --cr-checkbox-checked-box-color: #5c7cfa;
++    --cr-toggle-checked-bar-color: #5c7cfa;
++    --cr-toggle-unchecked-bar-color: #2a2d36;
++    --cr-toggle-unchecked-button-color: #9ca3af;
++    --cr-button-border-color: #2e313b;
++    --cr-button-text-color: #e5e7eb;
++    --cr-radio-button-checked-color: #5c7cfa;
++    --cr-radio-button-unchecked-color: #6b7280;
++    --cr-input-background-color: #1a1c22;
++    --cr-input-focus-color: #5c7cfa;
++    --md-select-bg-color: #1e2026;
 +    --md-select-text-color: #e5e7eb;
    }
  }
