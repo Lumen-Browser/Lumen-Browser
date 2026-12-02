@@ -47,7 +47,7 @@ class LumenLinkPreviewController
       base::RepeatingCallback<void(const GURL& url,
                                    const gfx::Point& screen_point)>;
 
-  static constexpr base::TimeDelta kLongClickDelay = base::Milliseconds(400);
+  static constexpr base::TimeDelta kLongClickDelay = base::Milliseconds(1400);
   static constexpr float kMaxDragDistancePx = 6.0f;
   static constexpr base::TimeDelta kSuppressDuration = base::Milliseconds(1000);
 
@@ -119,6 +119,7 @@ class LumenLinkPreviewController
   void CreateOrNavigatePreviewSession(const GURL& url,
                                       const gfx::Point& screen_point);
   void OnPreviewSessionStateChanged(const LumenLinkPreviewSession::State& state);
+  void NavigatePreviewToUrl(const GURL& url);
   void OpenPreviewInNewTab();
   void OnOverlayClosed();
 

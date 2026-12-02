@@ -78455,6 +78455,412 @@ index 4e41528d09..555475cfea 100644
        {true,  true,  false, false, kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_ANSI_C,            IDC_DEV_TOOLS_INSPECT},
        {true,  false, false, true,  kVK_DownArrow,         IDC_FOCUS_NEXT_PANE},
+diff --git a/chrome/browser/resources/downloads/downloads.html b/chrome/browser/resources/downloads/downloads.html
+index 9129a9e46d..e547c7e501 100644
+--- a/chrome/browser/resources/downloads/downloads.html
++++ b/chrome/browser/resources/downloads/downloads.html
+@@ -11,11 +11,42 @@
+     html {
+       /* Remove 300ms delay for 'click' event, when using touch interface. */
+       touch-action: manipulation;
++      background: #ffffff;
++      --md-background-color: #ffffff;
++      --cr-card-background-color: #ffffff;
++      --cr-card-shadow: none;
++      --cr-primary-text-color: #111827;
++      --cr-secondary-text-color: #6b7280;
++      --cr-link-color: #3b5bdb;
++      --cr-checked-color: #3b5bdb;
++      --cr-focus-outline-color: #3b5bdb;
++      --cr-separator-line: 1px solid #eceef2;
++      --cr-toolbar-background-color: #ffffff;
++      --cr-toolbar-search-field-background: #f4f5f7;
++      --color-webui-page-background: #ffffff;
++      --color-download-manager-item-background: #ffffff;
++      --color-download-manager-item-background-inactive: #f4f5f7;
++      --color-download-manager-progress: #3b5bdb;
+     }
+ 
+     @media (prefers-color-scheme: dark) {
+       html {
+-        background: var(--md-background-color);
++        background: #0d0e11;
++        --md-background-color: #0d0e11;
++        --cr-card-background-color: #15171c;
++        --cr-card-shadow: none;
++        --cr-primary-text-color: #f3f4f6;
++        --cr-secondary-text-color: #9ca3af;
++        --cr-link-color: #5c7cfa;
++        --cr-checked-color: #5c7cfa;
++        --cr-focus-outline-color: #5c7cfa;
++        --cr-separator-line: 1px solid #24262d;
++        --cr-toolbar-background-color: #0d0e11;
++        --cr-toolbar-search-field-background: #15171c;
++        --color-webui-page-background: #0d0e11;
++        --color-download-manager-item-background: #15171c;
++        --color-download-manager-item-background-inactive: #1a1b20;
++        --color-download-manager-progress: #5c7cfa;
+       }
+     }
+ 
+@@ -30,7 +61,13 @@
+     }
+ 
+     html[webui-refresh-2026] {
+-      background: var(--color-webui-page-background);
++      background: #fff;
++    }
++
++    @media (prefers-color-scheme: dark) {
++      html[webui-refresh-2026] {
++        background: #0d0e11;
++      }
+     }
+   </style>
+ </head>
+diff --git a/chrome/browser/resources/downloads/item.css b/chrome/browser/resources/downloads/item.css
+index 71ae0c1a76..4b4780b857 100644
+--- a/chrome/browser/resources/downloads/item.css
++++ b/chrome/browser/resources/downloads/item.css
+@@ -27,25 +27,33 @@
+   --controlled-by-inactive-color: var(--cr-secondary-text-color);
+ 
+   #date {
+-    color: var(--cr-primary-text-color);
++    color: #6b7280;
+   }
+ 
+   #action-icon-buttons {
+-    --iron-icon-fill-color: var(--cr-secondary-text-color);
++    --iron-icon-fill-color: #6b7280;
+   }
+ 
+   #content.is-active {
+-    background-color: var(--color-download-manager-item-background);
++    background-color: #fff;
++    border: 1px solid #eceef2;
+   }
+ 
+   #fileLink {
+-    color: var(--cr-link-color);
++    color: #111827;
++    font-weight: 500;
++    text-decoration: none;
++  }
++
++  #fileLink:hover {
++    color: #3b5bdb;
++    text-decoration: underline;
+   }
+ 
+   #content:not(.is-active) {
+-    background-color: var(--color-download-manager-item-background-inactive);
+-    border: none;
+-    color: var(--color-download-manager-item-inactive);
++    background-color: #f4f5f7;
++    border: 1px solid #eceef2;
++    color: #6b7280;
+   }
+ 
+   #details {
+@@ -53,12 +61,12 @@
+   }
+ 
+   #tag {
+-    color: var(--cr-secondary-text-color);
++    color: #6b7280;
+   }
+ 
+   .description,
+   .is-active .description[icon-color=''] {
+-    color: var(--cr-primary-text-color);
++    color: #6b7280;
+   }
+ 
+   #file-icon-wrapper cr-icon[icon-color='red'],
+@@ -67,8 +75,50 @@
+   }
+ 
+   #progress {
+-    --cr-progress-active-color: var(--color-download-manager-progress);
+-    --cr-progress-container-color: var(--md-background-color);
++    --cr-progress-active-color: #3b5bdb;
++    --cr-progress-container-color: #eceef2;
++  }
++}
++
++@media (prefers-color-scheme: dark) {
++  :host-context([webui-refresh-2026]) {
++    #date {
++      color: #9ca3af;
++    }
++
++    #action-icon-buttons {
++      --iron-icon-fill-color: #9ca3af;
++    }
++
++    #content.is-active {
++      background-color: #15171c;
++      border-color: #24262d;
++    }
++
++    #fileLink {
++      color: #f3f4f6;
++    }
++
++    #fileLink:hover {
++      color: #5c7cfa;
++    }
++
++    #content:not(.is-active) {
++      background-color: #1a1b20;
++      border-color: #24262d;
++      color: #9ca3af;
++    }
++
++    #tag,
++    .description,
++    .is-active .description[icon-color=''] {
++      color: #9ca3af;
++    }
++
++    #progress {
++      --cr-progress-active-color: #5c7cfa;
++      --cr-progress-container-color: #24262d;
++    }
+   }
+ }
+ 
+@@ -81,31 +131,41 @@
+ }
+ 
+ cr-button {
++  border-radius: 10px;
+   font-weight: 500;
+   margin: 0;
+   min-width: auto;
+ }
+ 
+ #date {
+-  font-size: 0.875rem;
+-  font-weight: 400;
+-  letter-spacing: .25px;
++  color: #6b7280;
++  font-size: 0.8125rem;
++  font-weight: 600;
++  letter-spacing: 0.02em;
+   margin: 21px auto 6px;
+   padding-bottom: 4px;
+   padding-top: 8px;
+   width: var(--downloads-card-width);
+ }
+ 
++@media (prefers-color-scheme: dark) {
++  #date {
++    color: #9ca3af;
++  }
++}
++
+ #date:empty {
+   display: none;
+ }
+ 
+ #content {
+-  border-radius: var(--cr-card-border-radius);
++  border: 1px solid #eceef2;
++  border-radius: 14px;
+   margin: 6px auto;
+   min-height: 75px;
+   width: var(--downloads-card-width);
+   max-width: calc(100% - 2 * var(--downloads-card-margin));
++  transition: border-color 150ms ease, background-color 150ms ease;
+ }
+ 
+ #main-content {
+@@ -114,22 +174,29 @@ cr-button {
+ }
+ 
+ #content.is-active {
+-  background-color: var(--cr-card-background-color);
+-  box-shadow: var(--cr-card-shadow);
++  background-color: #fff;
++  box-shadow: none;
+ }
+ 
+ @media (prefers-color-scheme: light) {
+   #content:not(.is-active) {
+-    /* GM3 color for "filled cards" */
+-    background-color: rgb(221, 227, 234);
++    background-color: #f4f5f7;
++    border-color: #eceef2;
+   }
+ }
+ 
+ @media (prefers-color-scheme: dark) {
++  #content {
++    border-color: #24262d;
++  }
++
++  #content.is-active {
++    background-color: #15171c;
++  }
++
+   #content:not(.is-active) {
+-    /* GM3 color for "filled cards" */
+-    background-color: rgb(51, 53, 55);
+-    border-color: var(--google-grey-800);
++    background-color: #1a1b20;
++    border-color: #24262d;
+   }
+ }
+ 
+@@ -179,7 +246,22 @@ cr-button {
+ }
+ 
+ #file-icon-wrapper {
++  align-items: center;
++  background: #f4f5f7;
++  border: 1px solid #eceef2;
++  border-radius: 10px;
++  display: flex;
++  height: 40px;
++  justify-content: center;
+   overflow: hidden;  /* Reduces file icon flicker on initial load. */
++  width: 40px;
++}
++
++@media (prefers-color-scheme: dark) {
++  #file-icon-wrapper {
++    background: #1a1b20;
++    border-color: #24262d;
++  }
+ }
+ 
+ #content:not(.is-active) .icon {
+@@ -338,15 +420,37 @@ cr-button {
+ #action-icon-buttons {
+   display: flex;
+   flex-direction: row;
+-  --cr-icon-button-icon-size: 20px;
++  --cr-icon-button-icon-size: 18px;
+   --cr-icon-button-margin-end: 0;
+   --cr-icon-button-margin-start: 0;
+-  gap: 12px;
++  gap: 8px;
+   margin-top: 12px;
+   margin-inline-start: 12px;
+   margin-inline-end: 12px;
+ }
+ 
++#action-icon-buttons cr-icon-button {
++  border-radius: 8px;
++  color: #6b7280;
++  transition: background-color 120ms ease, color 120ms ease;
++}
++
++#action-icon-buttons cr-icon-button:hover {
++  background-color: #f4f5f7;
++  color: #111827;
++}
++
++@media (prefers-color-scheme: dark) {
++  #action-icon-buttons cr-icon-button {
++    color: #9ca3af;
++  }
++
++  #action-icon-buttons cr-icon-button:hover {
++    background-color: #24262d;
++    color: #f3f4f6;
++  }
++}
++
+ #incognito {
+   -webkit-mask-image: url(images/incognito_marker_old.svg);
+   background-color: var(--cr-secondary-text-color);
+diff --git a/chrome/browser/resources/downloads/manager.css b/chrome/browser/resources/downloads/manager.css
+index 5d92f27829..98043ff08d 100644
+--- a/chrome/browser/resources/downloads/manager.css
++++ b/chrome/browser/resources/downloads/manager.css
+@@ -14,6 +14,8 @@
+  * #css_wrapper_metadata_end */
+ 
+ :host {
++  background: #fff;
++  color: #111827;
+   display: flex;
+   flex: 1 0;
+   flex-direction: column;
+@@ -24,18 +26,28 @@
+ 
+ @media (prefers-color-scheme: dark) {
+   :host {
+-    color: var(--cr-secondary-text-color);
++    background: #0d0e11;
++    color: #f3f4f6;
+   }
+ }
+ 
+ #toolbar {
+   z-index: 1;
++  background: #fff;
++  border-bottom: 1px solid #eceef2;
+   --cr-toolbar-center-basis: 680px;
+   --cr-toolbar-field-max-width: var(--cr-toolbar-center-basis);
+   --cr-toolbar-field-width: 100%;
+   --cr-toolbar-header-white-space: nowrap;
+ }
+ 
++@media (prefers-color-scheme: dark) {
++  #toolbar {
++    background: #0d0e11;
++    border-bottom-color: #24262d;
++  }
++}
++
+ downloads-item,
+ #downloadsList,
+ cr-toast-manager {
+diff --git a/chrome/browser/resources/downloads/toolbar.css b/chrome/browser/resources/downloads/toolbar.css
+index e8e328c23e..e7d37f912a 100644
+--- a/chrome/browser/resources/downloads/toolbar.css
++++ b/chrome/browser/resources/downloads/toolbar.css
+@@ -18,8 +18,36 @@
+ #toolbar {
+   flex: 1;
+   min-width: 0;
++  --cr-toolbar-search-field-background: #f4f5f7;
++  --cr-toolbar-background-color: #fff;
+ }
+ 
+ #clearAll {
++  background: #fff;
++  border: 1px solid #eceef2;
++  border-radius: 10px;
++  color: #111827;
++  font-weight: 500;
+   white-space: nowrap;
+ }
++
++#clearAll:hover {
++  background: #f4f5f7;
++}
++
++@media (prefers-color-scheme: dark) {
++  #toolbar {
++    --cr-toolbar-search-field-background: #15171c;
++    --cr-toolbar-background-color: #0d0e11;
++  }
++
++  #clearAll {
++    background: #15171c;
++    border-color: #24262d;
++    color: #f3f4f6;
++  }
++
++  #clearAll:hover {
++    background: #1e2128;
++  }
++}
 diff --git a/chrome/browser/resources/extensions/item.css b/chrome/browser/resources/extensions/item.css
 index 00c280284b..381a059866 100644
 --- a/chrome/browser/resources/extensions/item.css
@@ -80363,6 +80769,23 @@ index 591b25cc23..61ebb10a07 100644
  </if>
  }
  
+diff --git a/chrome/browser/resources/new_tab_page/app.ts b/chrome/browser/resources/new_tab_page/app.ts
+index f2a8850979..4b913229ec 100644
+--- a/chrome/browser/resources/new_tab_page/app.ts
++++ b/chrome/browser/resources/new_tab_page/app.ts
+@@ -339,10 +339,8 @@ export class AppElement extends AppElementBase {
+ 
+   accessor hasVoiceSearchError = false;
+   accessor realboxCanShowSecondarySide: boolean = false;
+-  accessor composeButtonEnabled: boolean =
+-      loadTimeData.getBoolean('searchboxShowComposeEntrypoint');
+-  accessor composeboxEnabled: boolean =
+-      loadTimeData.getBoolean('searchboxShowComposebox');
++  accessor composeButtonEnabled: boolean = false;
++  accessor composeboxEnabled: boolean = false;
+ 
+   protected accessor oneGoogleBarIframePath_: string|undefined;
+   protected accessor oneGoogleBarLoaded_: boolean = false;
 diff --git a/chrome/browser/resources/new_tab_page/logo.css b/chrome/browser/resources/new_tab_page/logo.css
 index 08742d57aa..ed45cb290f 100644
 --- a/chrome/browser/resources/new_tab_page/logo.css
@@ -81764,7 +82187,7 @@ index 43f8772589..c0c28d3dad 100644
  
  void AiModePageActionController::OnPageActionIconShown(
 diff --git a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
-index 738867a0e4..76db370458 100644
+index 738867a0e4..cccac4b182 100644
 --- a/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
 +++ b/chrome/browser/ui/omnibox/chrome_omnibox_client.cc
 @@ -41,6 +41,7 @@
@@ -81775,7 +82198,7 @@ index 738867a0e4..76db370458 100644
  #include "chrome/browser/omnibox/autocomplete_controller_emitter_factory.h"
  #include "chrome/browser/page_load_metrics/chrome_navigation_initiator.h"
  #include "chrome/browser/predictors/autocomplete_action_predictor.h"
-@@ -978,13 +979,25 @@ void ChromeOmniboxClient::OnAutocompleteAccept(
+@@ -978,13 +979,26 @@ void ChromeOmniboxClient::OnAutocompleteAccept(
    }
  
    // Store the details necessary to open the omnibox match via browser commands.
@@ -81798,7 +82221,8 @@ index 738867a0e4..76db370458 100644
 +    }
      auto navigation = chrome::OpenCurrentURL(browser_);
 +    if (is_quick_search) {
-+      lumen::LumenQuickSearchDialog::Close();
++      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++          FROM_HERE, base::BindOnce(&lumen::LumenQuickSearchDialog::Close));
 +    }
      if (navigation) {
        if (ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_TYPED)) {
@@ -82379,6 +82803,184 @@ index c7b42e3a22..323e2757a8 100644
  #elif BUILDFLAG(IS_WIN)
      details.typeface = "Consolas";
  #else
+diff --git a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc
+index cbc88d3fcf..f4de0a44df 100644
+--- a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc
++++ b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc
+@@ -40,6 +40,7 @@ DEFINE_USER_DATA(DownloadToolbarUIController);
+ #include "chrome/browser/ui/views/download/bubble/download_bubble_contents_view.h"
+ #include "chrome/browser/ui/views/download/bubble/download_bubble_started_animation_views.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
+ #include "chrome/browser/ui/views/toolbar/download_button.h"
+ #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+@@ -116,6 +117,18 @@ gfx::Rect GetNoToolbarAnchorRect(BrowserView* browser_view) {
+   return gfx::Rect(x, contents_bounds.y(), 0, 0);
+ }
+ 
++// Returns the bottom-left anchor rect near the vertical tabs sidebar when the
++// sidebar download button is not drawn (e.g. collapsed/hidden sidebar).
++gfx::Rect GetVerticalTabsFallbackAnchorRect(BrowserView* browser_view) {
++  const gfx::Rect contents_bounds =
++      browser_view->contents_container()->GetBoundsInScreen();
++  const int x =
++      base::i18n::IsRTL()
++          ? contents_bounds.right() - bubble_anchor_util::kNoToolbarLeftOffset
++          : contents_bounds.x() + bubble_anchor_util::kNoToolbarLeftOffset;
++  return gfx::Rect(x, contents_bounds.bottom() - 12, 0, 0);
++}
++
+ }  // namespace
+ 
+ // static
+@@ -155,6 +168,7 @@ DownloadToolbarUIController::DownloadToolbarUIController(
+ DownloadToolbarUIController::~DownloadToolbarUIController() = default;
+ 
+ void DownloadToolbarUIController::TearDownPreBrowserWindowDestruction() {
++  sidebar_expand_lock_.reset();
+   immersive_revealed_lock_.reset();
+   // DownloadDisplayController depends on BrowserView.
+   controller_.reset();
+@@ -535,7 +549,8 @@ void DownloadToolbarUIController::ShowPendingDownloadStartedAnimation() {
+     return;
+   }
+   // Animation cleans itself up after it's done.
+-  if (auto* button = GetDownloadsButton(browser_view_)) {
++  if (auto* button = GetDownloadsButton(browser_view_);
++      button && button->IsShowing() && !button->GetBoundsInScreen().IsEmpty()) {
+     new DownloadBubbleStartedAnimationViews(
+         web_contents, button->GetBoundsInScreen(),
+         button->GetColor(kColorDownloadToolbarButtonAnimationForeground),
+@@ -636,6 +651,39 @@ void DownloadToolbarUIController::ShowBubble(
+   }
+ 
+   pending_bubble_ = true;
++
++  const bool is_vertical_tabs =
++      browser_view_ && browser_view_->ShouldDrawVerticalTabStrip();
++  if (is_vertical_tabs && browser_view_->tab_strip_view()) {
++    sidebar_expand_lock_ =
++        browser_view_->tab_strip_view()->GetExpandOnHoverLock(
++            ExpandOnHoverLockType::kKeepExpanded);
++    auto* button = GetDownloadsButton(browser_view_);
++    const bool button_visible =
++        button && button->IsShowing() && !button->GetBoundsInScreen().IsEmpty();
++    if (!button_visible) {
++      content::GetUIThreadTaskRunner({})->PostDelayedTask(
++          FROM_HERE,
++          base::BindOnce(&DownloadToolbarUIController::RequestBubbleAnchor,
++                         weak_factory_.GetWeakPtr()),
++          base::Milliseconds(220));
++      return;
++    }
++  }
++
++  RequestBubbleAnchor();
++}
++
++void DownloadToolbarUIController::RequestBubbleAnchor() {
++  if (!pending_bubble_ || !browser_view_) {
++    return;
++  }
++  auto* container = GetPinnedToolbarActions(browser_view_);
++  if (!container) {
++    pending_bubble_ = false;
++    sidebar_expand_lock_.reset();
++    return;
++  }
+   container->GetBubbleAnchorAsync(
+       kActionShowDownloads,
+       base::BindOnce(&DownloadToolbarUIController::OnBubbleAnchorAssembled,
+@@ -648,11 +696,13 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
+   // The bubble should not show if the button doesn't exist since it would have
+   // nothing to anchor to.
+   if (!anchor.has_value()) {
++    sidebar_expand_lock_.reset();
+     return;
+   }
+   std::vector<DownloadUIModel::DownloadUIModelPtr> primary_view_models =
+       GetPrimaryViewModels();
+   if (primary_view_models.empty()) {
++    sidebar_expand_lock_.reset();
+     return;
+   }
+ 
+@@ -669,16 +719,23 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
+   // --app windows). Anchoring to it would place the bubble at the window's
+   // origin, extending past the window's leading edge, so anchor to the top
+   // trailing corner of the contents area instead.
++  const bool is_vertical_tabs =
++      browser_view_ && browser_view_->ShouldDrawVerticalTabStrip();
++  const views::BubbleBorder::Arrow bubble_arrow =
++      is_vertical_tabs ? views::BubbleBorder::BOTTOM_LEFT
++                       : views::BubbleBorder::TOP_RIGHT;
+   views::View* const anchor_view = anchor.value().GetIfView();
+   const bool use_no_toolbar_anchor = anchor_view && !anchor_view->IsDrawn();
+   auto bubble_delegate = std::make_unique<views::BubbleDialogDelegate>(
+       use_no_toolbar_anchor ? views::BubbleAnchor() : anchor.value(),
+-      views::BubbleBorder::TOP_RIGHT, views::BubbleBorder::DIALOG_SHADOW,
++      bubble_arrow, views::BubbleBorder::DIALOG_SHADOW,
+       /*autosize=*/true);
+   if (use_no_toolbar_anchor) {
+     bubble_delegate->set_parent_window(
+         browser_view_->GetWidget()->GetNativeView());
+-    bubble_delegate->SetAnchorRect(GetNoToolbarAnchorRect(browser_view_));
++    bubble_delegate->SetAnchorRect(
++        is_vertical_tabs ? GetVerticalTabsFallbackAnchorRect(browser_view_)
++                         : GetNoToolbarAnchorRect(browser_view_));
+   }
+   bubble_delegate->SetOwnedByWidget(
+       views::WidgetDelegate::OwnedByWidgetPassKey());
+@@ -761,6 +818,7 @@ void DownloadToolbarUIController::OnBubbleAnchorAssembled(
+ }
+ 
+ void DownloadToolbarUIController::OnBubbleClosing() {
++  sidebar_expand_lock_.reset();
+   immersive_revealed_lock_.reset();
+   bubble_delegate_ = nullptr;
+   bubble_contents_ = nullptr;
+@@ -829,6 +887,9 @@ base::TimeDelta DownloadToolbarUIController::GetAutoCloseDelay() const {
+           .has_mode(ui::AXMode::kScreenReader)) {
+     return base::TimeDelta::Max();
+   }
++  if (browser_view_ && browser_view_->ShouldDrawVerticalTabStrip()) {
++    return base::Seconds(2);
++  }
+   return kAutoClosePartialViewDelay;
+ }
+ 
+diff --git a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h
+index 0ffc300767..ba2093af8f 100644
+--- a/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h
++++ b/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.h
+@@ -40,6 +40,7 @@ class BrowserView;
+ class DownloadBubbleContentsView;
+ class DownloadBubbleUIController;
+ class DownloadDisplayController;
++class ExpandOnHoverLock;
+ class ProfileBrowserCollection;
+ enum class GetAnchorFailureReason;
+ 
+@@ -187,6 +188,7 @@ class DownloadToolbarUIController
+   void ShowBubble(DownloadBubbleMode mode,
+                   std::optional<offline_items_collection::ContentId>
+                       content_id = std::nullopt);
++  void RequestBubbleAnchor();
+ 
+   // Actually show the bubble anchored to `anchor`, now that `anchor` is
+   // available.
+@@ -304,6 +306,10 @@ class DownloadToolbarUIController
+   // in immersive mode on Mac.
+   std::unique_ptr<ImmersiveRevealedLock> immersive_revealed_lock_;
+ 
++  // Keeps the vertical tabs sidebar expanded while the download bubble is
++  // open (or briefly while a new download starts).
++  std::unique_ptr<ExpandOnHoverLock> sidebar_expand_lock_;
++
+   std::unique_ptr<BubbleCloser> bubble_closer_;
+ 
+   ui::ScopedUnownedUserData<DownloadToolbarUIController>
 diff --git a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
 index 462ab5bd50..86889428e6 100644
 --- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
@@ -84213,6 +84815,19 @@ index 9068bee343..8d9999fcee 100644
    content_rect.set_height(popup_height);
  
    if (omnibox::IsWebUIOmniboxPopupEnabled() &&
+diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
+index 2873dfa726..a6c86e6a09 100644
+--- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
++++ b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
+@@ -61,7 +61,7 @@ views::Widget* GetImmersiveFullscreenWidgetForEvent(
+ 
+   // If the results window is not a child of the overlay widget we are not in
+   // immersive fullscreen.
+-  if (browser_view->overlay_widget() != parent_widget) {
++  if (!browser_view || browser_view->overlay_widget() != parent_widget) {
+     return nullptr;
+   }
+ 
 diff --git a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
 index 5ad71407ab..8818219bd4 100644
 --- a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc

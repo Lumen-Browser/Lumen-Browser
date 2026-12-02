@@ -376,6 +376,8 @@ void LumenLinkPreviewController::CreateOrNavigatePreviewSession(
   if (!active_overlay_ || !active_overlay_->IsOpen()) {
     active_overlay_ = std::make_unique<LumenLinkPreviewOverlay>(
         browser_, active_session_->web_contents(), screen_point,
+        base::BindRepeating(&LumenLinkPreviewController::NavigatePreviewToUrl,
+                            base::Unretained(this)),
         base::BindOnce(&LumenLinkPreviewController::OpenPreviewInNewTab,
                        base::Unretained(this)),
         base::BindOnce(&LumenLinkPreviewController::OnOverlayClosed,
@@ -390,6 +392,14 @@ void LumenLinkPreviewController::OnPreviewSessionStateChanged(
   if (active_overlay_) {
     active_overlay_->UpdateState(state);
   }
+}
+
+void LumenLinkPreviewController::NavigatePreviewToUrl(const GURL& url) {
+  if (is_shut_down_ || !active_session_ || !url.is_valid() ||
+      !url.SchemeIsHTTPOrHTTPS()) {
+    return;
+  }
+  active_session_->Navigate(url);
 }
 
 void LumenLinkPreviewController::OpenPreviewInNewTab() {

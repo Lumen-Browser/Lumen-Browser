@@ -13,6 +13,8 @@
 
 class BrowserWindowInterface;
 
+class GURL;
+
 namespace content {
 class WebContents;
 }  // namespace content
@@ -28,9 +30,12 @@ namespace lumen {
 // top-right "Open in new tab" + Close buttons.
 class LumenLinkPreviewOverlay : public views::WidgetObserver {
  public:
+  using NavigateUrlCallback = base::RepeatingCallback<void(const GURL&)>;
+
   LumenLinkPreviewOverlay(BrowserWindowInterface* browser,
                           content::WebContents* preview_contents,
                           const gfx::Point& screen_point,
+                          NavigateUrlCallback on_navigate_url,
                           base::OnceClosure on_open_in_new_tab,
                           base::OnceClosure on_closed);
   LumenLinkPreviewOverlay(const LumenLinkPreviewOverlay&) = delete;

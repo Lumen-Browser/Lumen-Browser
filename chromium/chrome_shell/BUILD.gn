@@ -94,6 +94,7 @@ source_set("link_preview") {
     "//ui/base",
     "//ui/base/unowned_user_data",
     "//ui/color",
+    "//ui/compositor",
     "//ui/display",
     "//ui/gfx",
     "//ui/views",
