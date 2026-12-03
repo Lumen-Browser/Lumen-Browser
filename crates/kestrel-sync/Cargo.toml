@@ -8,6 +8,12 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+argon2.workspace = true
+base64.workspace = true
 kestrel-core = { path = "../kestrel-core" }
+ring.workspace = true
+serde.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+uuid.workspace = true
+zeroize.workspace = true

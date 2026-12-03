@@ -1,0 +1,94 @@
+name: Sync Server CI & Publish
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "sync-server/**"
+      - "crates/kestrel-sync/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/sync-server.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "sync-server/**"
+      - "crates/kestrel-sync/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/lumen-sync-server
+
+jobs:
+  test:
+    name: Test & Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sync-server
+
+      - name: Check formatting
+        run: cargo fmt -p kestrel-sync -p sync-server -- --check
+
+      - name: Run Clippy
+        run: cargo clippy -p kestrel-sync -p sync-server --all-targets -- -D warnings
+
+      - name: Run unit & integration tests
+        run: cargo test -p kestrel-sync -p sync-server
+
+  publish:
+    name: Build & Push Multi-Arch Image
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=
+
+      - name: Build and push (linux/amd64, linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: sync-server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
