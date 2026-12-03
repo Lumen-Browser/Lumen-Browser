@@ -405,7 +405,6 @@ pub fn render_settings_html() -> &'static str {
 
   const SECTIONS = [
     { id: 'you', label: 'You and Kestrel' },
-    { id: 'sync', label: 'Cloud sync' },
     { id: 'passwords', label: 'Autofill and passwords' },
     { id: 'privacy', label: 'Privacy and security' },
     { id: 'appearance', label: 'Appearance' },
@@ -544,53 +543,17 @@ pub fn render_settings_html() -> &'static str {
     renderSidebar();
     content.replaceChildren();
 
-    // 1. You and Kestrel
+    // 1. You and Kestrel (Sync + Profiles)
     {
       const { grp, card } = makeSection('you', 'You and Kestrel');
-      const profRow = el('div', 'row row-col');
-      const info = el('div', 'row-info');
-      info.appendChild(el('div', 'row-title', 'Profiles'));
-      info.appendChild(el('div', 'row-desc', 'Manage browser profiles and open Incognito windows.'));
-      const list = el('div', 'sub-list');
-      for (const p of state.profiles) {
-        const item = el('div', 'sub-item');
-        const main = el('div', 'sub-item-main');
-        main.appendChild(el('div', 'sub-item-title', p.name));
-        main.appendChild(el('div', 'sub-item-sub', p.kind));
-        const openBtn = el('button', 'btn', 'Open Window');
-        openBtn.addEventListener('click', () => ipc('profiles.switch', { profile_id: p.id }));
-        item.append(main, openBtn);
-        list.appendChild(item);
-      }
-      const addCtrls = el('div', 'controls');
-      const nameIn = document.createElement('input');
-      nameIn.type = 'text';
-      nameIn.placeholder = 'New profile name...';
-      const addBtn = el('button', 'btn btn-primary', 'Add profile');
-      addBtn.addEventListener('click', () => {
-        const n = nameIn.value.trim() || 'Work';
-        nameIn.value = '';
-        ipc('profiles.create', { name: n });
-      });
-      const incogBtn = el('button', 'btn', 'New Incognito window');
-      incogBtn.addEventListener('click', () => ipc('profiles.incognito', {}));
-      addCtrls.append(nameIn, addBtn, incogBtn);
-      profRow.append(info, list, addCtrls);
-      card.appendChild(profRow);
-      content.appendChild(grp);
-    }
-
-    // 1b. Self-Hosted Cloud Sync
-    {
-      const { grp, card } = makeSection('sync', 'Self-Hosted Cloud Sync');
       const syncState = state.sync || {};
       const connected = Boolean(syncState.connected);
 
       if (!connected) {
         const setupRow = el('div', 'row row-col');
-        const info = el('div', 'row-info');
-        info.appendChild(el('div', 'row-title', 'Connect to your self-hosted sync server'));
-        info.appendChild(el('div', 'row-desc', 'Link your Lumen sync server URL or IP. All data is end-to-end encrypted locally before leaving this device.'));
+        const syncInfo = el('div', 'row-info');
+        syncInfo.appendChild(el('div', 'row-title', 'Turn on Sync (Self-Hosted Cloud)'));
+        syncInfo.appendChild(el('div', 'row-desc', 'Connect your Lumen sync server URL or IP to sync History, Bookmarks, Passwords, Spaces, Themes, and Extensions with end-to-end encryption.'));
 
         const form = el('div', 'controls');
         form.style.flexDirection = 'column';
@@ -643,7 +606,7 @@ pub fn render_settings_html() -> &'static str {
           showToast(isRegister ? 'Registering and starting sync...' : 'Signing in and starting sync...');
         };
 
-        const loginBtn = el('button', 'btn btn-primary', 'Sign in & Sync');
+        const loginBtn = el('button', 'btn btn-primary', 'Turn on sync');
         loginBtn.addEventListener('click', () => submitSync(false));
 
         const regBtn = el('button', 'btn', 'Create Account');
@@ -651,18 +614,18 @@ pub fn render_settings_html() -> &'static str {
 
         btnRow.append(testBtn, loginBtn, regBtn);
         form.append(urlIn, userIn, passIn, e2eeIn, devIn, btnRow);
-        setupRow.append(info, form);
+        setupRow.append(syncInfo, form);
         card.appendChild(setupRow);
       } else {
         const statusRow = el('div', 'row');
-        const info = el('div', 'row-info');
+        const syncInfo = el('div', 'row-info');
         const statusLabel = syncState.status === 'syncing'
-          ? 'Syncing...'
+          ? 'Syncing everything...'
           : syncState.status === 'offline'
-            ? 'Offline (will retry automatically)'
-            : 'Connected & Synced';
-        info.appendChild(el('div', 'row-title', statusLabel));
-        info.appendChild(el(
+            ? 'Sync offline (retrying automatically)'
+            : 'Sync is on';
+        syncInfo.appendChild(el('div', 'row-title', statusLabel));
+        syncInfo.appendChild(el(
           'div',
           'row-desc',
           (syncState.username || 'User') + ' @ ' + (syncState.server_url || '')
@@ -674,13 +637,13 @@ pub fn render_settings_html() -> &'static str {
           ipc('sync.trigger', {});
           showToast('Sync started');
         });
-        const discBtn = el('button', 'btn', 'Disconnect');
+        const discBtn = el('button', 'btn', 'Turn off');
         discBtn.addEventListener('click', () => {
           ipc('sync.disconnect', {});
-          showToast('Sync disconnected');
+          showToast('Sync turned off');
         });
         ctrls.append(nowBtn, discBtn);
-        statusRow.append(info, ctrls);
+        statusRow.append(syncInfo, ctrls);
         card.appendChild(statusRow);
 
         const toggles = syncState.toggles || {};
@@ -712,6 +675,37 @@ pub fn render_settings_html() -> &'static str {
           card.appendChild(r);
         }
       }
+
+      const profRow = el('div', 'row row-col');
+      const info = el('div', 'row-info');
+      info.appendChild(el('div', 'row-title', 'Profiles'));
+      info.appendChild(el('div', 'row-desc', 'Manage browser profiles and open Incognito windows.'));
+      const list = el('div', 'sub-list');
+      for (const p of state.profiles) {
+        const item = el('div', 'sub-item');
+        const main = el('div', 'sub-item-main');
+        main.appendChild(el('div', 'sub-item-title', p.name));
+        main.appendChild(el('div', 'sub-item-sub', p.kind));
+        const openBtn = el('button', 'btn', 'Open Window');
+        openBtn.addEventListener('click', () => ipc('profiles.switch', { profile_id: p.id }));
+        item.append(main, openBtn);
+        list.appendChild(item);
+      }
+      const addCtrls = el('div', 'controls');
+      const nameIn = document.createElement('input');
+      nameIn.type = 'text';
+      nameIn.placeholder = 'New profile name...';
+      const addBtn = el('button', 'btn btn-primary', 'Add profile');
+      addBtn.addEventListener('click', () => {
+        const n = nameIn.value.trim() || 'Work';
+        nameIn.value = '';
+        ipc('profiles.create', { name: n });
+      });
+      const incogBtn = el('button', 'btn', 'New Incognito window');
+      incogBtn.addEventListener('click', () => ipc('profiles.incognito', {}));
+      addCtrls.append(nameIn, addBtn, incogBtn);
+      profRow.append(info, list, addCtrls);
+      card.appendChild(profRow);
       content.appendChild(grp);
     }
 
