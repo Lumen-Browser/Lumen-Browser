@@ -20,9 +20,11 @@ kestrel-omnibox = { path = "../kestrel-omnibox" }
 kestrel-passwords = { path = "../kestrel-passwords" }
 kestrel-privacy = { path = "../kestrel-privacy" }
 kestrel-storage = { path = "../kestrel-storage" }
+kestrel-sync = { path = "../kestrel-sync" }
 kestrel-ui = { path = "../kestrel-ui" }
 rusqlite.workspace = true
 serde_json.workspace = true
+tokio.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true

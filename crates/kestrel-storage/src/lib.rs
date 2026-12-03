@@ -7,6 +7,7 @@ pub mod db;
 pub mod history;
 pub mod logins;
 pub mod prefs;
+pub mod sync;
 
 pub use bookmarks::{Bookmark, BookmarkKind, BookmarksRepo};
 pub use db::{check_integrity, now_us, open_db, open_in_memory, StorageError};
@@ -15,6 +16,7 @@ pub use logins::{LoginsRepo, StoredLogin};
 pub use prefs::{
     clear_browsing_data, ClearDataOptions, PrefsRepo, SitePermissionsRepo, SiteSettingsRepo,
 };
+pub use sync::{SyncRepo, SyncStateRecord};
 
 #[cfg(test)]
 mod tests {
@@ -129,5 +131,29 @@ mod tests {
         assert!(logins.is_blocklisted("https://example.com").unwrap());
         logins.delete(list[0].id).unwrap();
         assert!(logins.list_all().unwrap().is_empty());
+    }
+
+    #[test]
+    fn sync_repo_tracks_dirty_tombstones_and_cursor() {
+        let conn = open_in_memory().unwrap();
+        let sync = SyncRepo::new(&conn);
+        assert_eq!(sync.last_pull_seq().unwrap(), 0);
+
+        sync.mark_dirty("id-1", "bookmark", 100).unwrap();
+        sync.mark_deleted("id-2", "password", 200).unwrap();
+
+        let dirty = sync.list_dirty(10).unwrap();
+        assert_eq!(dirty.len(), 2);
+        assert!(!dirty[0].deleted);
+        assert!(dirty[1].deleted);
+
+        sync.mark_synced("id-1", "bookmark", 5, 100, false).unwrap();
+        sync.set_last_pull_seq(5).unwrap();
+        assert_eq!(sync.last_pull_seq().unwrap(), 5);
+        assert_eq!(sync.list_dirty(10).unwrap().len(), 1);
+
+        sync.reset_all().unwrap();
+        assert_eq!(sync.last_pull_seq().unwrap(), 0);
+        assert!(sync.list_dirty(10).unwrap().is_empty());
     }
 }

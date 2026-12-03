@@ -405,6 +405,7 @@ pub fn render_settings_html() -> &'static str {
 
   const SECTIONS = [
     { id: 'you', label: 'You and Kestrel' },
+    { id: 'sync', label: 'Cloud sync' },
     { id: 'passwords', label: 'Autofill and passwords' },
     { id: 'privacy', label: 'Privacy and security' },
     { id: 'appearance', label: 'Appearance' },
@@ -421,7 +422,25 @@ pub fn render_settings_html() -> &'static str {
     login_blocklist: [],
     permissions: [],
     prefs: {},
-    revealed: {}
+    revealed: {},
+    sync: {
+      connected: false,
+      status: 'disconnected',
+      server_url: '',
+      username: '',
+      device_id: '',
+      last_sync_us: null,
+      last_error: null,
+      toggles: {
+        history: true,
+        bookmark: true,
+        password: true,
+        space: true,
+        theme: true,
+        pref: true,
+        extension: true
+      }
+    }
   };
   let activeSection = 'you';
   let searchQuery = '';
@@ -558,6 +577,141 @@ pub fn render_settings_html() -> &'static str {
       addCtrls.append(nameIn, addBtn, incogBtn);
       profRow.append(info, list, addCtrls);
       card.appendChild(profRow);
+      content.appendChild(grp);
+    }
+
+    // 1b. Self-Hosted Cloud Sync
+    {
+      const { grp, card } = makeSection('sync', 'Self-Hosted Cloud Sync');
+      const syncState = state.sync || {};
+      const connected = Boolean(syncState.connected);
+
+      if (!connected) {
+        const setupRow = el('div', 'row row-col');
+        const info = el('div', 'row-info');
+        info.appendChild(el('div', 'row-title', 'Connect to your self-hosted sync server'));
+        info.appendChild(el('div', 'row-desc', 'Link your Lumen sync server URL or IP. All data is end-to-end encrypted locally before leaving this device.'));
+
+        const form = el('div', 'controls');
+        form.style.flexDirection = 'column';
+        form.style.alignItems = 'stretch';
+        form.style.gap = '10px';
+        form.style.maxWidth = '460px';
+
+        const urlIn = document.createElement('input');
+        urlIn.type = 'url';
+        urlIn.placeholder = 'Server URL or IP (e.g. https://lumen.sidharthprabhu.co.in)';
+        urlIn.value = syncState.server_url || '';
+
+        const userIn = document.createElement('input');
+        userIn.type = 'text';
+        userIn.placeholder = 'Username (min 3 chars)';
+        userIn.value = syncState.username || '';
+
+        const passIn = document.createElement('input');
+        passIn.type = 'password';
+        passIn.placeholder = 'Account password (min 8 chars)';
+
+        const e2eeIn = document.createElement('input');
+        e2eeIn.type = 'password';
+        e2eeIn.placeholder = 'E2EE encryption passphrase (never sent to server)';
+
+        const devIn = document.createElement('input');
+        devIn.type = 'text';
+        devIn.placeholder = 'Device name (e.g. MacBook Pro)';
+
+        const btnRow = el('div', 'controls');
+        const testBtn = el('button', 'btn', 'Test Connection');
+        testBtn.addEventListener('click', () => {
+          const u = urlIn.value.trim();
+          if (!u) { showToast('Enter a server URL first'); return; }
+          ipc('sync.test_connection', { server_url: u });
+          showToast('Testing server connection...');
+        });
+
+        const submitSync = (isRegister) => {
+          const server_url = urlIn.value.trim();
+          const username = userIn.value.trim();
+          const password = passIn.value;
+          const passphrase = e2eeIn.value;
+          const device_name = devIn.value.trim() || 'Lumen Desktop';
+          if (!server_url || username.length < 3 || password.length < 8 || !passphrase) {
+            showToast('Please fill server URL, username, password (8+ chars), and E2EE passphrase');
+            return;
+          }
+          ipc('sync.login', { server_url, username, password, passphrase, device_name, register: isRegister });
+          showToast(isRegister ? 'Registering and starting sync...' : 'Signing in and starting sync...');
+        };
+
+        const loginBtn = el('button', 'btn btn-primary', 'Sign in & Sync');
+        loginBtn.addEventListener('click', () => submitSync(false));
+
+        const regBtn = el('button', 'btn', 'Create Account');
+        regBtn.addEventListener('click', () => submitSync(true));
+
+        btnRow.append(testBtn, loginBtn, regBtn);
+        form.append(urlIn, userIn, passIn, e2eeIn, devIn, btnRow);
+        setupRow.append(info, form);
+        card.appendChild(setupRow);
+      } else {
+        const statusRow = el('div', 'row');
+        const info = el('div', 'row-info');
+        const statusLabel = syncState.status === 'syncing'
+          ? 'Syncing...'
+          : syncState.status === 'offline'
+            ? 'Offline (will retry automatically)'
+            : 'Connected & Synced';
+        info.appendChild(el('div', 'row-title', statusLabel));
+        info.appendChild(el(
+          'div',
+          'row-desc',
+          (syncState.username || 'User') + ' @ ' + (syncState.server_url || '')
+        ));
+
+        const ctrls = el('div', 'controls');
+        const nowBtn = el('button', 'btn btn-primary', 'Sync Now');
+        nowBtn.addEventListener('click', () => {
+          ipc('sync.trigger', {});
+          showToast('Sync started');
+        });
+        const discBtn = el('button', 'btn', 'Disconnect');
+        discBtn.addEventListener('click', () => {
+          ipc('sync.disconnect', {});
+          showToast('Sync disconnected');
+        });
+        ctrls.append(nowBtn, discBtn);
+        statusRow.append(info, ctrls);
+        card.appendChild(statusRow);
+
+        const toggles = syncState.toggles || {};
+        const syncItems = [
+          ['history', 'Browsing history', 'Sync visited URLs across your devices.'],
+          ['bookmark', 'Bookmarks', 'Sync bookmark folders and saved links.'],
+          ['password', 'Saved passwords', 'Sync encrypted login credentials.'],
+          ['space', 'Spaces & open tabs', 'Sync workspaces, tab groups, and open tabs.'],
+          ['theme', 'Themes', 'Sync custom themes and appearance colors.'],
+          ['pref', 'Preferences & search engines', 'Sync browser settings and custom search engines.'],
+          ['extension', 'Installed extensions', 'Sync installed MV3 extensions and their settings.']
+        ];
+        for (const [kind, title, desc] of syncItems) {
+          const r = el('div', 'row');
+          const ri = el('div', 'row-info');
+          ri.appendChild(el('div', 'row-title', title));
+          ri.appendChild(el('div', 'row-desc', desc));
+          const lbl = el('label', 'switch');
+          const inp = document.createElement('input');
+          inp.type = 'checkbox';
+          inp.checked = toggles[kind] !== false;
+          inp.addEventListener('change', () => {
+            ipc('sync.set_toggle', { kind, enabled: inp.checked });
+            showToast(title + (inp.checked ? ' sync enabled' : ' sync paused'));
+          });
+          const sl = el('span', 'slider');
+          lbl.append(inp, sl);
+          r.append(ri, lbl);
+          card.appendChild(r);
+        }
+      }
       content.appendChild(grp);
     }
 

@@ -22,6 +22,11 @@ pub enum StorageError {
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_core.sql")),
     (2, include_str!("../migrations/0002_passwords.sql")),
+    (3, include_str!("../migrations/0003_sync.sql")),
+    (
+        4,
+        include_str!("../migrations/0004_spaces_themes_extensions.sql"),
+    ),
 ];
 
 /// Returns current UNIX timestamp in microseconds.

@@ -14,6 +14,10 @@ use kestrel_storage::{
     clear_browsing_data, now_us, open_db, BookmarksRepo, ClearDataOptions, HistoryRepo, LoginsRepo,
     PrefsRepo, SitePermissionsRepo,
 };
+use kestrel_sync::{
+    KeyringCredentialStore, SqliteSyncDataSource, SyncCredentialStore, SyncEngine, SyncEntityKind,
+    SyncStatus, SyncWorkerConfig,
+};
 use kestrel_ui::ShellAction;
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -58,6 +62,9 @@ struct AppContext {
     db: Option<Arc<Mutex<Connection>>>,
     vault: Option<PasswordVault>,
     search_template: String,
+    sync_rt: tokio::runtime::Runtime,
+    sync_engine: Option<Arc<SyncEngine>>,
+    sync_source: Option<Arc<SqliteSyncDataSource>>,
 }
 
 impl AppContext {
@@ -179,6 +186,62 @@ impl AppContext {
         Value::Object(map)
     }
 
+    fn sync_json(&self) -> Value {
+        let Some(engine) = &self.sync_engine else {
+            return json!({ "connected": false, "status": "disconnected" });
+        };
+        let (status_str, last_sync_us, last_error) = match engine.status() {
+            SyncStatus::Disconnected => ("disconnected", None, None),
+            SyncStatus::Idle { last_sync_us } => ("idle", last_sync_us, None),
+            SyncStatus::Syncing => ("syncing", None, None),
+            SyncStatus::Offline { last_error, .. } => ("offline", None, Some(last_error)),
+        };
+        let creds = KeyringCredentialStore::new()
+            .load_credentials()
+            .ok()
+            .flatten();
+        let connected = creds.is_some();
+        let (server_url, username, device_id) = match creds {
+            Some(c) => (
+                c.server_url.clone(),
+                c.username.clone(),
+                c.device_id.to_string(),
+            ),
+            None => (String::new(), String::new(), String::new()),
+        };
+        let toggles = if let Some(src) = &self.sync_source {
+            json!({
+                "history": src.is_kind_enabled(SyncEntityKind::History).unwrap_or(true),
+                "bookmark": src.is_kind_enabled(SyncEntityKind::Bookmark).unwrap_or(true),
+                "password": src.is_kind_enabled(SyncEntityKind::Password).unwrap_or(true),
+                "space": src.is_kind_enabled(SyncEntityKind::Space).unwrap_or(true),
+                "theme": src.is_kind_enabled(SyncEntityKind::Theme).unwrap_or(true),
+                "pref": src.is_kind_enabled(SyncEntityKind::Pref).unwrap_or(true),
+                "extension": src.is_kind_enabled(SyncEntityKind::Extension).unwrap_or(true),
+            })
+        } else {
+            json!({})
+        };
+
+        json!({
+            "connected": connected,
+            "status": status_str,
+            "server_url": server_url,
+            "username": username,
+            "device_id": device_id,
+            "last_sync_us": last_sync_us,
+            "last_error": last_error,
+            "toggles": toggles,
+        })
+    }
+
+    fn notify_sync_change(&self, kind: SyncEntityKind, natural_key: &str) {
+        if let (Some(src), Some(engine)) = (&self.sync_source, &self.sync_engine) {
+            let _ = src.record_change(kind, natural_key, now_us());
+            engine.notify_local_change();
+        }
+    }
+
     fn settings_payload(&self) -> Value {
         json!({
             "profiles": self.profiles_json(),
@@ -186,6 +249,7 @@ impl AppContext {
             "login_blocklist": self.login_blocklist_json(),
             "permissions": self.permissions_json(),
             "prefs": self.prefs_json(),
+            "sync": self.sync_json(),
         })
     }
 
@@ -195,6 +259,7 @@ impl AppContext {
                 let _ = PrefsRepo::new(&conn).set(key, value);
             }
         }
+        self.notify_sync_change(SyncEntityKind::Pref, key);
         match key {
             "ui.dark_mode" => {
                 if let Some(b) = value.as_bool() {
@@ -553,6 +618,104 @@ impl AppContext {
             "profiles.incognito" => {
                 self.open_incognito_window();
             }
+            "sync.status" => {
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "sync.test_connection" => {
+                if let Some(url) = params.get("server_url").and_then(|v| v.as_str()) {
+                    let url = url.to_owned();
+                    self.sync_rt.spawn(async move {
+                        if let Ok(client) = kestrel_sync::SyncClient::new(url) {
+                            let _ = client.health().await;
+                        }
+                    });
+                }
+            }
+            "sync.login" => {
+                if let Some(engine) = &self.sync_engine {
+                    let server_url = params
+                        .get("server_url")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let username = params
+                        .get("username")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let password = params
+                        .get("password")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let passphrase = params
+                        .get("passphrase")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_owned();
+                    let device_name = params
+                        .get("device_name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Lumen Desktop")
+                        .to_owned();
+                    let is_register = params
+                        .get("register")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+                    let engine = Arc::clone(engine);
+                    self.sync_rt.spawn(async move {
+                        let res = if is_register {
+                            engine
+                                .register_and_connect(
+                                    &server_url,
+                                    &username,
+                                    &password,
+                                    &passphrase,
+                                    &device_name,
+                                )
+                                .await
+                        } else {
+                            engine
+                                .login_and_connect(
+                                    &server_url,
+                                    &username,
+                                    &password,
+                                    &passphrase,
+                                    &device_name,
+                                )
+                                .await
+                        };
+                        if let Err(err) = res {
+                            tracing::warn!(error = %err, "sync login/register failed");
+                        }
+                    });
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "sync.trigger" => {
+                if let Some(engine) = &self.sync_engine {
+                    engine.trigger_sync();
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "sync.set_toggle" => {
+                if let (Some(src), Some(kind_str), Some(enabled)) = (
+                    &self.sync_source,
+                    params.get("kind").and_then(|v| v.as_str()),
+                    params.get("enabled").and_then(|v| v.as_bool()),
+                ) {
+                    if let Some(kind) = SyncEntityKind::from_str_name(kind_str) {
+                        let _ = src.set_kind_enabled(kind, enabled);
+                    }
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
+            "sync.disconnect" => {
+                if let Some(engine) = &self.sync_engine {
+                    let _ = engine.disconnect();
+                }
+                self.push_page_data(tab_id, self.settings_payload());
+            }
             _ => {}
         }
     }
@@ -852,6 +1015,20 @@ fn handle_shell_action(ctx: &mut AppContext, action: ShellAction) {
                 }
             }
         }
+        ShellAction::TriggerSync => {
+            if let Some(ref engine) = ctx.sync_engine {
+                engine.trigger_sync();
+            }
+        }
+        ShellAction::OpenSyncSettings(window) => {
+            if let Ok(url) = Url::parse("kestrel://settings") {
+                let _ = ctx.store.dispatch(Command::NewTab {
+                    window,
+                    url: Some(url),
+                    foreground: true,
+                });
+            }
+        }
     }
 }
 
@@ -1097,6 +1274,27 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
+    let sync_rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .context("failed to start sync tokio runtime")?;
+
+    let (sync_source, sync_engine) = if let Some(ref conn) = db_conn {
+        let src = Arc::new(SqliteSyncDataSource::new(Arc::clone(conn)));
+        let eng = Arc::new(SyncEngine::new(
+            Arc::new(KeyringCredentialStore::new()),
+            src.clone(),
+        ));
+        let _worker = {
+            let _guard = sync_rt.enter();
+            eng.spawn_worker(SyncWorkerConfig::default())
+        };
+        (Some(src), Some(eng))
+    } else {
+        (None, None)
+    };
+
     if let Ok(mut guard) = ctx_slot.lock() {
         *guard = Some(AppContext {
             store,
@@ -1105,6 +1303,9 @@ fn main() -> anyhow::Result<()> {
             db: db_conn,
             vault,
             search_template: saved_search_template,
+            sync_rt,
+            sync_engine,
+            sync_source,
         });
     }
 

@@ -64,6 +64,33 @@ impl ThemePalette {
     }
 }
 
+/// Visual sync status indicator shown in the browser toolbar/profile menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SyncBadgeState {
+    /// Not linked to a self-hosted sync server.
+    #[default]
+    Disconnected,
+    /// Linked and up to date.
+    Synced,
+    /// Actively pushing or pulling changes.
+    Syncing,
+    /// Server unreachable or error; retrying in background.
+    Offline,
+}
+
+impl SyncBadgeState {
+    /// Returns a human-readable tooltip label for the toolbar badge.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Disconnected => "Sync not configured",
+            Self::Synced => "Synced",
+            Self::Syncing => "Syncing...",
+            Self::Offline => "Sync offline (retrying)",
+        }
+    }
+}
+
 /// High-level user interactions emitted by the shell chrome UI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShellAction {
@@ -177,6 +204,10 @@ pub enum ShellAction {
         /// Canonical origin string.
         origin: String,
     },
+    /// Trigger an immediate background cloud sync cycle.
+    TriggerSync,
+    /// Open `kestrel://settings` focused on the Cloud Sync section.
+    OpenSyncSettings(WindowId),
 }
 
 #[cfg(test)]

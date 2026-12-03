@@ -56,6 +56,29 @@ struct SettingsSetParams {
     value: Value,
 }
 
+#[derive(Debug, Deserialize)]
+struct SyncTestParams {
+    server_url: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct SyncLoginParams {
+    server_url: String,
+    username: String,
+    password: String,
+    passphrase: String,
+    #[serde(default)]
+    device_name: String,
+    #[serde(default)]
+    register: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct SyncToggleParams {
+    kind: String,
+    enabled: bool,
+}
+
 /// Privileged IPC dispatcher for `kestrel://` internal pages.
 #[derive(Debug, Default)]
 pub struct IpcDispatcher {
@@ -147,6 +170,81 @@ impl IpcDispatcher {
                     ]
                 }),
             ),
+            "sync.status" => Self::ok(
+                req.id,
+                json!({
+                    "connected": self.settings.get("sync.connected").and_then(Value::as_bool).unwrap_or(false),
+                    "server_url": self.settings.get("sync.server_url").cloned().unwrap_or(Value::String(String::new())),
+                    "username": self.settings.get("sync.username").cloned().unwrap_or(Value::String(String::new())),
+                    "status": self.settings.get("sync.status").cloned().unwrap_or(Value::String("disconnected".to_owned())),
+                }),
+            ),
+            "sync.test_connection" => match serde_json::from_value::<SyncTestParams>(req.params) {
+                Ok(p) => {
+                    let trimmed = p.server_url.trim();
+                    if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
+                        return Self::err(
+                            req.id,
+                            -32602,
+                            "server_url must start with http:// or https://",
+                        );
+                    }
+                    Self::ok(req.id, json!({ "ok": true, "server_url": trimmed }))
+                }
+                Err(e) => Self::err(req.id, -32602, &format!("invalid params: {e}")),
+            },
+            "sync.login" => match serde_json::from_value::<SyncLoginParams>(req.params) {
+                Ok(p) => {
+                    let url = p.server_url.trim();
+                    if !url.starts_with("http://") && !url.starts_with("https://") {
+                        return Self::err(
+                            req.id,
+                            -32602,
+                            "server_url must start with http:// or https://",
+                        );
+                    }
+                    if p.username.trim().len() < 3
+                        || p.password.len() < 8
+                        || p.passphrase.is_empty()
+                    {
+                        return Self::err(
+                            req.id,
+                            -32602,
+                            "invalid credentials or empty passphrase",
+                        );
+                    }
+                    self.settings
+                        .insert("sync.connected".to_owned(), json!(true));
+                    self.settings
+                        .insert("sync.server_url".to_owned(), json!(url));
+                    self.settings
+                        .insert("sync.username".to_owned(), json!(p.username.trim()));
+                    self.settings
+                        .insert("sync.status".to_owned(), json!("syncing"));
+                    let _ = (&p.device_name, p.register);
+                    Self::ok(req.id, json!({ "ok": true, "status": "syncing" }))
+                }
+                Err(e) => Self::err(req.id, -32602, &format!("invalid params: {e}")),
+            },
+            "sync.trigger" => Self::ok(req.id, json!({ "ok": true, "status": "syncing" })),
+            "sync.set_toggle" => match serde_json::from_value::<SyncToggleParams>(req.params) {
+                Ok(p) => {
+                    self.settings
+                        .insert(format!("sync.toggle.{}", p.kind), json!(p.enabled));
+                    Self::ok(
+                        req.id,
+                        json!({ "ok": true, "kind": p.kind, "enabled": p.enabled }),
+                    )
+                }
+                Err(e) => Self::err(req.id, -32602, &format!("invalid params: {e}")),
+            },
+            "sync.disconnect" => {
+                self.settings
+                    .insert("sync.connected".to_owned(), json!(false));
+                self.settings
+                    .insert("sync.status".to_owned(), json!("disconnected"));
+                Self::ok(req.id, json!({ "ok": true, "status": "disconnected" }))
+            }
             _ => Self::err(req.id, -32601, "unknown method"),
         }
     }
@@ -157,6 +255,12 @@ impl IpcDispatcher {
             "settings.get" => matches!(host, "settings" | "newtab"),
             "settings.set" => host == "settings",
             "newtab.top_sites" => host == "newtab",
+            "sync.status"
+            | "sync.test_connection"
+            | "sync.login"
+            | "sync.trigger"
+            | "sync.set_toggle"
+            | "sync.disconnect" => host == "settings",
             _ => false,
         }
     }
@@ -231,6 +335,19 @@ mod tests {
             r#"{"id":3,"method":"version.info","params":{}}"#,
         );
         assert!(ver.result.is_some());
+
+        // `sync.login` allowed on `kestrel://settings` but denied on `kestrel://newtab`
+        let sync_ok = ipc.handle_raw(
+            &settings_origin,
+            r#"{"id":4,"method":"sync.login","params":{"server_url":"https://lumen.sidharthprabhu.co.in","username":"sid","password":"password123","passphrase":"e2ee-key","register":false}}"#,
+        );
+        assert!(sync_ok.error.is_none());
+
+        let sync_denied = ipc.handle_raw(
+            &newtab_origin,
+            r#"{"id":5,"method":"sync.status","params":{}}"#,
+        );
+        assert_eq!(sync_denied.error.unwrap().code, -32601);
     }
 
     #[test]
