@@ -1,7 +1,23 @@
 //! Shared sync protocol types and REST API payloads for Lumen/Kestrel Sync.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use uuid::Uuid;
+
+fn deserialize_i64_lenient<'de, D>(deserializer: D) -> Result<i64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Num {
+        Int(i64),
+        Float(f64),
+    }
+    match Num::deserialize(deserializer)? {
+        Num::Int(v) => Ok(v),
+        Num::Float(f) => Ok(f as i64),
+    }
+}
 
 /// Categories of browser data synchronized with the self-hosted server.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -80,6 +96,7 @@ pub struct SyncEnvelope {
     /// Monotonic server sequence number (`0` for unpushed client items).
     pub seq: u64,
     /// Client modification timestamp in microseconds since Unix epoch.
+    #[serde(deserialize_with = "deserialize_i64_lenient")]
     pub updated_at_us: i64,
     /// Whether this record represents a deletion tombstone.
     pub deleted: bool,
