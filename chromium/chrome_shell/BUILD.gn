@@ -134,6 +134,8 @@ source_set("chrome_shell") {
     "lumen_color_picker_service.cc",
     "lumen_color_picker_service.h",
     "lumen_dialog_style.h",
+    "lumen_download_fab_view.cc",
+    "lumen_download_fab_view.h",
     "lumen_dynamic_theme_controller.cc",
     "lumen_dynamic_theme_controller.h",
     "lumen_noise_overlay.cc",
@@ -188,6 +190,43 @@ source_set("chrome_shell") {
     "//ui/menus",
     "//ui/views",
     "//skia",
+    "//url",
+  ]
+}
+
+source_set("lumen_sync") {
+  sources = [
+    "lumen_sync_button.cc",
+    "lumen_sync_button.h",
+    "lumen_sync_handler.cc",
+    "lumen_sync_handler.h",
+    "lumen_sync_service.cc",
+    "lumen_sync_service.h",
+  ]
+
+  deps = [
+    "//base",
+    "//cc/paint",
+    "//chrome/browser/bookmarks",
+    "//chrome/browser/history",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/color:color_headers",
+    "//components/bookmarks/browser",
+    "//components/history/core/browser",
+    "//components/keyed_service/core",
+    "//components/prefs",
+    "//content/public/browser",
+    "//crypto",
+    "//extensions/browser",
+    "//extensions/common",
+    "//net",
+    "//services/network/public/cpp",
+    "//skia",
+    "//third_party/boringssl",
+    "//ui/base/metadata",
+    "//ui/color",
+    "//ui/gfx",
+    "//ui/views",
     "//url",
   ]
 }
