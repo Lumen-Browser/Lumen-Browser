@@ -8,3 +8,5 @@
 /third_party/chromium/.cipd/
 /third_party/chromium/.gclient*
 /third_party/chromium/.gcs_entries
+
+chromium/chrome_shell/prebuilt/

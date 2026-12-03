@@ -3,6 +3,18 @@ import("//testing/test.gni")
 # Copyright 2026 Kestrel Browser Authors.
 # Vivaldi-style WebUI shell overlay for Chromium `chrome/`.
 
+if (is_win) {
+  copy("adblock_ffi_runtime") {
+    sources = [ "prebuilt/win/lumen_adblock_ffi.dll" ]
+    outputs = [ "$root_out_dir/{{source_file_part}}" ]
+  }
+} else if (is_linux) {
+  copy("adblock_ffi_runtime") {
+    sources = [ "prebuilt/linux/liblumen_adblock_ffi.so" ]
+    outputs = [ "$root_out_dir/{{source_file_part}}" ]
+  }
+}
+
 source_set("adblock") {
   sources = [
     "lumen_adblock_engine.cc",
@@ -18,10 +30,6 @@ source_set("adblock") {
     "lumen_adblock_url_loader_factory.h",
   ]
 
-  libs = [
-    "/Users/sidharth/development/Lumen-Browser/chromium/adblock_ffi/target/release/liblumen_adblock_ffi.dylib",
-  ]
-
   deps = [
     "//base",
     "//chrome/browser/profiles:profile",
@@ -33,6 +41,16 @@ source_set("adblock") {
     "//third_party/blink/public/common",
     "//url",
   ]
+
+  if (is_mac) {
+    libs = [ "prebuilt/mac/liblumen_adblock_ffi.dylib" ]
+  } else if (is_win) {
+    libs = [ "prebuilt/win/lumen_adblock_ffi.dll.lib" ]
+    deps += [ ":adblock_ffi_runtime" ]
+  } else if (is_linux) {
+    libs = [ "prebuilt/linux/liblumen_adblock_ffi.so" ]
+    deps += [ ":adblock_ffi_runtime" ]
+  }
 }
 
 source_set("spaces") {
@@ -50,6 +68,9 @@ source_set("spaces") {
   if (is_mac) {
     sources += [ "lumen_space_auth_mac.mm" ]
     frameworks = [ "LocalAuthentication.framework" ]
+  } else if (is_win) {
+    sources += [ "lumen_space_auth_win.cc" ]
+    libs = [ "credui.lib" ]
   } else {
     sources += [ "lumen_space_auth_stub.cc" ]
   }
