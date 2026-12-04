@@ -82259,6 +82259,170 @@ index 36b3ca2648..31c31a41de 100644
      font-size: 16px;
      font-weight: 500;
      line-height: 24px;
+diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
+index f8ea05e788..4881bd2487 100644
+--- a/chrome/browser/resources/settings/about_page/about_page.html.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
+@@ -76,6 +76,27 @@ export function getHtml(this: SettingsAboutPageElement) {
+ </if>
+       <div class="secondary">$i18n{aboutBrowserVersion}</div>
+     </div>
++    <div class="separator"></div>
++    <span id="lumenUpdateContainer" style="display:flex;align-items:center;gap:8px;">
++      <cr-button id="lumenUpdateAction"
++          ?hidden="${this.lumenUpdate_.status !== 'update_available'}"
++          @click="${this.onInstallLumenUpdateClick_}">
++        Update to v${this.lumenUpdate_.latestVersion}
++      </cr-button>
++      <cr-button id="lumenCheckUpdates"
++          ?hidden="${this.lumenUpdate_.status === 'update_available'}"
++          ?disabled="${this.lumenUpdate_.status === 'checking'}"
++          @click="${this.onCheckLumenUpdatesClick_}">
++        Check for updates
++      </cr-button>
++    </span>
++  </div>
++  <div class="cr-row two-line">
++    <div class="flex cr-padded-text">
++      <div class="heading">Lumen v${this.lumenUpdate_.currentVersion}</div>
++      <div class="secondary">${this.getLumenUpdateStatusText_()}</div>
++    </div>
++  </div>
+ <if expr="not is_chromeos">
+     <div class="separator" ?hidden="${!this.showButtonContainer_}"></div>
+     <span id="buttonContainer" ?hidden="${!this.showButtonContainer_}">
+diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome/browser/resources/settings/about_page/about_page.ts
+index 528bbe9316..5914348df5 100644
+--- a/chrome/browser/resources/settings/about_page/about_page.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.ts
+@@ -36,7 +36,7 @@ import type {SettingsPlugin} from '../settings_main/settings_plugin.js';
+ 
+ import {getCss} from './about_page.css.js';
+ import {getHtml} from './about_page.html.js';
+-import type {AboutPageBrowserProxy, UpdateStatusChangedEvent} from './about_page_browser_proxy.js';
++import type {AboutPageBrowserProxy, LumenUpdateStatusEvent, UpdateStatusChangedEvent} from './about_page_browser_proxy.js';
+ import {AboutPageBrowserProxyImpl, UpdateStatus} from './about_page_browser_proxy.js';
+ // clang-format off
+ // <if expr="_google_chrome and is_macosx">
+@@ -79,6 +79,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+   static override get properties() {
+     return {
+       currentUpdateStatusEvent_: {type: Object},
++      lumenUpdate_: {type: Object},
+       managedByIcon_: {type: String},
+ 
+       // <if expr="_google_chrome and is_macosx">
+@@ -105,6 +106,15 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+     progress: 0,
+     status: UpdateStatus.DISABLED,
+   };
++  protected accessor lumenUpdate_: LumenUpdateStatusEvent = {
++    status: 'idle',
++    currentVersion: '0.1.0',
++    latestVersion: '',
++    releaseUrl: '',
++    downloadUrl: '',
++    assetName: '',
++    errorMessage: '',
++  };
+   protected readonly isManaged_: boolean = loadTimeData.getBoolean('isManaged');
+   protected accessor managedByIcon_: string =
+       loadTimeData.getString('managedByIcon');
+@@ -196,12 +206,45 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+   private startListening_() {
+     this.addWebUiListener(
+         'update-status-changed', this.onUpdateStatusChanged_.bind(this));
++    this.addWebUiListener(
++        'lumen-update-status-changed',
++        this.onLumenUpdateStatusChanged_.bind(this));
+     // <if expr="_google_chrome and is_macosx">
+     this.addWebUiListener(
+         'promotion-state-changed',
+         this.onPromoteUpdaterStatusChanged_.bind(this));
+     // </if>
+     this.aboutBrowserProxy_.refreshUpdateStatus();
++    this.aboutBrowserProxy_.checkLumenUpdates();
++  }
++
++  private onLumenUpdateStatusChanged_(event: LumenUpdateStatusEvent) {
++    this.lumenUpdate_ = event;
++  }
++
++  protected getLumenUpdateStatusText_(): string {
++    switch (this.lumenUpdate_.status) {
++      case 'checking':
++        return 'Checking GitHub Releases for updates...';
++      case 'up_to_date':
++        return `Lumen v${this.lumenUpdate_.currentVersion} is up to date`;
++      case 'update_available':
++        return `Update available: v${this.lumenUpdate_.latestVersion}`;
++      case 'error':
++        return this.lumenUpdate_.errorMessage ||
++            'Could not check for updates';
++      case 'idle':
++      default:
++        return `Lumen v${this.lumenUpdate_.currentVersion}`;
++    }
++  }
++
++  protected onCheckLumenUpdatesClick_() {
++    this.aboutBrowserProxy_.checkLumenUpdates();
++  }
++
++  protected onInstallLumenUpdateClick_() {
++    this.aboutBrowserProxy_.installLumenUpdate();
+   }
+ 
+   private onUpdateStatusChanged_(event: UpdateStatusChangedEvent) {
+diff --git a/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts b/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
+index 10bea4664a..0aaf19e518 100644
+--- a/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
++++ b/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
+@@ -44,6 +44,16 @@ export interface UpdateStatusChangedEvent {
+ }
+ 
+ 
++export interface LumenUpdateStatusEvent {
++  status: 'idle'|'checking'|'up_to_date'|'update_available'|'error';
++  currentVersion: string;
++  latestVersion: string;
++  releaseUrl: string;
++  downloadUrl: string;
++  assetName: string;
++  errorMessage: string;
++}
++
+ export interface AboutPageBrowserProxy {
+   /**
+    * Indicates to the browser that the page is ready.
+@@ -59,6 +69,12 @@ export interface AboutPageBrowserProxy {
+   /** Opens the help page. */
+   openHelpPage(): void;
+ 
++  /** Triggers a GitHub Releases check for Lumen Browser. */
++  checkLumenUpdates(): void;
++
++  /** Downloads or opens the latest Lumen Browser release. */
++  installLumenUpdate(): void;
++
+   // <if expr="_google_chrome">
+   /**
+    * Opens the feedback dialog.
+@@ -94,6 +110,14 @@ export class AboutPageBrowserProxyImpl implements AboutPageBrowserProxy {
+     chrome.send('openHelpPage');
+   }
+ 
++  checkLumenUpdates() {
++    chrome.send('checkLumenUpdates');
++  }
++
++  installLumenUpdate() {
++    chrome.send('installLumenUpdate');
++  }
++
+   // <if expr="_google_chrome">
+   openFeedbackDialog() {
+     chrome.send('openFeedbackDialog');
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.css b/chrome/browser/resources/settings/appearance_page/appearance_page.css
 index 77a109485a..c4183e8daa 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.css
@@ -88926,10 +89090,10 @@ index f641b90561..77d3b6dd4f 100644
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:tab_group",
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f80cf..faeba3dc98 100644
+index 64150f80cf..3baa7a542b 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -3,6 +3,14 @@
+@@ -3,6 +3,15 @@
  // found in the LICENSE file.
  
  #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h"
@@ -88939,12 +89103,13 @@ index 64150f80cf..faeba3dc98 100644
 +#include "chrome/browser/ui/kestrel_shell/lumen_private_space_menu.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_bar_view.h"
 +#include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_update_button.h"
 +#include "components/vector_icons/vector_icons.h"
 +#include "ui/views/controls/button/label_button.h"
  
  #include "base/functional/bind.h"
  #include "chrome/browser/ui/browser_element_identifiers.h"
-@@ -11,8 +19,12 @@
+@@ -11,8 +20,12 @@
  #include "chrome/browser/ui/views/frame/browser_view.h"
  #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
  #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
@@ -88957,7 +89122,7 @@ index 64150f80cf..faeba3dc98 100644
  #include "ui/views/view_class_properties.h"
  
  VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
-@@ -41,6 +53,49 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -41,6 +54,60 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
  
    new_tab_button_ = AddChildView(std::move(new_tab_button));
  
@@ -88990,6 +89155,17 @@ index 64150f80cf..faeba3dc98 100644
 +                                   gfx::Insets::TLBR(4, 0, 4, 0));
 +  }
 +
++  lumen_update_button_ =
++      AddChildView(std::make_unique<lumen::LumenUpdateButton>(browser_));
++  lumen_update_button_->SetProperty(views::kCrossAxisAlignmentKey,
++                                    views::LayoutAlignment::kCenter);
++  lumen_update_button_->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
++                               views::MaximumFlexSizeRule::kPreferred));
++  lumen_update_button_->SetProperty(views::kMarginsKey,
++                                    gfx::Insets::TLBR(2, 4, 2, 4));
++
 +  lumen_pinned_tray_ = AddChildView(std::make_unique<views::View>());
 +  lumen_pinned_tray_->SetUseDefaultFillLayout(true);
 +  lumen_pinned_tray_->SetBackground(
@@ -89007,7 +89183,7 @@ index 64150f80cf..faeba3dc98 100644
    OnCollapseStateChanged(state_controller->GetCollapseState());
    collapsed_state_change_subscription_ =
        state_controller->RegisterOnCollapseChanged(base::BindRepeating(
-@@ -48,13 +103,63 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -48,13 +115,63 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
            base::Unretained(this)));
  }
  
@@ -89073,7 +89249,7 @@ index 64150f80cf..faeba3dc98 100644
        continue;
      }
      gfx::Point point_in_child = point;
-@@ -86,21 +191,16 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+@@ -86,25 +203,24 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
  }
  
  void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
@@ -89101,8 +89277,16 @@ index 64150f80cf..faeba3dc98 100644
  
    new_tab_button_->SetInsets(GetLayoutInsets(
        collapsed ? LayoutInset::VERTICAL_TAB_STRIP_BOTTOM_BUTTON_COLLAPSED
+                 : LayoutInset::VERTICAL_TAB_STRIP_BOTTOM_BUTTON_UNCOLLAPSED));
++
++  if (lumen_update_button_) {
++    lumen_update_button_->SetCollapsed(collapsed);
++  }
+ }
+ 
+ BEGIN_METADATA(VerticalTabStripBottomContainer)
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-index b3583ec76a..f3707936f8 100644
+index b3583ec76a..12a8ebb855 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 @@ -12,6 +12,7 @@
@@ -89113,7 +89297,7 @@ index b3583ec76a..f3707936f8 100644
  class TabStripFlatEdgeButton;
  
  namespace actions {
-@@ -23,6 +24,16 @@ class VerticalTabStripStateController;
+@@ -23,6 +24,17 @@ class VerticalTabStripStateController;
  enum class VerticalTabStripCollapseState;
  }  // namespace tabs
  
@@ -89124,13 +89308,14 @@ index b3583ec76a..f3707936f8 100644
 +namespace lumen {
 +class LumenColorPickerController;
 +class LumenSpacesBarView;
++class LumenUpdateButton;
 +class PrivateSpaceMenuController;
 +}  // namespace lumen
 +
  // Bottom container of the vertical tab strip which includes the new tab button.
  class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    METADATA_HEADER(VerticalTabStripBottomContainer, views::FlexLayoutView)
-@@ -38,6 +49,17 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -38,6 +50,17 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
  
    void OnCollapseStateChanged(tabs::VerticalTabStripCollapseState state);
  
@@ -89148,13 +89333,14 @@ index b3583ec76a..f3707936f8 100644
   private:
    void OnNewTabButtonContextMenuWillShow();
    void OnNewTabButtonContextMenuClosed();
-@@ -47,6 +69,11 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -47,6 +70,12 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    raw_ptr<BrowserWindowInterface> browser_ = nullptr;
    raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
    raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
 +  raw_ptr<views::View> spacer_ = nullptr;
 +  raw_ptr<views::View> lumen_pinned_tray_ = nullptr;
 +  raw_ptr<lumen::LumenSpacesBarView> lumen_spaces_bar_ = nullptr;
++  raw_ptr<lumen::LumenUpdateButton> lumen_update_button_ = nullptr;
 +  raw_ptr<PinnedToolbarActionsContainer> pinned_toolbar_actions_container_ =
 +      nullptr;
    base::CallbackListSubscription collapsed_state_change_subscription_;
@@ -90249,33 +90435,176 @@ index 85d248f624..8a623034f3 100644
    // them to `AshWebUIConfigManager::RegisterWebUIConfigs()` in
    // ash_web_ui_config_manager.cc.
 diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
-index f0596c82d3..d7d358c017 100644
+index f0596c82d3..2617a19e57 100644
 --- a/chrome/browser/ui/webui/settings/BUILD.gn
 +++ b/chrome/browser/ui/webui/settings/BUILD.gn
-@@ -203,6 +203,7 @@ source_set("impl") {
+@@ -203,6 +203,8 @@ source_set("impl") {
  
    deps = [
      ":settings",
 +    "//chrome/browser/ui/kestrel_shell:lumen_sync",
++    "//chrome/browser/ui/kestrel_shell:updater",
      "//chrome/app:command_ids",
      "//chrome/app:generated_resources",
      "//chrome/app/vector_icons",
-@@ -464,6 +465,7 @@ source_set("test_support") {
+@@ -464,6 +466,8 @@ source_set("test_support") {
    sources = [ "saved_info_handler_test_api.h" ]
    deps = [
      ":settings",
 +    "//chrome/browser/ui/kestrel_shell:lumen_sync",
++    "//chrome/browser/ui/kestrel_shell:updater",
      "//base",
      "//content/public/browser",
    ]
-@@ -812,6 +814,7 @@ source_set("interactive_ui_tests") {
+@@ -812,6 +816,8 @@ source_set("interactive_ui_tests") {
    ]
    deps = [
      ":settings",
 +    "//chrome/browser/ui/kestrel_shell:lumen_sync",
++    "//chrome/browser/ui/kestrel_shell:updater",
      "//chrome/browser/performance_manager",
      "//chrome/browser/profiles:profile",
      "//chrome/browser/themes",
+diff --git a/chrome/browser/ui/webui/settings/about_handler.cc b/chrome/browser/ui/webui/settings/about_handler.cc
+index 2f0eca6dc9..7b8c800daf 100644
+--- a/chrome/browser/ui/webui/settings/about_handler.cc
++++ b/chrome/browser/ui/webui/settings/about_handler.cc
+@@ -293,6 +293,8 @@ namespace settings {
+ AboutHandler::AboutHandler(Profile* profile)
+     : profile_(profile), clock_(base::DefaultClock::GetInstance()) {
+   UpgradeDetector::GetInstance()->AddObserver(this);
++  lumen::LumenUpdateService::GetInstance()->EnsureStarted();
++  lumen_update_observation_.Observe(lumen::LumenUpdateService::GetInstance());
+ }
+ 
+ AboutHandler::~AboutHandler() {
+@@ -307,6 +309,14 @@ void AboutHandler::RegisterMessages() {
+       "refreshUpdateStatus",
+       base::BindRepeating(&AboutHandler::HandleRefreshUpdateStatus,
+                           base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "checkLumenUpdates",
++      base::BindRepeating(&AboutHandler::HandleCheckLumenUpdates,
++                          base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(
++      "installLumenUpdate",
++      base::BindRepeating(&AboutHandler::HandleInstallLumenUpdate,
++                          base::Unretained(this)));
+   web_ui()->RegisterMessageCallback(
+       "openFeedbackDialog",
+       base::BindRepeating(&AboutHandler::HandleOpenFeedbackDialog,
+@@ -486,11 +496,63 @@ void AboutHandler::OnDeviceAutoUpdatePolicyChanged(
+ 
+ void AboutHandler::HandlePageReady(const base::ListValue& args) {
+   AllowJavascript();
++  PushLumenUpdateStatus(lumen::LumenUpdateService::GetInstance()->info());
+ }
+ 
+ void AboutHandler::HandleRefreshUpdateStatus(const base::ListValue& args) {
+   AllowJavascript();
+   RefreshUpdateStatus();
++  PushLumenUpdateStatus(lumen::LumenUpdateService::GetInstance()->info());
++}
++
++void AboutHandler::HandleCheckLumenUpdates(const base::ListValue& args) {
++  AllowJavascript();
++  lumen::LumenUpdateService::GetInstance()->CheckForUpdates(
++      /*user_initiated=*/true);
++}
++
++void AboutHandler::HandleInstallLumenUpdate(const base::ListValue& args) {
++  BrowserWindowInterface* browser =
++      GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(
++          web_ui()->GetWebContents());
++  lumen::LumenUpdateService::GetInstance()->DownloadOrOpenUpdate(browser);
++}
++
++void AboutHandler::OnLumenUpdateStateChanged(
++    const lumen::LumenUpdateInfo& info) {
++  if (IsJavascriptAllowed()) {
++    PushLumenUpdateStatus(info);
++  }
++}
++
++void AboutHandler::PushLumenUpdateStatus(const lumen::LumenUpdateInfo& info) {
++  std::string status_str = "idle";
++  switch (info.status) {
++    case lumen::LumenUpdateStatus::kIdle:
++      status_str = "idle";
++      break;
++    case lumen::LumenUpdateStatus::kChecking:
++      status_str = "checking";
++      break;
++    case lumen::LumenUpdateStatus::kUpToDate:
++      status_str = "up_to_date";
++      break;
++    case lumen::LumenUpdateStatus::kUpdateAvailable:
++      status_str = "update_available";
++      break;
++    case lumen::LumenUpdateStatus::kError:
++      status_str = "error";
++      break;
++  }
++  base::DictValue payload;
++  payload.Set("status", status_str);
++  payload.Set("currentVersion", info.current_version);
++  payload.Set("latestVersion", info.latest_version);
++  payload.Set("releaseUrl", info.release_url);
++  payload.Set("downloadUrl", info.download_url);
++  payload.Set("assetName", info.asset_name);
++  payload.Set("errorMessage", info.error_message);
++  FireWebUIListener("lumen-update-status-changed", payload);
+ }
+ 
+ void AboutHandler::RefreshUpdateStatus() {
+diff --git a/chrome/browser/ui/webui/settings/about_handler.h b/chrome/browser/ui/webui/settings/about_handler.h
+index d9b2085047..7f3d5c0429 100644
+--- a/chrome/browser/ui/webui/settings/about_handler.h
++++ b/chrome/browser/ui/webui/settings/about_handler.h
+@@ -10,8 +10,10 @@
+ 
+ #include "base/memory/raw_ptr.h"
+ #include "base/memory/weak_ptr.h"
++#include "base/scoped_observation.h"
+ #include "base/values.h"
+ #include "build/build_config.h"
++#include "chrome/browser/ui/kestrel_shell/lumen_update_service.h"
+ #include "chrome/browser/ui/webui/help/version_updater.h"
+ #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
+ #include "chrome/browser/upgrade_detector/upgrade_observer.h"
+@@ -33,7 +35,8 @@ namespace settings {
+ 
+ // WebUI message handler for the help page.
+ class AboutHandler : public settings::SettingsPageUIHandler,
+-                     public UpgradeObserver {
++                     public UpgradeObserver,
++                     public lumen::LumenUpdateService::Observer {
+  public:
+   explicit AboutHandler(Profile* profile);
+ 
+@@ -68,6 +71,12 @@ class AboutHandler : public settings::SettingsPageUIHandler,
+   void HandleRefreshUpdateStatus(const base::ListValue& args);
+   void RefreshUpdateStatus();
+ 
++  // Lumen GitHub update callbacks and observer:
++  void HandleCheckLumenUpdates(const base::ListValue& args);
++  void HandleInstallLumenUpdate(const base::ListValue& args);
++  void PushLumenUpdateStatus(const lumen::LumenUpdateInfo& info);
++  void OnLumenUpdateStateChanged(const lumen::LumenUpdateInfo& info) override;
++
+ #if BUILDFLAG(IS_MAC)
+   // Promotes the updater for all users.
+   void PromoteUpdater(const base::ListValue& args);
+@@ -243,6 +252,9 @@ class AboutHandler : public settings::SettingsPageUIHandler,
+   raw_ptr<base::Clock> clock_;
+ 
+   // Used for callbacks.
++  base::ScopedObservation<lumen::LumenUpdateService,
++                          lumen::LumenUpdateService::Observer>
++      lumen_update_observation_{this};
+   base::WeakPtrFactory<AboutHandler> weak_factory_{this};
+ };
+ 
 diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
 index 114ac1d7df..142379881c 100644
 --- a/chrome/browser/ui/webui/settings/settings_ui.cc

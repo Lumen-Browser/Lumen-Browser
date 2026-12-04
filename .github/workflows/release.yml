@@ -1,0 +1,49 @@
+name: Release Lumen Browser
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build & verify adblock_ffi
+        run: |
+          cargo build --release --manifest-path chromium/adblock_ffi/Cargo.toml
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Lumen Browser ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          body: |
+            ## Lumen Browser ${{ steps.meta.outputs.tag }}
+
+            ### Downloads
+            Attach platform installers matching these naming conventions so the built-in updater auto-selects them:
+            - **macOS (Apple Silicon):** `Lumen-${{ steps.meta.outputs.tag }}-mac-arm64.dmg` (or `.zip`)
+            - **macOS (Intel):** `Lumen-${{ steps.meta.outputs.tag }}-mac-x64.dmg` (or `.zip`)
+            - **Windows (x64):** `Lumen-${{ steps.meta.outputs.tag }}-win-x64-setup.exe` (or `.msi` / `.zip`)
+            - **Linux (x64):** `Lumen-${{ steps.meta.outputs.tag }}-linux-x64.AppImage` (or `.deb` / `.tar.gz`)

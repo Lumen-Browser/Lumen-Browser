@@ -140,6 +140,28 @@ source_set("link_preview") {
   ]
 }
 
+source_set("updater") {
+  sources = [
+    "lumen_update_service.cc",
+    "lumen_update_service.h",
+  ]
+
+  deps = [
+    "//base",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/browser_window",
+    "//components/download/public/common:public",
+    "//content/public/browser",
+    "//net",
+    "//net/traffic_annotation",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//ui/base",
+    "//url",
+  ]
+}
+
 source_set("chrome_shell") {
   sources = [
     "kestrel_chrome_ui.cc",
@@ -177,12 +199,15 @@ source_set("chrome_shell") {
     "lumen_space_editor_bubble.h",
     "lumen_spaces_bar_view.cc",
     "lumen_spaces_bar_view.h",
+    "lumen_update_button.cc",
+    "lumen_update_button.h",
   ]
 
   public_deps = [
     ":adblock",
     ":link_preview",
     ":spaces",
+    ":updater",
   ]
 
   deps = [
