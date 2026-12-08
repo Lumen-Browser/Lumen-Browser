@@ -251,6 +251,7 @@ source_set("lumen_sync") {
   ]
 
   deps = [
+    ":spaces",
     "//base",
     "//cc/paint",
     "//chrome/browser/bookmarks",

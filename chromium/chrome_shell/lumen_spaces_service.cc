@@ -264,6 +264,42 @@ bool LumenSpacesService::UpdateSpaceLock(const std::string& space_id,
   return true;
 }
 
+void LumenSpacesService::UpsertSpaceFromSync(LumenSpace space) {
+  if (space.id.empty()) {
+    return;
+  }
+  const std::string space_id = space.id;
+  auto it = std::ranges::find_if(
+      spaces_, [&](const LumenSpace& s) { return s.id == space_id; });
+  if (it != spaces_.end()) {
+    *it = std::move(space);
+    ScheduleSave();
+    for (auto& observer : observers_) {
+      observer.OnSpaceUpdated(space_id);
+      observer.OnSpacesChanged();
+    }
+    return;
+  }
+
+  // If this is a fresh profile that only has the auto-generated default space
+  // with no tabs, and we're syncing a default space from another device,
+  // avoid duplicate default flags.
+  if (space.is_default) {
+    for (auto& existing : spaces_) {
+      existing.is_default = false;
+    }
+  }
+  spaces_.push_back(std::move(space));
+  ScheduleSave();
+  for (auto& observer : observers_) {
+    observer.OnSpacesChanged();
+  }
+}
+
+void LumenSpacesService::DeleteSpaceFromSync(const std::string& space_id) {
+  DeleteSpace(space_id);
+}
+
 void LumenSpacesService::FlushNow() {
   save_timer_.Stop();
   if (!dirty_) {

@@ -17,11 +17,15 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
+#include "base/uuid.h"
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_spaces_types.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
+#include "components/bookmarks/common/bookmark_metrics.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/keyed_service/core/service_access_type.h"
 #include "components/prefs/pref_service.h"
@@ -132,6 +136,41 @@ bool EncryptChaCha20Poly1305(const std::array<uint8_t, kSyncKeyLen>& key,
   out.resize(out_len);
   *out_nonce_b64 = base::Base64Encode(nonce);
   *out_cipher_b64 = base::Base64Encode(out);
+  return true;
+}
+
+bool DecryptChaCha20Poly1305(const std::array<uint8_t, kSyncKeyLen>& key,
+                             const std::string& aad,
+                             const std::string& nonce_b64,
+                             const std::string& cipher_b64,
+                             std::string* out_plaintext) {
+  std::string nonce_raw;
+  std::string cipher_raw;
+  if (!base::Base64Decode(nonce_b64, &nonce_raw) ||
+      !base::Base64Decode(cipher_b64, &cipher_raw) ||
+      nonce_raw.size() != kNonceLen) {
+    return false;
+  }
+
+  EVP_AEAD_CTX ctx;
+  if (!EVP_AEAD_CTX_init(&ctx, EVP_aead_chacha20_poly1305(), key.data(),
+                         key.size(), EVP_AEAD_DEFAULT_TAG_LENGTH, nullptr)) {
+    return false;
+  }
+
+  std::vector<uint8_t> out(cipher_raw.size());
+  size_t out_len = 0;
+  int ok = EVP_AEAD_CTX_open(
+      &ctx, out.data(), &out_len, out.size(),
+      reinterpret_cast<const uint8_t*>(nonce_raw.data()), nonce_raw.size(),
+      reinterpret_cast<const uint8_t*>(cipher_raw.data()), cipher_raw.size(),
+      reinterpret_cast<const uint8_t*>(aad.data()), aad.size());
+  EVP_AEAD_CTX_cleanup(&ctx);
+  if (!ok) {
+    return false;
+  }
+  out.resize(out_len);
+  out_plaintext->assign(reinterpret_cast<const char*>(out.data()), out.size());
   return true;
 }
 
@@ -436,6 +475,7 @@ void LumenSyncService::OnAuthComplete(
   device_id_ = *device_id;
   salt_ = *salt;
   last_error_.clear();
+  status_ = "idle";
   SaveStateToDisk();
   StartHealthTimerIfConnected();
 
@@ -450,12 +490,18 @@ void LumenSyncService::TriggerSync() {
   status_ = "syncing";
   status_message_ = "Pulling remote changes...";
   last_error_.clear();
+  pulled_in_cycle_ = 0;
   pushed_in_cycle_ = 0;
   push_queue_.clear();
+  pending_bookmarks_.clear();
   NotifyObservers();
 
+  PullPage(last_seq_);
+}
+
+void LumenSyncService::PullPage(int64_t since) {
   GURL pull_url(server_url_ + "/api/v1/sync/pull?since=" +
-                base::NumberToString(last_seq_) + "&limit=200");
+                base::NumberToString(since) + "&limit=200");
   auto request = std::make_unique<network::ResourceRequest>();
   request->url = pull_url;
   request->method = "GET";
@@ -478,23 +524,356 @@ void LumenSyncService::TriggerSync() {
 void LumenSyncService::OnPullComplete(
     std::unique_ptr<network::SimpleURLLoader> loader,
     std::optional<std::string> response_body) {
-  if (!response_body) {
+  int response_code = 0;
+  if (loader->ResponseInfo() && loader->ResponseInfo()->headers) {
+    response_code = loader->ResponseInfo()->headers->response_code();
+  }
+  if (!response_body || response_code < 200 || response_code >= 300) {
     status_ = "offline";
     server_reachable_ = false;
     status_message_ = "Sync pull failed";
-    last_error_ = "Could not reach server during pull";
+    last_error_ = response_code > 0
+                      ? ("Server returned HTTP " +
+                         base::NumberToString(response_code))
+                      : "Could not reach server during pull";
+    pending_bookmarks_.clear();
     NotifyObservers();
     return;
   }
   server_reachable_ = true;
+  bool has_more = false;
   auto parsed = base::JSONReader::ReadDict(*response_body, base::JSON_PARSE_RFC);
   if (parsed) {
+    if (const base::ListValue* items = parsed->FindList("items")) {
+      ApplyPulledItems(*items);
+    }
     if (std::optional<int> seq = parsed->FindInt("latest_seq")) {
       last_seq_ = *seq;
+    } else if (std::optional<double> seq_d = parsed->FindDouble("latest_seq")) {
+      last_seq_ = static_cast<int64_t>(*seq_d);
+    }
+    has_more = parsed->FindBool("has_more").value_or(false);
+  }
+
+  if (has_more) {
+    status_message_ = "Pulling remote changes (" +
+                      base::NumberToString(pulled_in_cycle_) + " items)...";
+    NotifyObservers();
+    PullPage(last_seq_);
+    return;
+  }
+
+  FlushPendingBookmarks();
+  SaveStateToDisk();
+  CollectAndPushAllData();
+}
+
+void LumenSyncService::ApplyPulledItems(const base::ListValue& items) {
+  if (items.empty()) {
+    return;
+  }
+
+  std::array<uint8_t, kSyncKeyLen> key{};
+  DeriveKey(passphrase_, salt_, &key);
+
+  for (const base::Value& item_val : items) {
+    const base::DictValue* env = item_val.GetIfDict();
+    if (!env) {
+      continue;
+    }
+    const std::string* id = env->FindString("id");
+    const std::string* kind = env->FindString("kind");
+    const std::string* nonce_b64 = env->FindString("nonce");
+    const std::string* cipher_b64 = env->FindString("ciphertext");
+    bool deleted = env->FindBool("deleted").value_or(false);
+    if (!id || !kind || !IsKindEnabled(*kind)) {
+      continue;
+    }
+
+    if (deleted && (!nonce_b64 || !cipher_b64 || cipher_b64->empty())) {
+      if (*kind == "space") {
+        if (auto* spaces_svc = lumen::LumenSpacesService::GetForProfile(profile_)) {
+          spaces_svc->DeleteSpaceFromSync(*id);
+        }
+      }
+      ++pulled_in_cycle_;
+      continue;
+    }
+
+    if (!nonce_b64 || !cipher_b64) {
+      continue;
+    }
+
+    std::string aad = *id + ":" + *kind;
+    std::string plaintext;
+    if (!DecryptChaCha20Poly1305(key, aad, *nonce_b64, *cipher_b64,
+                                 &plaintext)) {
+      continue;
+    }
+
+    auto data = base::JSONReader::ReadDict(plaintext, base::JSON_PARSE_RFC);
+    if (!data) {
+      continue;
+    }
+
+    if (*kind == "bookmark") {
+      ApplyPulledBookmark(*data, deleted);
+    } else if (*kind == "pref") {
+      ApplyPulledPref(*data, deleted);
+    } else if (*kind == "theme") {
+      ApplyPulledTheme(*data, deleted);
+    } else if (*kind == "space") {
+      ApplyPulledSpace(*data, deleted);
+    } else if (*kind == "history") {
+      ApplyPulledHistory(*data, deleted);
+    }
+    ++pulled_in_cycle_;
+  }
+}
+
+void LumenSyncService::ApplyPulledBookmark(const base::DictValue& data,
+                                           bool deleted) {
+  base::DictValue item = data.Clone();
+  item.Set("_deleted", deleted);
+  pending_bookmarks_.push_back(std::move(item));
+}
+
+void LumenSyncService::FlushPendingBookmarks() {
+  if (pending_bookmarks_.empty()) {
+    return;
+  }
+  bookmarks::BookmarkModel* bm_model =
+      BookmarkModelFactory::GetForBrowserContext(profile_);
+  if (!bm_model || !bm_model->loaded()) {
+    pending_bookmarks_.clear();
+    return;
+  }
+
+  // First handle deletions.
+  for (const base::DictValue& item : pending_bookmarks_) {
+    if (!item.FindBool("_deleted").value_or(false)) {
+      continue;
+    }
+    const std::string* guid_str = item.FindString("guid");
+    if (!guid_str) {
+      continue;
+    }
+    base::Uuid uuid = base::Uuid::ParseLowercase(*guid_str);
+    if (!uuid.is_valid()) {
+      continue;
+    }
+    const bookmarks::BookmarkNode* existing = bm_model->GetNodeByUuid(
+        uuid,
+        bookmarks::BookmarkModel::NodeTypeForUuidLookup::kLocalOrSyncableNodes);
+    if (existing && !existing->is_root()) {
+      bm_model->Remove(existing, bookmarks::metrics::BookmarkEditSource::kOther,
+                       FROM_HERE);
     }
   }
 
-  CollectAndPushAllData();
+  // Multi-pass insertion so parent folders are created before their children.
+  std::vector<const base::DictValue*> remaining;
+  for (const base::DictValue& item : pending_bookmarks_) {
+    if (!item.FindBool("_deleted").value_or(false)) {
+      remaining.push_back(&item);
+    }
+  }
+
+  bool made_progress = true;
+  while (!remaining.empty() && made_progress) {
+    made_progress = false;
+    std::vector<const base::DictValue*> next_remaining;
+    for (const base::DictValue* item : remaining) {
+      const std::string* guid_str = item->FindString("guid");
+      const std::string* kind = item->FindString("kind");
+      if (!guid_str || !kind) {
+        continue;
+      }
+      base::Uuid uuid = base::Uuid::ParseLowercase(*guid_str);
+      if (!uuid.is_valid()) {
+        continue;
+      }
+
+      const bookmarks::BookmarkNode* existing = bm_model->GetNodeByUuid(
+          uuid, bookmarks::BookmarkModel::NodeTypeForUuidLookup::
+                    kLocalOrSyncableNodes);
+      std::u16string title =
+          base::UTF8ToUTF16(item->FindString("title") ? *item->FindString("title")
+                                                      : std::string());
+
+      if (existing) {
+        if (existing->GetTitle() != title) {
+          bm_model->SetTitle(existing, title,
+                             bookmarks::metrics::BookmarkEditSource::kOther);
+        }
+        if (*kind == "url") {
+          if (const std::string* url_str = item->FindString("url")) {
+            GURL gurl(*url_str);
+            if (gurl.is_valid() && existing->url() != gurl) {
+              bm_model->SetURL(existing, gurl,
+                               bookmarks::metrics::BookmarkEditSource::kOther);
+            }
+          }
+        }
+        made_progress = true;
+        continue;
+      }
+
+      const bookmarks::BookmarkNode* parent = nullptr;
+      if (const std::string* parent_guid_str = item->FindString("parent_guid");
+          parent_guid_str && !parent_guid_str->empty()) {
+        base::Uuid parent_uuid = base::Uuid::ParseLowercase(*parent_guid_str);
+        if (parent_uuid.is_valid()) {
+          parent = bm_model->GetNodeByUuid(
+              parent_uuid, bookmarks::BookmarkModel::NodeTypeForUuidLookup::
+                               kLocalOrSyncableNodes);
+        }
+        if (!parent) {
+          next_remaining.push_back(item);
+          continue;
+        }
+      } else {
+        parent = bm_model->bookmark_bar_node();
+      }
+
+      std::optional<base::Time> added_time;
+      if (std::optional<double> added_us = item->FindDouble("date_added_us")) {
+        added_time =
+            base::Time::UnixEpoch() + base::Microseconds(static_cast<int64_t>(*added_us));
+      }
+
+      if (*kind == "folder") {
+        bm_model->AddFolder(parent, parent->children().size(), title, nullptr,
+                            added_time, uuid);
+        made_progress = true;
+      } else if (*kind == "url") {
+        const std::string* url_str = item->FindString("url");
+        GURL gurl(url_str ? *url_str : std::string());
+        if (gurl.is_valid()) {
+          bm_model->AddURL(parent, parent->children().size(), title, gurl,
+                           nullptr, added_time, uuid, /*added_by_user=*/false);
+          made_progress = true;
+        }
+      }
+    }
+    remaining = std::move(next_remaining);
+  }
+
+  // Any remaining items whose parent folder wasn't found go into bookmark bar.
+  for (const base::DictValue* item : remaining) {
+    const std::string* guid_str = item->FindString("guid");
+    const std::string* kind = item->FindString("kind");
+    if (!guid_str || !kind) {
+      continue;
+    }
+    base::Uuid uuid = base::Uuid::ParseLowercase(*guid_str);
+    if (!uuid.is_valid()) {
+      continue;
+    }
+    const bookmarks::BookmarkNode* parent = bm_model->bookmark_bar_node();
+    std::u16string title =
+        base::UTF8ToUTF16(item->FindString("title") ? *item->FindString("title")
+                                                    : std::string());
+    if (*kind == "folder") {
+      bm_model->AddFolder(parent, parent->children().size(), title, nullptr,
+                          std::nullopt, uuid);
+    } else if (*kind == "url") {
+      const std::string* url_str = item->FindString("url");
+      GURL gurl(url_str ? *url_str : std::string());
+      if (gurl.is_valid()) {
+        bm_model->AddURL(parent, parent->children().size(), title, gurl,
+                         nullptr, std::nullopt, uuid, /*added_by_user=*/false);
+      }
+    }
+  }
+
+  pending_bookmarks_.clear();
+}
+
+void LumenSyncService::ApplyPulledPref(const base::DictValue& data,
+                                       bool deleted) {
+  PrefService* prefs = profile_->GetPrefs();
+  if (!prefs) {
+    return;
+  }
+  const std::string* key = data.FindString("key");
+  if (!key || key->empty() || !prefs->FindPreference(*key)) {
+    return;
+  }
+  if (deleted) {
+    prefs->ClearPref(*key);
+    return;
+  }
+  if (const base::Value* val = data.Find("value")) {
+    prefs->Set(*key, *val);
+  }
+}
+
+void LumenSyncService::ApplyPulledTheme(const base::DictValue& data,
+                                        bool deleted) {
+  PrefService* prefs = profile_->GetPrefs();
+  if (!prefs) {
+    return;
+  }
+  if (deleted) {
+    prefs->ClearPref("extensions.theme.id");
+    return;
+  }
+  if (const std::string* mode = data.FindString("mode")) {
+    if (*mode == "system" || mode->empty()) {
+      prefs->ClearPref("extensions.theme.id");
+    } else {
+      prefs->SetString("extensions.theme.id", *mode);
+    }
+  }
+}
+
+void LumenSyncService::ApplyPulledSpace(const base::DictValue& data,
+                                        bool deleted) {
+  auto* spaces_svc = lumen::LumenSpacesService::GetForProfile(profile_);
+  if (!spaces_svc) {
+    return;
+  }
+  if (deleted) {
+    if (const std::string* sid = data.FindString("id")) {
+      spaces_svc->DeleteSpaceFromSync(*sid);
+    }
+    return;
+  }
+  if (auto space = lumen::LumenSpace::FromDict(data)) {
+    spaces_svc->UpsertSpaceFromSync(std::move(*space));
+  }
+}
+
+void LumenSyncService::ApplyPulledHistory(const base::DictValue& data,
+                                          bool deleted) {
+  history::HistoryService* hist = HistoryServiceFactory::GetForProfile(
+      profile_, ServiceAccessType::EXPLICIT_ACCESS);
+  if (!hist) {
+    return;
+  }
+  const std::string* url_str = data.FindString("url");
+  if (!url_str) {
+    return;
+  }
+  GURL gurl(*url_str);
+  if (!gurl.is_valid()) {
+    return;
+  }
+  if (deleted) {
+    hist->DeleteURLs({gurl});
+    return;
+  }
+  base::Time visit_time = base::Time::Now();
+  if (std::optional<double> visit_us = data.FindDouble("last_visit_us")) {
+    visit_time =
+        base::Time::UnixEpoch() + base::Microseconds(static_cast<int64_t>(*visit_us));
+  }
+  hist->AddPage(gurl, visit_time, history::SOURCE_SYNCED);
+  if (const std::string* title = data.FindString("title");
+      title && !title->empty()) {
+    hist->SetPageTitle(gurl, base::UTF8ToUTF16(*title));
+  }
 }
 
 bool LumenSyncService::IsKindEnabled(const std::string& kind) const {
@@ -694,7 +1073,7 @@ void LumenSyncService::PushNextBatch() {
   if (push_queue_.empty()) {
     status_ = "idle";
     server_reachable_ = true;
-    synced_count_ = static_cast<int>(pushed_in_cycle_);
+    synced_count_ = static_cast<int>(pulled_in_cycle_ + pushed_in_cycle_);
     last_sync_time_ = base::UTF16ToUTF8(
         base::TimeFormatTimeOfDayWithMilliseconds(base::Time::Now()));
     status_message_ = "Synced " + base::NumberToString(synced_count_) +

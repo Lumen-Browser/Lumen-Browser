@@ -86415,13 +86415,14 @@ index c36e71e08f..88f9a78829 100644
  
  void TopContainerView::ChildPreferredSizeChanged(views::View* child) {
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..2f58ee88c5 100644
+index 26693c7a06..5d6ddebcd9 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -4,6 +4,12 @@
+@@ -4,6 +4,13 @@
  
  #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
  
++#include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
 +#include "chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.h"
 +#include "ui/gfx/paint_throbber.h"
 +#include "ui/views/bubble/bubble_dialog_delegate_view.h"
@@ -86431,7 +86432,7 @@ index 26693c7a06..2f58ee88c5 100644
  #include <algorithm>
  #include <optional>
  #include <utility>
-@@ -38,8 +44,10 @@
+@@ -38,8 +45,10 @@
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
  #include "chrome/browser/ui/ui_features.h"
  #include "chrome/browser/ui/views/animations/tab_strip_animations.h"
@@ -86442,7 +86443,7 @@ index 26693c7a06..2f58ee88c5 100644
  #include "chrome/browser/ui/views/frame/custom_corners_background.h"
  #include "chrome/browser/ui/views/frame/frame_separator.h"
  #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
-@@ -74,6 +82,7 @@
+@@ -74,6 +83,7 @@
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/focus_ring.h"
  #include "ui/views/controls/resize_area.h"
@@ -86450,36 +86451,40 @@ index 26693c7a06..2f58ee88c5 100644
  #include "ui/views/focus/focus_manager.h"
  #include "ui/views/focus/focus_search.h"
  #include "ui/views/interaction/element_tracker_views.h"
-@@ -240,6 +249,28 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -240,6 +250,32 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    const int region_horizontal_padding =
        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
  
-+  auto stg_scroll = std::make_unique<views::ScrollView>();
-+  stg_scroll->SetUseContentsPreferredSize(true);
-+  stg_scroll->SetHorizontalScrollBarMode(
-+      views::ScrollView::ScrollBarMode::kHiddenButEnabled);
-+  stg_scroll->SetVerticalScrollBarMode(
-+      views::ScrollView::ScrollBarMode::kDisabled);
-+  stg_scroll->SetTreatAllScrollEventsAsHorizontal(true);
-+  stg_scroll->SetDrawOverflowIndicator(false);
-+  stg_scroll->SetBackgroundColor(std::nullopt);
-+  stg_scroll->SetProperty(views::kMarginsKey,
-+                          gfx::Insets::VH(2, region_horizontal_padding));
-+  stg_scroll->SetProperty(
-+      views::kFlexBehaviorKey,
-+      views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
-+                               views::MaximumFlexSizeRule::kPreferred));
-+  auto stg_bar = std::make_unique<tab_groups::SavedTabGroupBar>(
-+      browser_view->browser(), /*animations_enabled=*/true);
-+  stg_bar->SetSidebarScrollMode(true);
-+  sidebar_saved_tab_groups_bar_ = stg_scroll->SetContents(std::move(stg_bar));
-+  sidebar_saved_tab_groups_scroll_ =
-+      content_area_view_->AddChildView(std::move(stg_scroll));
++  if (browser_view->browser() &&
++      tab_groups::TabGroupSyncServiceFactory::GetForProfile(
++          browser_view->browser()->GetProfile())) {
++    auto stg_scroll = std::make_unique<views::ScrollView>();
++    stg_scroll->SetUseContentsPreferredSize(true);
++    stg_scroll->SetHorizontalScrollBarMode(
++        views::ScrollView::ScrollBarMode::kHiddenButEnabled);
++    stg_scroll->SetVerticalScrollBarMode(
++        views::ScrollView::ScrollBarMode::kDisabled);
++    stg_scroll->SetTreatAllScrollEventsAsHorizontal(true);
++    stg_scroll->SetDrawOverflowIndicator(false);
++    stg_scroll->SetBackgroundColor(std::nullopt);
++    stg_scroll->SetProperty(views::kMarginsKey,
++                            gfx::Insets::VH(2, region_horizontal_padding));
++    stg_scroll->SetProperty(
++        views::kFlexBehaviorKey,
++        views::FlexSpecification(views::MinimumFlexSizeRule::kPreferred,
++                                 views::MaximumFlexSizeRule::kPreferred));
++    auto stg_bar = std::make_unique<tab_groups::SavedTabGroupBar>(
++        browser_view->browser(), /*animations_enabled=*/true);
++    stg_bar->SetSidebarScrollMode(true);
++    sidebar_saved_tab_groups_bar_ = stg_scroll->SetContents(std::move(stg_bar));
++    sidebar_saved_tab_groups_scroll_ =
++        content_area_view_->AddChildView(std::move(stg_scroll));
++  }
 +
    auto* const top_button_separator =
        content_area_view_->AddChildView(std::make_unique<FrameSeparator>());
    // The TopContainer handles the padding distance to the separator so that we
-@@ -398,6 +429,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+@@ -398,6 +434,17 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
      return top_button_container_->IsPositionInWindowCaption(point_in_child);
    }
  
@@ -86497,7 +86502,7 @@ index 26693c7a06..2f58ee88c5 100644
    if (content_area_view_->GetVisible() &&
        IsHitInView(bottom_button_container_, point)) {
      gfx::Point point_in_child = point;
-@@ -484,9 +526,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
+@@ -484,9 +531,12 @@ void VerticalTabStripRegionView::AddedToWidget() {
    if (GetFocusManager()) {
      GetFocusManager()->AddFocusChangeListener(&focus_listener_);
    }
@@ -86510,7 +86515,7 @@ index 26693c7a06..2f58ee88c5 100644
    paint_as_active_timer_.Stop();
    paint_as_active_subscription_ = {};
    if (GetFocusManager()) {
-@@ -507,12 +552,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -507,12 +557,20 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    const bool blending_with_organizer_tray =
        !organizer_panel_view_ && organizer_panel_show_percent_ > 0.0;
@@ -86535,7 +86540,7 @@ index 26693c7a06..2f58ee88c5 100644
      button_available_size.set_width(blend_target_width -
                                      2 * horizontal_padding);
    } else if (button_available_size.width().is_bounded()) {
-@@ -548,7 +601,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -548,7 +606,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
         .visible = true,
         .bounds = gfx::Rect(
             horizontal_padding, 0,
@@ -86544,7 +86549,7 @@ index 26693c7a06..2f58ee88c5 100644
                 ? button_size.width()
                 : std::max(0, available.width() - 2 * horizontal_padding),
             button_size.height())});
-@@ -559,7 +612,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -559,7 +617,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
  
    // Lay out the contents and organizer panels (if present) in the remaining
    // space. A region that is entirely slid out of the visible area is hidden.
@@ -86553,7 +86558,7 @@ index 26693c7a06..2f58ee88c5 100644
      available.set_width(blend_target_width);
    }
    layout.child_layouts.push_back(
-@@ -862,13 +915,16 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
+@@ -862,13 +920,16 @@ void VerticalTabStripRegionView::OnResize(int resize_amount,
      state_controller_->SetIsResizing(false);
    }
  
@@ -86571,7 +86576,7 @@ index 26693c7a06..2f58ee88c5 100644
                     tabs::kVerticalTabStripUncollapsedMaxWidth);
      if (std::abs(new_state.uncollapsed_width -
                   tabs::kVerticalTabStripDefaultUncollapsedWidth) <
-@@ -924,6 +980,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +985,32 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -86604,7 +86609,7 @@ index 26693c7a06..2f58ee88c5 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -1027,12 +1109,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
+@@ -1027,12 +1114,57 @@ std::unique_ptr<views::View> VerticalTabStripRegionView::RemoveTabStripView(
    return BaseTabStripRegionView::RemoveTabStripView(view);
  }
  
@@ -86662,7 +86667,7 @@ index 26693c7a06..2f58ee88c5 100644
    resize_area_->SetVisible(ShouldShowResizeArea());
  
    resize_area_width_ = collapsed ? kCollapsedResizeAreaWidth : kResizeAreaWidth;
-@@ -1114,15 +1241,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
+@@ -1114,15 +1246,16 @@ void VerticalTabStripRegionView::HandlePaintAsActiveChanged() {
    }
  
    paint_as_active_timer_.Stop();
@@ -86682,7 +86687,7 @@ index 26693c7a06..2f58ee88c5 100644
      ResetExpandOnHoverTimers();
      is_expanded_on_hover_ = false;
      return;
-@@ -1140,20 +1268,24 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1140,20 +1273,24 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -86715,7 +86720,7 @@ index 26693c7a06..2f58ee88c5 100644
    // If the window becomes inactive, then we should not enter the expand on
    // hover state or exit it if already expanded. We evaluate this after the
    // locks because IsFrameActive can also return false when a WebUI bubble is
-@@ -1167,10 +1299,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1167,10 +1304,14 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -86732,7 +86737,7 @@ index 26693c7a06..2f58ee88c5 100644
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
    if (!should_expand) {
-@@ -1197,7 +1333,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1197,7 +1338,7 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
  
  void VerticalTabStripRegionView::OnMouseVelocityHeuristicInterval() {
    const bool should_expand =
@@ -86741,7 +86746,7 @@ index 26693c7a06..2f58ee88c5 100644
        (IsMouseHovered() ||
         (GetFocusManager() && Contains(GetFocusManager()->GetFocusedView())));
  
-@@ -1274,6 +1410,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
+@@ -1274,6 +1415,21 @@ void VerticalTabStripRegionView::ResetExpandOnHoverTimers() {
  
  void VerticalTabStripRegionView::AnimateExpandOnHover(bool expand) {
    is_expanded_on_hover_ = expand;
@@ -86763,7 +86768,7 @@ index 26693c7a06..2f58ee88c5 100644
    ResetExpandOnHoverTimers();
  
    if (expand) {
-@@ -1353,8 +1504,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
+@@ -1353,8 +1509,9 @@ void VerticalTabStripRegionView::UnregisterExpandOnHoverLock(
  void VerticalTabStripRegionView::OnOmniboxPopupVisibilityChanged(bool is_open) {
    if (is_open) {
      if (!omnibox_open_lock_) {
@@ -86775,7 +86780,7 @@ index 26693c7a06..2f58ee88c5 100644
        UpdateExpandOnHoverState();
      }
    } else {
-@@ -1377,5 +1529,250 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+@@ -1377,5 +1534,250 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
    }
  }
  
@@ -87300,6 +87305,20 @@ index 9068bee343..8d9999fcee 100644
    content_rect.set_height(popup_height);
  
    if (omnibox::IsWebUIOmniboxPopupEnabled() &&
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+index 008ca390b3..269d0c435d 100644
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+@@ -395,6 +395,9 @@ void OmniboxViewViews::SetUserTextForTab(content::WebContents* web_contents,
+ }
+ 
+ void OmniboxViewViews::InstallPlaceholderText() {
++  if (!GetWidget() || GetWidget()->IsClosed()) {
++    return;
++  }
+   std::u16string placeholder_text;
+   std::optional<std::u16string> maybe_a11y_placeholder_text;
+   omnibox::ComputePlaceholderText(*controller(), placeholder_text,
 diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
 index 2873dfa726..a6c86e6a09 100644
 --- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc

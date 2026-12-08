@@ -81,8 +81,16 @@ class LumenSyncService : public base::SupportsUserData::Data {
                       std::string device_name,
                       std::string passphrase,
                       std::optional<std::string> response_body);
+  void PullPage(int64_t since);
   void OnPullComplete(std::unique_ptr<network::SimpleURLLoader> loader,
                       std::optional<std::string> response_body);
+  void ApplyPulledItems(const base::ListValue& items);
+  void ApplyPulledBookmark(const base::DictValue& data, bool deleted);
+  void FlushPendingBookmarks();
+  void ApplyPulledPref(const base::DictValue& data, bool deleted);
+  void ApplyPulledTheme(const base::DictValue& data, bool deleted);
+  void ApplyPulledSpace(const base::DictValue& data, bool deleted);
+  void ApplyPulledHistory(const base::DictValue& data, bool deleted);
   void OnSpacesRead(std::string spaces_json);
   void OnHistoryQueried(history::QueryResults results);
   void PushNextBatch();
@@ -128,6 +136,8 @@ class LumenSyncService : public base::SupportsUserData::Data {
   base::DictValue toggles_;
 
   std::vector<base::DictValue> push_queue_;
+  std::vector<base::DictValue> pending_bookmarks_;
+  size_t pulled_in_cycle_ = 0;
   size_t pushed_in_cycle_ = 0;
 
   base::WeakPtrFactory<LumenSyncService> weak_factory_{this};

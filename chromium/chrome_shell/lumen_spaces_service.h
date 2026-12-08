@@ -79,6 +79,10 @@ class LumenSpacesService : public base::SupportsUserData::Data {
                        const std::string& password_salt,
                        const std::string& password_hash);
 
+  // Sync integration: upserts or deletes a space received from Lumen Sync.
+  void UpsertSpaceFromSync(LumenSpace space);
+  void DeleteSpaceFromSync(const std::string& space_id);
+
   // Immediately writes any pending changes to disk synchronously.
   void FlushNow();
 
