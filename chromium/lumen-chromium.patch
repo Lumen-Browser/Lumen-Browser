@@ -82260,11 +82260,68 @@ index 36b3ca2648..31c31a41de 100644
      font-weight: 500;
      line-height: 24px;
 diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
-index f8ea05e788..4881bd2487 100644
+index f8ea05e788..390bc5afdb 100644
 --- a/chrome/browser/resources/settings/about_page/about_page.html.ts
 +++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
-@@ -76,6 +76,27 @@ export function getHtml(this: SettingsAboutPageElement) {
+@@ -28,54 +28,34 @@ export function getHtml(this: SettingsAboutPageElement) {
+       class="cr-row two-line ${
+           this.settingsRefresh2026Enabled_ ? 'first' : ''}">
+ <if expr="not is_chromeos">
+-    ${this.settingsRefresh2026Enabled_ ? html`
+-      <img id="throbber" src="chrome://resources/images/throbber_small.svg"
+-          ?hidden="${!this.shouldShowThrobber_()}">
+-    ` : html`
+-      <!-- Set the icon from the iconset (when it's obsolete/EOL and
+-        when update is done) or set the src (when it's updating). -->
+-      <div class="icon-container" ?hidden="${!this.shouldShowIcons_()}">
+-        <cr-icon ?hidden="${this.shouldShowThrobber_()}"
+-            icon="${this.getUpdateStatusIcon_()}">
+-        </cr-icon>
+-        <img id="throbber" src="chrome://resources/images/throbber_small.svg"
+-            ?hidden="${!this.shouldShowThrobber_()}">
+-      </div>
+-    `}
++    <img id="throbber" src="chrome://resources/images/throbber_small.svg"
++        ?hidden="${this.lumenUpdate_.status !== 'checking'}">
++    <img id="productLogo" @click="${this.onProductLogoClick_}"
++        srcset="chrome://theme/current-channel-logo@1x 1x,
++              chrome://theme/current-channel-logo@2x 2x"
++        alt="$i18n{aboutProductLogoAlt}" role="presentation"
++        ?hidden="${this.lumenUpdate_.status === 'checking'}">
  </if>
+-    ${this.settingsRefresh2026Enabled_ ? html`
+-      <img id="productLogo" @click="${this.onProductLogoClick_}"
+-          srcset="chrome://theme/current-channel-logo@1x 1x,
+-                chrome://theme/current-channel-logo@2x 2x"
+-          alt="$i18n{aboutProductLogoAlt}" role="presentation"
+-          ?hidden="${this.shouldShowThrobber_()}">
+-    ` : ''}
+     <div class="flex cr-padded-text">
+-<if expr="not is_chromeos">
+-      <div id="updateStatusMessage" class="heading"
+-          ?hidden="${!this.showUpdateStatus_}">
+-        <div role="alert" aria-live="polite"
+-            .innerHTML="${this.getUpdateStatusMessage_()}">
+-        </div>
+-        <a class="secondary" ?hidden="${!this.shouldShowLearnMoreLink_()}"
+-            target="_blank"
+-            href="https://support.google.com/chrome?p=update_error"
+-            aria-label="$i18nPolymer{aboutLearnMoreUpdatingErrors}">
+-          $i18n{learnMore}
+-        </a>
+-      </div>
+-      <span id="deprecationWarning" class="heading"
+-          ?hidden="${!this.obsoleteSystemInfo_.obsolete}">
+-        $i18n{aboutObsoleteSystem}
+-        <a class="secondary" href="$i18n{aboutObsoleteSystemURL}"
+-            target="_blank"
+-            aria-label="$i18nPolymer{aboutLearnMoreSystemRequirements}">
+-          $i18n{learnMore}
+-        </a>
+-      </span>
+-</if>
++      <div class="heading">Lumen v${this.lumenUpdate_.currentVersion}</div>
++      <div class="secondary">${this.getLumenUpdateStatusText_()}</div>
        <div class="secondary">$i18n{aboutBrowserVersion}</div>
      </div>
 +    <div class="separator"></div>
@@ -82281,12 +82338,6 @@ index f8ea05e788..4881bd2487 100644
 +        Check for updates
 +      </cr-button>
 +    </span>
-+  </div>
-+  <div class="cr-row two-line">
-+    <div class="flex cr-padded-text">
-+      <div class="heading">Lumen v${this.lumenUpdate_.currentVersion}</div>
-+      <div class="secondary">${this.getLumenUpdateStatusText_()}</div>
-+    </div>
 +  </div>
  <if expr="not is_chromeos">
      <div class="separator" ?hidden="${!this.showButtonContainer_}"></div>
@@ -82544,22 +82595,28 @@ index 8755288ddf..7ed2ef57f0 100644
          <settings-toggle-button id="showVerticalTabsExpandOnHover"
              pref-key="vertical_tabs.expand_on_hover"
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-index 0b7edd52cc..71a3919feb 100644
+index 0b7edd52cc..e65ce30265 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -766,6 +766,75 @@ export class SettingsAppearancePageElement extends
+@@ -766,6 +766,77 @@ export class SettingsAppearancePageElement extends
          `Failed to find associated control for child '${childViewId}'`);
      return control;
    }
 +
++  private getLumenPref_(key: string): unknown {
++    try {
++      return PrefService.getInstance().getPref(key)?.value;
++    } catch {
++      return undefined;
++    }
++  }
++
 +  protected isSubtleNoiseEnabled_(): boolean {
-+    return Boolean(
-+        PrefService.getInstance().getPref('lumen.subtle_noise')?.value);
++    return Boolean(this.getLumenPref_('lumen.subtle_noise'));
 +  }
 +
 +  protected getSubtleNoiseIntensity_(): string {
-+    const val =
-+        PrefService.getInstance().getPref('lumen.subtle_noise_intensity')?.value;
++    const val = this.getLumenPref_('lumen.subtle_noise_intensity');
 +    return String(typeof val === 'number' ? val : 25);
 +  }
 +
@@ -82575,8 +82632,7 @@ index 0b7edd52cc..71a3919feb 100644
 +  }
 +
 +  protected getAddressBarCornerRadius_(): string {
-+    const val =
-+        PrefService.getInstance().getPref('lumen.addressbar_corner_radius')?.value;
++    const val = this.getLumenPref_('lumen.addressbar_corner_radius');
 +    return String(typeof val === 'number' ? val : 18);
 +  }
 +
@@ -82588,8 +82644,7 @@ index 0b7edd52cc..71a3919feb 100644
 +  }
 +
 +  protected isQuickSearchEnabled_(): boolean {
-+    const val =
-+        PrefService.getInstance().getPref('lumen.quick_search_enabled')?.value;
++    const val = this.getLumenPref_('lumen.quick_search_enabled');
 +    return val === undefined ? true : Boolean(val);
 +  }
 +
@@ -82598,8 +82653,7 @@ index 0b7edd52cc..71a3919feb 100644
 +  }
 +
 +  protected getQuickSearchPosX_(): string {
-+    const val =
-+        PrefService.getInstance().getPref('lumen.quick_search_pos_x')?.value;
++    const val = this.getLumenPref_('lumen.quick_search_pos_x');
 +    return String(typeof val === 'number' ? val : 50);
 +  }
 +
@@ -82610,8 +82664,7 @@ index 0b7edd52cc..71a3919feb 100644
 +  }
 +
 +  protected getQuickSearchPosY_(): string {
-+    const val =
-+        PrefService.getInstance().getPref('lumen.quick_search_pos_y')?.value;
++    const val = this.getLumenPref_('lumen.quick_search_pos_y');
 +    return String(typeof val === 'number' ? val : 50);
 +  }
 +
@@ -84316,6 +84369,19 @@ index 5e507eb268..a98e63e35d 100644
                Item(IDS_EDIT_FIND_SUBMENU_MAC)
                    .tag(IDC_FIND_MENU)
                    .submenu({
+diff --git a/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc b/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
+index a31c6083e8..f75cdc4830 100644
+--- a/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
++++ b/chrome/browser/ui/extensions/extension_uninstall_dialog_impl.cc
+@@ -124,7 +124,7 @@ void ExtensionUninstallDialogImpl::Show() {
+   std::unique_ptr<ui::DialogModel> dialog_model = dialog_builder.Build();
+   dialog_model_ = dialog_model.get();
+ 
+-  ShowDialog(parent(), extension()->id(), std::move(dialog_model));
++  ShowModalDialog(parent(), std::move(dialog_model));
+ }
+ 
+ void ExtensionUninstallDialogImpl::Close() {
 diff --git a/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc b/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc
 index 43f8772589..c0c28d3dad 100644
 --- a/chrome/browser/ui/omnibox/ai_mode_page_action_controller.cc
@@ -85276,7 +85342,7 @@ index 0ffc300767..1424de7348 100644
  
    ui::ScopedUnownedUserData<DownloadToolbarUIController>
 diff --git a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
-index 462ab5bd50..86889428e6 100644
+index 462ab5bd50..8c2c296055 100644
 --- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
 +++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
 @@ -307,6 +307,9 @@ void ExtensionsToolbarDesktop::UpdateExtensionsButton(
@@ -85289,7 +85355,63 @@ index 462ab5bd50..86889428e6 100644
  }
  
  void ExtensionsToolbarDesktop::UpdateRequestAccessButton(
-@@ -1340,9 +1343,80 @@ views::BubbleAnchor ExtensionsToolbarDesktop::GetReferenceButtonForPopup(
+@@ -858,6 +861,13 @@ void ExtensionsToolbarDesktop::OnActionAdded(
+   if (display_mode_ != DisplayMode::kAutoHide) {
+     UpdateContainerVisibility();
+   }
++  if (sidebar_mode_) {
++    InvalidateLayout();
++    PreferredSizeChanged();
++    if (parent()) {
++      parent()->InvalidateLayout();
++    }
++  }
+ 
+   drop_weak_ptr_factory_.InvalidateWeakPtrs();
+   UpdateControlsVisibility();
+@@ -880,6 +890,13 @@ void ExtensionsToolbarDesktop::OnActionRemoved(
+   drop_weak_ptr_factory_.InvalidateWeakPtrs();
+   UpdateContainerVisibilityAfterAnimation();
+   UpdateControlsVisibility();
++  if (sidebar_mode_) {
++    InvalidateLayout();
++    PreferredSizeChanged();
++    if (parent()) {
++      parent()->InvalidateLayout();
++    }
++  }
+ }
+ 
+ void ExtensionsToolbarDesktop::OnActionUpdated(
+@@ -919,6 +936,13 @@ void ExtensionsToolbarDesktop::OnPinnedActionsChanged() {
+   ReorderAllChildViews();
+ 
+   drop_weak_ptr_factory_.InvalidateWeakPtrs();
++  if (sidebar_mode_) {
++    InvalidateLayout();
++    PreferredSizeChanged();
++    if (parent()) {
++      parent()->InvalidateLayout();
++    }
++  }
+ }
+ 
+ void ExtensionsToolbarDesktop::OnActiveWebContentsChanged(
+@@ -1034,6 +1058,13 @@ bool ExtensionsToolbarDesktop::CanDrop(const OSExchangeData& data) {
+ 
+ void ExtensionsToolbarDesktop::OnDragEntered(const ui::DropTargetEvent& event) {
+   drop_weak_ptr_factory_.InvalidateWeakPtrs();
++  if (sidebar_mode_) {
++    InvalidateLayout();
++    PreferredSizeChanged();
++    if (parent()) {
++      parent()->InvalidateLayout();
++    }
++  }
+ }
+ 
+ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
+@@ -1340,9 +1371,80 @@ views::BubbleAnchor ExtensionsToolbarDesktop::GetReferenceButtonForPopup(
  }
  
  views::BubbleAnchor ExtensionsToolbarDesktop::GetExtensionsButtonAnchor() {
@@ -86415,7 +86537,7 @@ index c36e71e08f..88f9a78829 100644
  
  void TopContainerView::ChildPreferredSizeChanged(views::View* child) {
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..5d6ddebcd9 100644
+index 26693c7a06..ca435deb47 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 @@ -4,6 +4,13 @@
@@ -86780,7 +86902,7 @@ index 26693c7a06..5d6ddebcd9 100644
        UpdateExpandOnHoverState();
      }
    } else {
-@@ -1377,5 +1534,250 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
+@@ -1377,5 +1534,253 @@ void VerticalTabStripRegionView::OnActiveTabChanged(
    }
  }
  
@@ -86955,6 +87077,9 @@ index 26693c7a06..5d6ddebcd9 100644
 +      continue;
 +    }
 +    if (views::WidgetDelegate* delegate = widget->widget_delegate()) {
++      if (delegate->AsDialogDelegate()) {
++        return true;
++      }
 +      if (views::BubbleDialogDelegate* bubble =
 +              delegate->AsBubbleDialogDelegate()) {
 +        if (bubble->GetAnchorView() && Contains(bubble->GetAnchorView())) {
@@ -91116,6 +91241,19 @@ index 89336fe434..56402bbbdf 100644
 +CUBIC_TO, 12.4f, 6.27f, 13.07f, 7.0f, 13.07f, 8.0f,
 +CUBIC_TO, 13.07f, 9.0f, 12.4f, 9.73f, 11.47f, 9.73f,
 +CLOSE
+diff --git a/components/performance_manager/user_tuning/prefs.cc b/components/performance_manager/user_tuning/prefs.cc
+index 8effd2c5e0..a1d12c38c5 100644
+--- a/components/performance_manager/user_tuning/prefs.cc
++++ b/components/performance_manager/user_tuning/prefs.cc
+@@ -32,7 +32,7 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+       kMemorySaverModeTimeBeforeDiscardInMinutes,
+       kDefaultMemorySaverModeTimeBeforeDiscardInMinutes);
+   registry->RegisterIntegerPref(
+-      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kDisabled));
++      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));
+   registry->RegisterIntegerPref(
+       kMemorySaverModeAggressiveness,
+       static_cast<int>(MemorySaverModeAggressiveness::kMedium));
 diff --git a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm b/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm
 index ae93fe9bd9..6ec38c24aa 100644
 --- a/components/remote_cocoa/app_shim/browser_native_widget_window_mac.mm

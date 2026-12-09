@@ -36,10 +36,10 @@ namespace lumen {
 namespace {
 
 constexpr char kGitHubLatestReleaseUrl[] =
-    "https://api.github.com/repos/Sidharth-Prabhu/Lumen-Browser/releases/"
+    "https://api.github.com/repos/Lumen-Browser/Lumen-Browser/releases/"
     "latest";
 constexpr char kGitHubReleasesFallbackUrl[] =
-    "https://github.com/Sidharth-Prabhu/Lumen-Browser/releases";
+    "https://github.com/Lumen-Browser/Lumen-Browser/releases";
 constexpr size_t kMaxResponseBytes = 512 * 1024;
 constexpr base::TimeDelta kRequestTimeout = base::Seconds(15);
 constexpr base::TimeDelta kStartupCheckDelay = base::Seconds(8);

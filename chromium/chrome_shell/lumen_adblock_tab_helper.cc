@@ -132,7 +132,6 @@ void LumenAdblockTabHelper::DidFinishNavigation(
     blocked_domains_.clear();
     NotifyObservers();
   }
-  InjectCosmeticAndScriptlets(navigation_handle->GetRenderFrameHost());
 }
 
 void LumenAdblockTabHelper::DOMContentLoaded(
