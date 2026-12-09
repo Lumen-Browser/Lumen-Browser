@@ -9,6 +9,7 @@
 #include <set>
 #include <vector>
 
+#include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/timer/timer.h"
@@ -19,6 +20,10 @@
 
 class BrowserWindowInterface;
 class Profile;
+
+namespace tabs {
+class VerticalTabStripStateController;
+}
 
 namespace views {
 class Widget;
@@ -71,6 +76,9 @@ class LumenDownloadFabView : public views::Button,
   void OnSpinnerTick();
   void OnPressed();
   void RefreshBubble();
+  bool IsVerticalTabsEnabled() const;
+  void OnVerticalTabsModeChanged(
+      tabs::VerticalTabStripStateController* controller);
 
   raw_ptr<BrowserWindowInterface> browser_ = nullptr;
   raw_ptr<Profile> profile_ = nullptr;
@@ -89,6 +97,7 @@ class LumenDownloadFabView : public views::Button,
 
   raw_ptr<LumenDownloadsBubbleDelegate> bubble_delegate_ = nullptr;
   base::WeakPtr<views::Widget> bubble_widget_;
+  base::CallbackListSubscription vertical_tab_subscription_;
   base::WeakPtrFactory<LumenDownloadFabView> weak_factory_{this};
 };
 

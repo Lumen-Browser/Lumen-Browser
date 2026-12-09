@@ -20,6 +20,7 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_dialog_style.h"
+#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "third_party/skia/include/core/SkRect.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
@@ -391,6 +392,15 @@ LumenDownloadFabView::LumenDownloadFabView(BrowserWindowInterface* browser)
   SetTooltipText(u"Downloads");
   SetVisible(false);
 
+  if (browser_) {
+    if (auto* controller =
+            tabs::VerticalTabStripStateController::From(browser_)) {
+      vertical_tab_subscription_ = controller->RegisterOnModeChanged(
+          base::BindRepeating(&LumenDownloadFabView::OnVerticalTabsModeChanged,
+                              base::Unretained(this)));
+    }
+  }
+
   InitDownloadManager();
 }
 
@@ -523,6 +533,18 @@ void LumenDownloadFabView::UpdateState() {
   const int prev_active = in_progress_count_;
   in_progress_count_ = active;
 
+  if (!IsVerticalTabsEnabled()) {
+    spinner_timer_.Stop();
+    grace_timer_.Stop();
+    indeterminate_ = false;
+    SetVisible(false);
+    if (bubble_widget_ && !bubble_widget_->IsClosed()) {
+      bubble_widget_->Close();
+    }
+    SchedulePaint();
+    return;
+  }
+
   if (active > 0) {
     grace_timer_.Stop();
     if (total_sum > 0) {
@@ -567,6 +589,19 @@ void LumenDownloadFabView::OnGraceTimerFired() {
   if (in_progress_count_ == 0 && !bubble_delegate_) {
     SetVisible(false);
   }
+}
+
+bool LumenDownloadFabView::IsVerticalTabsEnabled() const {
+  if (!browser_) {
+    return false;
+  }
+  auto* controller = tabs::VerticalTabStripStateController::From(browser_);
+  return controller && controller->ShouldDisplayVerticalTabs();
+}
+
+void LumenDownloadFabView::OnVerticalTabsModeChanged(
+    tabs::VerticalTabStripStateController* controller) {
+  UpdateState();
 }
 
 void LumenDownloadFabView::OnSpinnerTick() {
