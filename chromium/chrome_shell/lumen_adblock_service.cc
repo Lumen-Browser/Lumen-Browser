@@ -7,6 +7,7 @@
 #include <algorithm>
 
 #include "base/functional/bind.h"
+#include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/task/thread_pool.h"
 #include "base/values.h"
@@ -14,6 +15,11 @@
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
+#include "content/public/browser/storage_partition.h"
+#include "net/traffic_annotation/network_traffic_annotation.h"
+#include "services/network/public/cpp/resource_request.h"
+#include "services/network/public/cpp/shared_url_loader_factory.h"
+#include "services/network/public/cpp/simple_url_loader.h"
 #include "url/origin.h"
 
 namespace lumen {
@@ -57,11 +63,21 @@ AdblockSnapshot AdblockSnapshotHolder::Get() const {
 void AdblockSnapshotHolder::UpdateConfig(
     AdblockLevel level,
     std::unordered_map<std::string, bool> overrides,
-    bool is_incognito) {
+    bool is_incognito,
+    bool cosmetic_filtering,
+    bool scriptlets,
+    bool strip_tracking_params,
+    bool send_gpc,
+    bool block_first_party_trackers) {
   base::AutoLock lock(lock_);
   snapshot_.global_level = level;
   snapshot_.site_enabled_overrides = std::move(overrides);
   snapshot_.is_incognito = is_incognito;
+  snapshot_.cosmetic_filtering = cosmetic_filtering;
+  snapshot_.scriptlets = scriptlets;
+  snapshot_.strip_tracking_params = strip_tracking_params;
+  snapshot_.send_gpc = send_gpc;
+  snapshot_.block_first_party_trackers = block_first_party_trackers;
 }
 
 void AdblockSnapshotHolder::UpdateSiteOverride(const std::string& key,
@@ -132,6 +148,7 @@ LumenAdblockService::LumenAdblockService(Profile* profile)
       snapshot_holder_(base::MakeRefCounted<AdblockSnapshotHolder>()) {
   RebuildSnapshotLocked();
   TriggerAsyncRecompile();
+  FetchAndCompileFilterLists();
 
   if (PrefService* prefs = profile_->GetPrefs()) {
     pref_registrar_.Init(prefs);
@@ -144,8 +161,36 @@ LumenAdblockService::LumenAdblockService(Profile* profile)
         base::BindRepeating(&LumenAdblockService::OnPrefsChanged,
                             weak_factory_.GetWeakPtr()));
     pref_registrar_.Add(
+        prefs::kLumenAdblockCosmeticFiltering,
+        base::BindRepeating(&LumenAdblockService::OnPrefsChanged,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
+        prefs::kLumenAdblockScriptlets,
+        base::BindRepeating(&LumenAdblockService::OnPrefsChanged,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
+        prefs::kLumenAdblockStripTrackingParams,
+        base::BindRepeating(&LumenAdblockService::OnPrefsChanged,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
+        prefs::kLumenAdblockSendGpc,
+        base::BindRepeating(&LumenAdblockService::OnPrefsChanged,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
+        prefs::kLumenAdblockBlockFirstPartyTrackers,
+        base::BindRepeating(&LumenAdblockService::OnPrefsChanged,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
         prefs::kLumenAdblockCustomFilters,
         base::BindRepeating(&LumenAdblockService::TriggerAsyncRecompile,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
+        prefs::kLumenAdblockFilterListUrls,
+        base::BindRepeating(&LumenAdblockService::FetchAndCompileFilterLists,
+                            weak_factory_.GetWeakPtr()));
+    pref_registrar_.Add(
+        prefs::kLumenAdblockRefreshListsTrigger,
+        base::BindRepeating(&LumenAdblockService::FetchAndCompileFilterLists,
                             weak_factory_.GetWeakPtr()));
   }
 }
@@ -282,8 +327,13 @@ void LumenAdblockService::RebuildSnapshotLocked() {
     }
   }
 
-  snapshot_holder_->UpdateConfig(level, std::move(overrides),
-                                 profile_->IsOffTheRecord());
+  snapshot_holder_->UpdateConfig(
+      level, std::move(overrides), profile_->IsOffTheRecord(),
+      prefs->GetBoolean(prefs::kLumenAdblockCosmeticFiltering),
+      prefs->GetBoolean(prefs::kLumenAdblockScriptlets),
+      prefs->GetBoolean(prefs::kLumenAdblockStripTrackingParams),
+      prefs->GetBoolean(prefs::kLumenAdblockSendGpc),
+      prefs->GetBoolean(prefs::kLumenAdblockBlockFirstPartyTrackers));
 }
 
 void LumenAdblockService::TriggerAsyncRecompile() {
@@ -291,7 +341,7 @@ void LumenAdblockService::TriggerAsyncRecompile() {
   if (!prefs) {
     return;
   }
-  std::vector<std::string> custom_filters;
+  std::vector<std::string> custom_filters = cached_remote_rules_;
   for (const base::Value& v : prefs->GetList(prefs::kLumenAdblockCustomFilters)) {
     if (v.is_string()) {
       custom_filters.push_back(v.GetString());
@@ -305,6 +355,94 @@ void LumenAdblockService::TriggerAsyncRecompile() {
                      std::move(custom_filters)),
       base::BindOnce(&LumenAdblockService::OnEngineCompiled,
                      weak_factory_.GetWeakPtr()));
+}
+
+void LumenAdblockService::FetchAndCompileFilterLists() {
+  PrefService* prefs = profile_->GetPrefs();
+  if (!prefs || !profile_->GetDefaultStoragePartition()) {
+    return;
+  }
+  const base::ListValue& url_list =
+      prefs->GetList(prefs::kLumenAdblockFilterListUrls);
+  std::vector<GURL> urls;
+  for (const base::Value& v : url_list) {
+    if (v.is_string()) {
+      GURL u(v.GetString());
+      if (u.is_valid() && u.SchemeIsHTTPOrHTTPS()) {
+        urls.push_back(std::move(u));
+      }
+    }
+  }
+  filter_list_loaders_.clear();
+  if (urls.empty()) {
+    if (!cached_remote_rules_.empty()) {
+      cached_remote_rules_.clear();
+      TriggerAsyncRecompile();
+    }
+    return;
+  }
+
+  auto downloaded_rules = std::make_shared<std::vector<std::string>>();
+  auto remaining_count = std::make_shared<int>(static_cast<int>(urls.size()));
+  auto factory = profile_->GetDefaultStoragePartition()
+                     ->GetURLLoaderFactoryForBrowserProcess();
+  if (!factory) {
+    return;
+  }
+
+  constexpr net::NetworkTrafficAnnotationTag kFilterListAnnotation =
+      net::DefineNetworkTrafficAnnotation("lumen_adblock_filter_list", R"(
+        semantics {
+          sender: "Lumen Shields Filter List Updater"
+          description: "Fetches user-configured custom adblock filter lists."
+          trigger: "User adds or refreshes custom filter list URLs."
+          data: "None (GET request to user-provided filter list URL)."
+          destination: OTHER
+        }
+        policy {
+          cookies_allowed: NO
+          setting: "Configured in Settings -> Lumen Shields."
+        })");
+
+  for (const GURL& url : urls) {
+    auto req = std::make_unique<network::ResourceRequest>();
+    req->url = url;
+    req->method = "GET";
+    req->credentials_mode = network::mojom::CredentialsMode::kOmit;
+    auto loader =
+        network::SimpleURLLoader::Create(std::move(req), kFilterListAnnotation);
+    auto* loader_ptr = loader.get();
+    auto it =
+        filter_list_loaders_.insert(filter_list_loaders_.end(), std::move(loader));
+    loader_ptr->DownloadToString(
+        factory.get(),
+        base::BindOnce(&LumenAdblockService::OnFilterListDownloaded,
+                       weak_factory_.GetWeakPtr(), it, downloaded_rules,
+                       remaining_count),
+        8 * 1024 * 1024);
+  }
+}
+
+void LumenAdblockService::OnFilterListDownloaded(
+    std::list<std::unique_ptr<network::SimpleURLLoader>>::iterator it,
+    std::shared_ptr<std::vector<std::string>> downloaded_rules,
+    std::shared_ptr<int> remaining_count,
+    std::optional<std::string> body) {
+  filter_list_loaders_.erase(it);
+  if (body && !body->empty()) {
+    std::vector<std::string> lines = base::SplitString(
+        *body, "\n", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
+    for (std::string& line : lines) {
+      if (!line.empty() && line[0] != '!') {
+        downloaded_rules->push_back(std::move(line));
+      }
+    }
+  }
+  --(*remaining_count);
+  if (*remaining_count <= 0) {
+    cached_remote_rules_ = std::move(*downloaded_rules);
+    TriggerAsyncRecompile();
+  }
 }
 
 void LumenAdblockService::OnEngineCompiled(

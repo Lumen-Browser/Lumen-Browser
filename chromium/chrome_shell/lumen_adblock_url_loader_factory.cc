@@ -92,7 +92,9 @@ void LumenAdblockProxyingURLLoaderFactory::CreateLoaderAndStart(
       const AdblockLevel level = snapshot.EffectiveLevelFor(initiator);
       if (level != AdblockLevel::kNoRestriction) {
         std::optional<GURL> cleaned =
-            LumenAdblockEngine::StripTrackingParams(request.url, level);
+            snapshot.strip_tracking_params
+                ? LumenAdblockEngine::StripTrackingParams(request.url, level)
+                : std::nullopt;
         const GURL& effective_url = cleaned ? *cleaned : request.url;
 
         auto resource_type =
@@ -113,13 +115,13 @@ void LumenAdblockProxyingURLLoaderFactory::CreateLoaderAndStart(
           return;
         }
 
-        if (cleaned || level == AdblockLevel::kStrict) {
+        if (cleaned || (snapshot.send_gpc && level == AdblockLevel::kStrict)) {
           network::ResourceRequest modified_request = request;
           if (cleaned) {
             modified_request.url = *cleaned;
             LumenAdblockTabHelper::RecordParamStrippedOnUI(frame_tree_node_id_);
           }
-          if (level == AdblockLevel::kStrict) {
+          if (snapshot.send_gpc && level == AdblockLevel::kStrict) {
             modified_request.headers.SetHeader("Sec-GPC", "1");
           }
           target_factory_->CreateLoaderAndStart(

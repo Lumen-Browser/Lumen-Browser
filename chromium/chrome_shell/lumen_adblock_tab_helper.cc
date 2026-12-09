@@ -164,7 +164,7 @@ void LumenAdblockTabHelper::InjectCosmeticAndScriptlets(
       snapshot.engine->GetCosmeticResources(url, level);
 
   // Inject cosmetic CSS in isolated world (bypasses page CSP).
-  if (!cosmetic.css.empty()) {
+  if (snapshot.cosmetic_filtering && !cosmetic.css.empty()) {
     std::string js =
         "(function(){try{var s=document.getElementById('lumen-adblock-cosmetic');"
         "if(!s){s=document.createElement('style');s.id='lumen-adblock-cosmetic';"
@@ -176,7 +176,7 @@ void LumenAdblockTabHelper::InjectCosmeticAndScriptlets(
   }
 
   // Inject Brave/uBO scriptlets into page context.
-  if (!cosmetic.script.empty()) {
+  if (snapshot.scriptlets && !cosmetic.script.empty()) {
     std::string wrapper =
         "(function(){try{var sc=document.createElement('script');"
         "sc.textContent=" +

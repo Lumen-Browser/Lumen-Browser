@@ -55,17 +55,19 @@ void LumenAdblockURLLoaderThrottle::WillStartRequest(
   }
 
   // Strip tracking query parameters in Moderate & Strict modes.
-  if (std::optional<GURL> cleaned =
-          LumenAdblockEngine::StripTrackingParams(request->url, level)) {
-    request->url = *cleaned;
-    content::GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&LumenAdblockTabHelper::RecordParamStrippedOnUI,
-                       frame_tree_node_id_));
+  if (snapshot.strip_tracking_params) {
+    if (std::optional<GURL> cleaned =
+            LumenAdblockEngine::StripTrackingParams(request->url, level)) {
+      request->url = *cleaned;
+      content::GetUIThreadTaskRunner({})->PostTask(
+          FROM_HERE,
+          base::BindOnce(&LumenAdblockTabHelper::RecordParamStrippedOnUI,
+                         frame_tree_node_id_));
+    }
   }
 
   // Inject Global Privacy Control header in Strict mode.
-  if (level == AdblockLevel::kStrict) {
+  if (snapshot.send_gpc && level == AdblockLevel::kStrict) {
     request->headers.SetHeader("Sec-GPC", "1");
   }
 

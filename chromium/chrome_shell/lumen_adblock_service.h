@@ -6,6 +6,9 @@
 #define CHROME_BROWSER_UI_KESTREL_SHELL_LUMEN_ADBLOCK_SERVICE_H_
 
 #include <cstdint>
+#include <list>
+#include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -21,6 +24,10 @@
 #include "url/gurl.h"
 
 class Profile;
+
+namespace network {
+class SimpleURLLoader;
+}
 
 namespace lumen {
 
@@ -38,6 +45,11 @@ struct AdblockSnapshot {
   std::unordered_map<std::string, bool> site_enabled_overrides;
   bool space_shields_enabled = true;
   bool is_incognito = false;
+  bool cosmetic_filtering = true;
+  bool scriptlets = true;
+  bool strip_tracking_params = true;
+  bool send_gpc = true;
+  bool block_first_party_trackers = false;
 
   AdblockSnapshot();
   AdblockSnapshot(const AdblockSnapshot&);
@@ -59,7 +71,12 @@ class AdblockSnapshotHolder
   AdblockSnapshot Get() const;
   void UpdateConfig(AdblockLevel level,
                     std::unordered_map<std::string, bool> overrides,
-                    bool is_incognito);
+                    bool is_incognito,
+                    bool cosmetic_filtering,
+                    bool scriptlets,
+                    bool strip_tracking_params,
+                    bool send_gpc,
+                    bool block_first_party_trackers);
   void UpdateSiteOverride(const std::string& key, bool enabled);
   void SetSpaceShieldsEnabled(bool enabled);
   void UpdateEngine(scoped_refptr<LumenAdblockEngine> engine);
@@ -103,10 +120,18 @@ class LumenAdblockService : public base::SupportsUserData::Data {
   void OnPrefsChanged();
   void RebuildSnapshotLocked();
   void TriggerAsyncRecompile();
+  void FetchAndCompileFilterLists();
+  void OnFilterListDownloaded(
+      std::list<std::unique_ptr<network::SimpleURLLoader>>::iterator it,
+      std::shared_ptr<std::vector<std::string>> downloaded_rules,
+      std::shared_ptr<int> remaining_count,
+      std::optional<std::string> body);
   void OnEngineCompiled(scoped_refptr<LumenAdblockEngine> new_engine);
 
   raw_ptr<Profile> profile_;
   PrefChangeRegistrar pref_registrar_;
+  std::list<std::unique_ptr<network::SimpleURLLoader>> filter_list_loaders_;
+  std::vector<std::string> cached_remote_rules_;
 
   scoped_refptr<AdblockSnapshotHolder> snapshot_holder_;
 

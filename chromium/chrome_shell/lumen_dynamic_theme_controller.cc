@@ -12,6 +12,7 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_private_space_service.h"
 #include "chrome/browser/ui/kestrel_shell/lumen_spaces_coordinator.h"
+#include "chrome/browser/ui/kestrel_shell/lumen_spaces_service.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/top_container_view.h"
@@ -168,6 +169,20 @@ void LumenDynamicThemeController::OnPrefChanged() {
       gfx::SetLumenSubtleNoise(
           prefs->GetBoolean(prefs::kLumenSubtleNoise),
           prefs->GetInteger(prefs::kLumenSubtleNoiseIntensity));
+      const bool dynamic_pref = prefs->GetBoolean(prefs::kLumenDynamicTheme);
+      if (LumenSpacesCoordinator* spaces =
+              LumenSpacesCoordinator::From(browser_)) {
+        if (const LumenSpace* active = spaces->GetActiveSpace()) {
+          if (active->theme.dynamic_theme_enabled != dynamic_pref) {
+            if (LumenSpacesService* svc =
+                    LumenSpacesService::GetForProfile(browser_->GetProfile())) {
+              LumenSpaceTheme updated = active->theme;
+              updated.dynamic_theme_enabled = dynamic_pref;
+              svc->UpdateSpaceTheme(active->id, updated);
+            }
+          }
+        }
+      }
     }
   }
   ApplyForActiveTab();
