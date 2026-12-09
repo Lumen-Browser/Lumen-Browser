@@ -22,7 +22,7 @@ class SimpleURLLoader;
 
 namespace lumen {
 
-inline constexpr char kLumenVersion[] = "0.1.0";
+inline constexpr char kLumenVersion[] = "0.1.1";
 inline constexpr char kLumenGitHubRepo[] = "Lumen-Browser/Lumen-Browser";
 
 enum class LumenUpdateStatus {

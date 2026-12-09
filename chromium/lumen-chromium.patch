@@ -82343,7 +82343,7 @@ index f8ea05e788..390bc5afdb 100644
      <div class="separator" ?hidden="${!this.showButtonContainer_}"></div>
      <span id="buttonContainer" ?hidden="${!this.showButtonContainer_}">
 diff --git a/chrome/browser/resources/settings/about_page/about_page.ts b/chrome/browser/resources/settings/about_page/about_page.ts
-index 528bbe9316..5914348df5 100644
+index 528bbe9316..95135232b9 100644
 --- a/chrome/browser/resources/settings/about_page/about_page.ts
 +++ b/chrome/browser/resources/settings/about_page/about_page.ts
 @@ -36,7 +36,7 @@ import type {SettingsPlugin} from '../settings_main/settings_plugin.js';
@@ -82355,7 +82355,16 @@ index 528bbe9316..5914348df5 100644
  import {AboutPageBrowserProxyImpl, UpdateStatus} from './about_page_browser_proxy.js';
  // clang-format off
  // <if expr="_google_chrome and is_macosx">
-@@ -79,6 +79,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+@@ -52,8 +52,6 @@ export const ABOUT_PAGE_PRIVACY_POLICY_URL: string =
+ export interface SettingsAboutPageElement {
+   $: {
+     // <if expr="not is_chromeos">
+-    deprecationWarning: HTMLElement,
+-    updateStatusMessage: HTMLElement,
+     // </if>
+   };
+ }
+@@ -79,6 +77,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
    static override get properties() {
      return {
        currentUpdateStatusEvent_: {type: Object},
@@ -82363,7 +82372,7 @@ index 528bbe9316..5914348df5 100644
        managedByIcon_: {type: String},
  
        // <if expr="_google_chrome and is_macosx">
-@@ -105,6 +106,15 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+@@ -105,6 +104,15 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
      progress: 0,
      status: UpdateStatus.DISABLED,
    };
@@ -82379,7 +82388,22 @@ index 528bbe9316..5914348df5 100644
    protected readonly isManaged_: boolean = loadTimeData.getBoolean('isManaged');
    protected accessor managedByIcon_: string =
        loadTimeData.getString('managedByIcon');
-@@ -196,12 +206,45 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+@@ -119,12 +127,12 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+   // </if>
+ 
+   // <if expr="not is_chromeos">
+-  protected accessor obsoleteSystemInfo_:
++  private accessor obsoleteSystemInfo_:
+       {obsolete: boolean, endOfLine: boolean} = {
+         obsolete: loadTimeData.getBoolean('aboutObsoleteNowOrSoon'),
+         endOfLine: loadTimeData.getBoolean('aboutObsoleteEndOfTheLine'),
+       };
+-  protected accessor showUpdateStatus_: boolean = false;
++  private accessor showUpdateStatus_: boolean = false;
+   protected accessor showButtonContainer_: boolean = false;
+   protected accessor showRelaunch_: boolean = false;
+   // </if>
+@@ -196,12 +204,45 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
    private startListening_() {
      this.addWebUiListener(
          'update-status-changed', this.onUpdateStatusChanged_.bind(this));
@@ -82425,6 +82449,47 @@ index 528bbe9316..5914348df5 100644
    }
  
    private onUpdateStatusChanged_(event: UpdateStatusChangedEvent) {
+@@ -251,11 +292,11 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+         this.currentUpdateStatusEvent_!.status !== UpdateStatus.DISABLED;
+   }
+ 
+-  protected shouldShowLearnMoreLink_(): boolean {
++  private shouldShowLearnMoreLink_(): boolean {
+     return this.currentUpdateStatusEvent_!.status === UpdateStatus.FAILED;
+   }
+ 
+-  protected getUpdateStatusMessage_(): TrustedHTML {
++  private getUpdateStatusMessage_(): TrustedHTML {
+     switch (this.currentUpdateStatusEvent_!.status) {
+       case UpdateStatus.CHECKING:
+       case UpdateStatus.NEED_PERMISSION_TO_UPDATE:
+@@ -300,7 +341,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+     }
+   }
+ 
+-  protected getUpdateStatusIcon_(): string {
++  private getUpdateStatusIcon_(): string {
+     // If this platform has reached the end of the line, display an error icon
+     // and ignore UpdateStatus.
+     if (this.obsoleteSystemInfo_.endOfLine) {
+@@ -329,7 +370,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+ 
+   // </if>
+ 
+-  protected shouldShowThrobber_(): boolean {
++  private shouldShowThrobber_(): boolean {
+     // <if expr="not is_chromeos">
+     if (this.obsoleteSystemInfo_.endOfLine) {
+       return false;
+@@ -397,7 +438,7 @@ export class SettingsAboutPageElement extends SettingsAboutPageElementBase
+   // </if>
+ 
+   // <if expr="not is_chromeos">
+-  protected shouldShowIcons_(): boolean {
++  private shouldShowIcons_(): boolean {
+     if (this.obsoleteSystemInfo_.endOfLine) {
+       return true;
+     }
 diff --git a/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts b/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
 index 10bea4664a..0aaf19e518 100644
 --- a/chrome/browser/resources/settings/about_page/about_page_browser_proxy.ts
@@ -84509,6 +84574,204 @@ index 738867a0e4..cccac4b182 100644
      if (navigation) {
        if (ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_TYPED)) {
          page_load_metrics::NavigationInitiatorHolder::CreateForNavigationHandle(
+diff --git a/chrome/browser/ui/performance_controls/tab_resource_usage_collector.cc b/chrome/browser/ui/performance_controls/tab_resource_usage_collector.cc
+index 1b4d42d494..305081af1f 100644
+--- a/chrome/browser/ui/performance_controls/tab_resource_usage_collector.cc
++++ b/chrome/browser/ui/performance_controls/tab_resource_usage_collector.cc
+@@ -4,6 +4,9 @@
+ 
+ #include "chrome/browser/ui/performance_controls/tab_resource_usage_collector.h"
+ 
++#include <algorithm>
++#include <map>
++
+ #include "base/byte_size.h"
+ #include "base/no_destructor.h"
+ #include "base/time/time.h"
+@@ -14,7 +17,7 @@
+ #include "content/public/browser/web_contents.h"
+ 
+ namespace {
+-constexpr base::TimeDelta kTabResourceUsageRefreshInterval = base::Minutes(2);
++constexpr base::TimeDelta kTabResourceUsageRefreshInterval = base::Seconds(5);
+ 
+ using resource_attribution::MemorySummaryResult;
+ using resource_attribution::PageContext;
+@@ -27,6 +30,7 @@ TabResourceUsageCollector::TabResourceUsageCollector()
+     : scoped_query_(QueryBuilder()
+                         .AddAllContextsOfType<PageContext>()
+                         .AddResourceType(ResourceType::kMemorySummary)
++                        .AddResourceType(ResourceType::kCPUTime)
+                         .CreateScopedQuery()) {
+   query_observer_.Observe(&scoped_query_);
+   scoped_query_.Start(kTabResourceUsageRefreshInterval);
+@@ -56,9 +60,9 @@ void TabResourceUsageCollector::ImmediatelyRefreshMetrics(
+     QueryBuilder()
+         .AddResourceType(ResourceType::kMemorySummary)
+         .AddResourceContext(page_context.value())
+-        .QueryOnce(
+-            base::BindOnce(&TabResourceUsageCollector::OnResourceUsageUpdated,
+-                           base::Unretained(Get())));
++        .QueryOnce(base::BindOnce(
++            &TabResourceUsageCollector::OnImmediateResourceUsageUpdated,
++            base::Unretained(Get())));
+   }
+ }
+ 
+@@ -73,6 +77,49 @@ void TabResourceUsageCollector::ImmediatelyRefreshMetricsForAllTabs() {
+ 
+ void TabResourceUsageCollector::OnResourceUsageUpdated(
+     const QueryResultMap& results) {
++  const base::TimeTicks now = base::TimeTicks::Now();
++  std::map<resource_attribution::ResourceContext, double> cpu_proportions;
++  if (!cpu_tracker_started_) {
++    cpu_proportion_tracker_.StartFirstInterval(now, results);
++    cpu_tracker_started_ = true;
++  } else {
++    cpu_proportions = cpu_proportion_tracker_.StartNextInterval(now, results);
++  }
++
++  bool did_resource_update = false;
++  for (const auto& [page_context, result] : results) {
++    content::WebContents* const web_contents =
++        resource_attribution::AsContext<PageContext>(page_context)
++            .GetWebContents();
++    if (!web_contents) {
++      continue;
++    }
++    auto* tab = tabs::TabInterface::MaybeGetFromContents(web_contents);
++    auto* const helper = tab ? TabResourceUsageTabHelper::From(tab) : nullptr;
++    if (!helper) {
++      continue;
++    }
++
++    if (result.memory_summary_result.has_value()) {
++      helper->SetMemoryUsage(result.memory_summary_result->private_footprint);
++      did_resource_update = true;
++    }
++    if (auto cpu_it = cpu_proportions.find(page_context);
++        cpu_it != cpu_proportions.end()) {
++      helper->SetCpuUsagePercent(std::max(0.0, cpu_it->second * 100.0));
++      did_resource_update = true;
++    }
++  }
++
++  if (did_resource_update) {
++    for (auto& obs : observers_) {
++      obs.OnTabResourceMetricsRefreshed();
++    }
++  }
++}
++
++void TabResourceUsageCollector::OnImmediateResourceUsageUpdated(
++    const QueryResultMap& results) {
+   bool did_resource_update = false;
+   for (const auto& [page_context, result] : results) {
+     std::optional<MemorySummaryResult> memory_result =
+diff --git a/chrome/browser/ui/performance_controls/tab_resource_usage_collector.h b/chrome/browser/ui/performance_controls/tab_resource_usage_collector.h
+index 918b45733f..359aeccafd 100644
+--- a/chrome/browser/ui/performance_controls/tab_resource_usage_collector.h
++++ b/chrome/browser/ui/performance_controls/tab_resource_usage_collector.h
+@@ -8,6 +8,7 @@
+ #include "base/observer_list.h"
+ #include "base/observer_list_types.h"
+ #include "chrome/browser/resource_coordinator/tab_load_tracker.h"
++#include "components/performance_manager/public/resource_attribution/cpu_proportion_tracker.h"
+ #include "components/performance_manager/public/resource_attribution/queries.h"
+ 
+ namespace base {
+@@ -43,6 +44,8 @@ class TabResourceUsageCollector
+   // resource_attribution::QueryResultObserver:
+   void OnResourceUsageUpdated(
+       const resource_attribution::QueryResultMap& results) override;
++  void OnImmediateResourceUsageUpdated(
++      const resource_attribution::QueryResultMap& results);
+ 
+   // resource_coordinator::TabLoadTracker::Observer:
+   void OnLoadingStateChange(content::WebContents* web_contents,
+@@ -56,6 +59,8 @@ class TabResourceUsageCollector
+ 
+   resource_attribution::ScopedResourceUsageQuery scoped_query_;
+   resource_attribution::ScopedQueryObservation query_observer_{this};
++  resource_attribution::CPUProportionTracker cpu_proportion_tracker_;
++  bool cpu_tracker_started_ = false;
+   base::ObserverList<Observer> observers_;
+   // TODO(crbug.com/495384890): remove when the TabResourceUsageCollector is no
+   // longer outliving the resource_coordinator::TabLoadTracker it observes.
+diff --git a/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.cc b/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.cc
+index 601ea4d714..741e223b36 100644
+--- a/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.cc
++++ b/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.cc
+@@ -17,6 +17,10 @@ void TabResourceUsage::SetMemoryUsage(base::ByteSize memory_usage) {
+   is_high_memory_usage_ = memory_usage_ > kHighMemoryUsageThreshold;
+ }
+ 
++void TabResourceUsage::SetCpuUsagePercent(double cpu_usage_percent) {
++  cpu_usage_percent_ = cpu_usage_percent;
++}
++
+ TabResourceUsageTabHelper::~TabResourceUsageTabHelper() = default;
+ 
+ TabResourceUsageTabHelper::TabResourceUsageTabHelper(tabs::TabInterface& tab)
+@@ -30,9 +34,10 @@ TabResourceUsageTabHelper* TabResourceUsageTabHelper::From(
+ }
+ 
+ void TabResourceUsageTabHelper::PrimaryPageChanged(content::Page&) {
+-  // Reset memory usage count when we navigate to another site since the
+-  // memory usage reported will be outdated.
++  // Reset memory and CPU usage when we navigate to another site since the
++  // usage reported will be outdated.
+   resource_usage_->SetMemoryUsage(base::ByteSize(0));
++  resource_usage_->SetCpuUsagePercent(-1.0);
+   NotifyResourceUsageChanged();
+ }
+ 
+@@ -45,6 +50,15 @@ void TabResourceUsageTabHelper::SetMemoryUsage(base::ByteSize memory_usage) {
+   NotifyResourceUsageChanged();
+ }
+ 
++double TabResourceUsageTabHelper::GetCpuUsagePercent() const {
++  return resource_usage_->cpu_usage_percent();
++}
++
++void TabResourceUsageTabHelper::SetCpuUsagePercent(double cpu_usage_percent) {
++  resource_usage_->SetCpuUsagePercent(cpu_usage_percent);
++  NotifyResourceUsageChanged();
++}
++
+ scoped_refptr<const TabResourceUsage>
+ TabResourceUsageTabHelper::resource_usage() const {
+   return resource_usage_;
+diff --git a/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h b/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h
+index ba0a3665a5..2623a4d051 100644
+--- a/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h
++++ b/chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h
+@@ -29,12 +29,16 @@ class TabResourceUsage : public base::RefCounted<TabResourceUsage> {
+ 
+   bool is_high_memory_usage() const { return is_high_memory_usage_; }
+ 
++  double cpu_usage_percent() const { return cpu_usage_percent_; }
++  void SetCpuUsagePercent(double cpu_usage_percent);
++
+  private:
+   friend class base::RefCounted<TabResourceUsage>;
+   ~TabResourceUsage() = default;
+ 
+   base::ByteSize memory_usage_;
+   bool is_high_memory_usage_ = false;
++  double cpu_usage_percent_ = -1.0;
+ };
+ 
+ // Per-tab class to keep track of current memory usage for each tab.
+@@ -51,6 +55,8 @@ class TabResourceUsageTabHelper : public tabs::ContentsObservingTabFeature {
+ 
+   base::ByteSize GetMemoryUsage();
+   void SetMemoryUsage(base::ByteSize memory_usage);
++  double GetCpuUsagePercent() const;
++  void SetCpuUsagePercent(double cpu_usage_percent);
+ 
+   scoped_refptr<const TabResourceUsage> resource_usage() const;
+ 
 diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
 index f2dd3daa54..5beb625dba 100644
 --- a/chrome/browser/ui/tabs/BUILD.gn
@@ -84730,6 +84993,19 @@ index 0d532356d2..800538d764 100644
    return GetModelForTabInterface()->delegate()->IsNormalWindow();
  }
  
+diff --git a/chrome/browser/ui/tabs/tab_strip_prefs.cc b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+index 9a855747c2..239c3436a6 100644
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -42,7 +42,7 @@ void MigrateHoverCardMemoryPref(PrefService* local_prefs) {
+     return;
+   }
+ 
+-  local_prefs->SetBoolean(prefs::kHoverCardMemoryUsageEnabled, false);
++  local_prefs->SetBoolean(prefs::kHoverCardMemoryUsageEnabled, true);
+   local_prefs->SetBoolean(prefs::kHoverCardMemoryUsageDisableMigrationComplete,
+                           true);
+ }
 diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
 index 52d26ae7db..200ed47a15 100644
 --- a/chrome/browser/ui/tabs/tab_style.cc
@@ -84963,10 +85239,20 @@ index 8f00550c7d..abb999fd55 100644
    // Animation controlling showing and hiding of the bar.
    gfx::SlideAnimation size_animation_{this};
 diff --git a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc
-index daf3ec9364..d70594bccf 100644
+index daf3ec9364..651bb15b3d 100644
 --- a/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc
 +++ b/chrome/browser/ui/views/bookmarks/saved_tab_groups/saved_tab_group_bar.cc
-@@ -308,6 +308,26 @@ void SavedTabGroupBar::OnWidgetDestroying(views::Widget* widget) {
+@@ -258,7 +258,8 @@ void SavedTabGroupBar::OnPaint(gfx::Canvas* canvas) {
+ }
+ 
+ void SavedTabGroupBar::OnInitialized() {
+-  if (!browser_ || browser_->capabilities()->IsAttemptingToCloseBrowser()) {
++  if (!browser_ || !browser_->capabilities() ||
++      browser_->capabilities()->IsAttemptingToCloseBrowser()) {
+     return;
+   }
+ 
+@@ -308,6 +309,26 @@ void SavedTabGroupBar::OnWidgetDestroying(views::Widget* widget) {
    bubble_delegate_ = nullptr;
  }
  
@@ -84993,7 +85279,7 @@ index daf3ec9364..d70594bccf 100644
  void SavedTabGroupBar::Layout(PassKey) {
    LayoutSuperclass<views::View>(this);
    // If the everything_menu_button_ doesnt exist yet, then there's nothing to
-@@ -316,6 +336,14 @@ void SavedTabGroupBar::Layout(PassKey) {
+@@ -316,6 +337,14 @@ void SavedTabGroupBar::Layout(PassKey) {
      return;
    }
  
@@ -85008,7 +85294,7 @@ index daf3ec9364..d70594bccf 100644
    const int stg_bar_width = width();
    bool should_show_overflow = ShouldShowOverflowButtonForWidth(stg_bar_width);
    const int everything_menu_button_width =
-@@ -380,7 +408,7 @@ void SavedTabGroupBar::AddTabGroupButton(const SavedTabGroup& group,
+@@ -380,7 +409,7 @@ void SavedTabGroupBar::AddTabGroupButton(const SavedTabGroup& group,
    int num_buttons = static_cast<int>(children().size());
    int clamped_index =
        index < num_buttons ? index : std::max(0, num_buttons - 1);
@@ -85017,7 +85303,7 @@ index daf3ec9364..d70594bccf 100644
        std::make_unique<SavedTabGroupButton>(
            group,
            base::BindRepeating(&SavedTabGroupBar::OnTabGroupButtonPressed,
-@@ -388,9 +416,12 @@ void SavedTabGroupBar::AddTabGroupButton(const SavedTabGroup& group,
+@@ -388,9 +417,12 @@ void SavedTabGroupBar::AddTabGroupButton(const SavedTabGroup& group,
                                group.saved_guid()),
            browser_, animations_enabled_),
        clamped_index);
@@ -87727,7 +88013,7 @@ index 5ad71407ab..8818219bd4 100644
  
    const bool is_implicit_action =
 diff --git a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
-index 647040470b..5c92794e39 100644
+index 647040470b..b6eccb5f8d 100644
 --- a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
 +++ b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
 @@ -167,6 +167,7 @@ void DraggedTabsContainer::ApplyUpdatesForDragPositionChange() {
@@ -87767,11 +88053,11 @@ index 647040470b..5c92794e39 100644
 +          drag_axes_ == DragAxes::kVerticalOnly
 +              ? std::abs(drag_center.y() -
 +                         child_layout.bounds.CenterPoint().y()) <=
-+                    (child_layout.bounds.height() / 2 + 2)
++                    std::max(4, child_layout.bounds.height() / 4)
 +              : (dragged_tab_bounds.Intersects(child_layout.bounds) &&
 +                 std::abs(drag_center.x() -
 +                          child_layout.bounds.CenterPoint().x()) <=
-+                     (child_layout.bounds.width() / 2 + 2));
++                     std::max(4, child_layout.bounds.width() / 4));
 +      if (in_merge_zone) {
 +        merge_target = drag_handler.GetContentsForTab(child_layout.child_view);
 +        break;
@@ -88853,6 +89139,121 @@ index 01d6534b89..0cceef5e23 100644
    raw_ptr<Footer> footer_ = nullptr;
    raw_ptr<ManageSharingRow> manage_shared_group_button_ = nullptr;
    raw_ptr<views::ImageView> save_group_icon_ = nullptr;
+diff --git a/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc b/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc
+index 1b9a7059c0..073e510bb6 100644
+--- a/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.cc
+@@ -6,6 +6,8 @@
+ 
+ #include "base/byte_size.h"
+ #include "base/check.h"
++#include "base/strings/stringprintf.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/layout_constants.h"
+@@ -203,12 +205,25 @@ END_METADATA
+ 
+ void FadePerformanceFooterRow::SetData(const PerformanceRowData& data) {
+   if (data.show_memory_usage) {
+-    const std::u16string formatted_memory_usage =
+-        ui::FormatBytes(data.memory_usage);
+-    const std::u16string row_text = l10n_util::GetStringFUTF16(
+-        data.is_high_memory_usage ? IDS_HOVERCARD_TAB_HIGH_MEMORY_USAGE
+-                                  : IDS_HOVERCARD_TAB_MEMORY_USAGE,
+-        formatted_memory_usage);
++    std::u16string row_text;
++    if (data.memory_usage.is_positive()) {
++      const std::u16string formatted_memory_usage =
++          ui::FormatBytes(data.memory_usage);
++      row_text = l10n_util::GetStringFUTF16(
++          data.is_high_memory_usage ? IDS_HOVERCARD_TAB_HIGH_MEMORY_USAGE
++                                    : IDS_HOVERCARD_TAB_MEMORY_USAGE,
++          formatted_memory_usage);
++    }
++    if (data.cpu_usage_percent >= 0.0) {
++      const std::u16string cpu_text =
++          u"CPU: " + base::ASCIIToUTF16(
++                         base::StringPrintf("%.1f%%", data.cpu_usage_percent));
++      if (!row_text.empty()) {
++        row_text += u" · " + cpu_text;
++      } else {
++        row_text = cpu_text;
++      }
++    }
+ 
+     const ui::ImageModel icon_image_model = ui::ImageModel::FromVectorIcon(
+         features::IsRoundedIconsEnabled() ? kSpeedIcon
+diff --git a/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.h b/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.h
+index 497ade75bb..b7ca630631 100644
+--- a/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.h
++++ b/chrome/browser/ui/views/tabs/hovercard/fade_footer_view.h
+@@ -29,6 +29,7 @@ struct PerformanceRowData {
+   bool show_memory_usage = false;
+   bool is_high_memory_usage = false;
+   base::ByteSize memory_usage;
++  double cpu_usage_percent = -1.0;
+ };
+ 
+ struct CollaborationMessagingRowData {
+diff --git a/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc b/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc
+index 1aeab948b6..4e229e69e7 100644
+--- a/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.cc
+@@ -485,18 +485,24 @@ class TabHoverCardBubbleView::TabCardView : public views::View {
+             ? card_data.tab_resource_usage->is_high_memory_usage()
+             : false;
+ 
++    const double tab_cpu_usage =
++        card_data.tab_resource_usage
++            ? card_data.tab_resource_usage->cpu_usage_percent()
++            : -1.0;
++
+     // High memory usage notification is considered a tab alert. Show it even
+     // if the memory usage in hover cards pref is disabled.
+     // However, collaboration messaging takes precedence over memory usage for
+     // shared tabs.
+     const bool show_memory_usage =
+-        ((tab_memory_usage.is_positive() &&
++        (((tab_memory_usage.is_positive() || tab_cpu_usage >= 0.0) &&
+           bubble_view_->bubble_params().show_memory_usage) ||
+          is_high_memory_usage) &&
+         !show_collaboration_messaging && !card_data.show_discard_status;
+ 
+     footer_view_->SetPerformanceData(
+-        {show_memory_usage, is_high_memory_usage, tab_memory_usage});
++        {show_memory_usage, is_high_memory_usage, tab_memory_usage,
++         tab_cpu_usage});
+ 
+     CollaborationMessagingRowData collaboration_messaging_row_data;
+     collaboration_messaging_row_data.should_show_collaboration_messaging =
+diff --git a/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_controller.cc b/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_controller.cc
+index b62b65e8e7..f8968f836b 100644
+--- a/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_controller.cc
++++ b/chrome/browser/ui/views/tabs/hovercard/tab_hover_card_controller.cc
+@@ -479,6 +479,11 @@ void TabHoverCardController::UpdateCardContent(
+   }
+ 
+   hover_card_->UpdateCardContent(anchor_target);
++  if (tab_resource_usage_collector_) {
++    if (std::holds_alternative<TabCardData>(anchor_target->data())) {
++      tab_resource_usage_collector_->ImmediatelyRefreshMetricsForAllTabs();
++    }
++  }
+ }
+ 
+ void TabHoverCardController::MaybeStartThumbnailObservation(
+@@ -890,9 +895,7 @@ void TabHoverCardController::OnHovercardImagesEnabledChanged() {
+ }
+ 
+ void TabHoverCardController::OnHovercardMemoryUsageEnabledChanged() {
+-  hover_card_memory_usage_enabled_ =
+-      g_browser_process->local_state()->GetBoolean(
+-          prefs::kHoverCardMemoryUsageEnabled);
++  hover_card_memory_usage_enabled_ = true;
+ }
+ 
+ views::Widget* TabHoverCardController::GetCardWidget() const {
 diff --git a/chrome/browser/ui/views/tabs/tab.cc b/chrome/browser/ui/views/tabs/tab.cc
 index 85352d10bf..4be6f2a3f7 100644
 --- a/chrome/browser/ui/views/tabs/tab.cc
