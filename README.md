@@ -1,75 +1,87 @@
 # Lumen Browser
 
-A fast, privacy-focused desktop web browser built on **Chromium** with a custom **C++/Rust** shell (`chrome_shell` + `lumen_adblock_ffi`).
+A fast, privacy-focused, cross-platform desktop web browser built with **Rust** and **Chromium**.
+
+- **Chromium** powers the web platform (Blink, V8, networking, sandboxing).
+- **Rust** powers the browser product: core domain model, storage, ad & tracker blocking, security policies, password vault, self-hosted E2EE sync, and build automation (`xtask`).
 
 ---
 
-## Features
+## Screenshots & Demo
 
-- **Vertical & Horizontal Tabs** — Switchable tab strip with collapsible/auto-hide vertical sidebar, tab groups, and drag-to-reorder or drag-to-group.
-- **Lumen Spaces** — Per-profile workspaces (e.g., Personal, Work) with isolated tabs, tab groups, themes, and optional biometric/password lock.
-- **Built-in Ad & Tracker Blocking** — Powered by `adblock-rust` (`lumen_adblock_ffi`) with per-site shields, EasyList/EasyPrivacy/uBlock filter lists, cosmetic CSS/scriptlet injection, and tracking-parameter stripping.
-- **Tab Resource Usage** — Live per-tab **RAM** and **CPU (%)** metrics in the tab hover card, plus Memory Saver enabled by default for inactive tabs.
-- **Downloads & Media** — Floating download progress button in vertical tabs mode, Picture-in-Picture, and full media codec support.
-- **In-App Updater** — Checks [GitHub Releases](https://github.com/Lumen-Browser/Lumen-Browser/releases) from **Settings → About Lumen**.
-- **Lumen Sync** — Self-hosted end-to-end encrypted sync client (`ChaCha20-Poly1305`) for bookmarks, history, preferences, themes, and spaces.
+> *Screenshots and demo GIFs coming soon.*
+>
+> <!-- Example:
+> ![Lumen Browser](docs/assets/lumen-preview.png)
+> -->
 
 ---
 
-## Repository Structure
+## Key Features
 
-```
-Lumen-Browser/
-├── chromium/
-│   ├── chrome_shell/          # Custom C++/ObjC++ browser shell (Spaces, Sync, Adblock, Updater, UI)
-│   ├── adblock_ffi/           # Rust FFI crate wrapping adblock-rust
-│   ├── adblock_lists/         # Bundled filter lists (EasyList, EasyPrivacy, uBlock)
-│   ├── args/                  # Reference GN build args (dev, release, release-codecs)
-│   └── lumen-chromium.patch   # Patch applied on top of upstream Chromium
-├── crates/                    # Rust workspace crates
-├── packaging/                 # macOS, Windows, and Linux packaging assets
-├── scripts/
-│   └── setup_chromium.py      # Builds adblock_ffi, symlinks chrome_shell, and applies lumen-chromium.patch
-└── AGENTS.md                  # Architecture, coding standards, and project conventions
-```
+- **Vertical & Horizontal Tabs** — Collapsible/auto-hide vertical sidebar, tab groups, and drag-to-reorder.
+- **Lumen Spaces** — Isolated workspaces (e.g., Personal, Work) with per-space themes and optional biometric/password lock.
+- **Built-in Ad & Tracker Blocking** — Powered by `adblock-rust` with per-site shields, EasyList/EasyPrivacy/uBlock filter lists, and tracking-parameter stripping.
+- **Self-Hosted E2EE Sync** — End-to-end encrypted sync (`ChaCha20-Poly1305`) for bookmarks, history, preferences, themes, and spaces.
+- **Link Preview & Color Picker** — Quick hover/preview overlays and dynamic theming.
 
 ---
 
-## Building from Source
+## Tech Stack
 
-### Prerequisites
+| Layer | Technology |
+| :--- | :--- |
+| **Web Engine** | Chromium (Blink, V8, Network Service, Sandbox) |
+| **Browser Core & Services** | Rust (`tokio`, `rusqlite`, `ring`, `argon2`, `adblock`, `axum`) |
+| **FFI Bridge** | `cxx` / `cxx-build` (`chromium-glue`, `adblock_ffi`) |
+| **Build & Automation** | `cargo xtask`, `gn`, `autoninja`, `depot_tools` |
 
-- **Rust** (stable toolchain via `rustup`)
-- **depot_tools** (`gn`, `autoninja`, `gclient`)
-- A **Chromium** checkout at `third_party/chromium/src`
-- On macOS: Xcode / Command Line Tools
+---
 
-### Setup & Build
+## Quick Start (Local Dev Build)
+
+### 1. Clone the repository
 
 ```bash
-# 1. Build lumen_adblock_ffi, link chrome_shell, and apply lumen-chromium.patch
-python3 scripts/setup_chromium.py
-
-# 2. Configure GN (example for macOS arm64 Release)
-cd third_party/chromium/src
-gn gen out/Release --args='target_cpu="arm64" is_debug=false is_official_build=true is_component_build=false use_thin_lto=true proprietary_codecs=true ffmpeg_branding="Chrome" symbol_level=0 use_siso=false'
-
-# 3. Build Lumen
-autoninja -C out/Release chrome
+git clone https://github.com/Lumen-Browser/Lumen-Browser.git
+cd Lumen-Browser
 ```
 
-### macOS App Bundle Note
+### 2. Install prerequisites
 
-When copying `out/Release/Lumen.app` to `/Applications/Lumen.app` locally, ensure `Lumen Framework` has `@loader_path/Libraries` in its `LC_RPATH` and is signed:
+- **Rust** (stable toolchain pinned by `rust-toolchain.toml` via [rustup](https://rustup.rs/))
+- **Git & Python 3**
+- **macOS:** Full Xcode (`xcode-select -p` → `/Applications/Xcode.app/Contents/Developer`)
+- **Windows:** Visual Studio 2022 ("Desktop development with C++") + Windows 10/11 SDK
+- **Linux:** `clang`, `lld`, `pkg-config`, `ninja-build`, `libgtk-3-dev`, `libnss3-dev`
+
+### 3. Run Rust checks & tests (fast, no Chromium build required)
 
 ```bash
-/usr/bin/install_name_tool -add_rpath @loader_path/Libraries "/Applications/Lumen.app/Contents/Frameworks/Lumen Framework.framework/Versions/160.0.8189.0/Lumen Framework"
-/usr/bin/codesign --force --deep --sign - "/Applications/Lumen.app"
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test -p kestrel-core -p kestrel-omnibox -p kestrel-privacy -p kestrel-security
+```
+
+### 4. Build & run the full browser (with Chromium)
+
+```bash
+# Sync Chromium source (or point to an existing checkout with --src) and build libkestrel_chromium
+cargo xtask setup --profile dev
+
+# Build, stage resources, and launch Lumen Browser
+cargo xtask run
 ```
 
 ---
 
-## Documentation & License
+## Contributing & Documentation
 
-- See [AGENTS.md](AGENTS.md) for architecture and contributor guidelines.
-- Licensed under the terms in [LICENSE](LICENSE).
+We welcome contributions! Please read these before opening a PR:
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Codebase map and where everything lives
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Fork/PR workflow, code style, commit conventions, and testing
+- [SECURITY.md](SECURITY.md) — How to report security vulnerabilities privately
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Community standards
+
+Licensed under the terms in [LICENSE](LICENSE).
